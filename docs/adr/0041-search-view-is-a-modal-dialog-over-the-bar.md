@@ -21,4 +21,6 @@ We rejected one field moved over the page in a popover, which wouldn't make the 
 - The view's field has no focus indicator of its own: it takes focus as the view opens, its caret shows, and M3's focus indicator tokens are in the bar's set, not the view's.
 - Groups of results are several Lists, 8px apart, a gap of our choosing, as neither M3's Specs nor Compose give one.
 - A script that closes the view with `close()` skips the motion back to the bar.
+- Docked, the view is the bar's width, so the bar grows only in compact windows, into the full-screen header; Compose's docked search doesn't grow either.
+- The view's field is a plain search field, with no `aria-activedescendant`: the arrow keys move real focus into the Lists, as Compose moves focus down, and the combobox is the bar, whose popup is the dialog, as ARIA's combobox pattern allows.
 - M3's search app bar (#217) and predictive back aren't part of this.

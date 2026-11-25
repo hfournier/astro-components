@@ -64,7 +64,7 @@ const viewId = `ac-search-view-${key}`;
 const resultsId = `ac-search-results-${key}`;
 // The bar is the docked view's anchor
 const anchor = `--ac-search-${key}`;
-const name = labelledBy ? undefined : (ariaLabel ?? placeholder);
+const accessibleName = labelledBy ? undefined : (ariaLabel ?? placeholder);
 const isContained = variant === "contained";
 const hasLeading = Astro.slots.has("leading");
 const hasTrailing = Astro.slots.has("trailing");
@@ -118,7 +118,7 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
       class:list={[inputClasses, "ms-1", hasTrailing && "me-1"]}
       type="search"
       role="combobox"
-      aria-label={name}
+      aria-label={accessibleName}
       aria-labelledby={labelledBy}
       aria-haspopup="dialog"
       aria-expanded="false"
@@ -131,7 +131,14 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
     />
     {hasTrailing && (
       <span
-        class="flex shrink-0 items-center text-(--theme-color-on-surface-variant) [&>button]:mx-1"
+        class:list={[
+          "flex shrink-0 items-center text-(--theme-color-on-surface-variant) [&>button:not(:has(>img))]:mx-1",
+          // M3's Specs: an avatar is 30px and round, in a 48px target, on its own or as a link
+          // or button
+          "[&_img]:size-7.5 [&_img]:rounded-full [&_img]:object-cover [&>img]:m-2.25",
+          "[&>:is(a,button):has(>img)]:grid [&>:is(a,button):has(>img)]:size-12 [&>:is(a,button):has(>img)]:place-items-center [&>:is(a,button):has(>img)]:rounded-full",
+          "[&>:is(a,button):has(>img)]:outline-offset-[-3px] [&>:is(a,button):has(>img)]:outline-(--theme-color-focus-ring-on-bg) [&>:is(a,button):has(>img)]:focus-visible:outline-3",
+        ]}
         data-ac-search-part="trailing"
       >
         <slot name="trailing" />
@@ -158,7 +165,7 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
     ]}
     id={viewId}
     style={`position-anchor: ${anchor}`}
-    aria-label={name}
+    aria-label={accessibleName}
     aria-labelledby={labelledBy}
     data-ac-search-part="view"
   >
@@ -192,7 +199,7 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
         class:list={[inputClasses, "ms-1 me-1"]}
         type="search"
         id={id}
-        aria-label={name}
+        aria-label={accessibleName}
         aria-labelledby={labelledBy}
         aria-controls={resultsId}
         autocomplete="off"
@@ -226,32 +233,6 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
     <span class="sr-only" role="status" data-ac-search-part="status"></span>
   </dialog>
 </search>
-
-<style>
-  /* M3's Specs: an avatar is 30px and round, in a 48px target, on its own or as a link or button */
-  [data-ac-search-part="trailing"] > :global(img),
-  [data-ac-search-part="trailing"] > :global(:is(a, button)) > :global(img) {
-    width: 30px;
-    height: 30px;
-    border-radius: 9999px;
-    object-fit: cover;
-  }
-  [data-ac-search-part="trailing"] > :global(img) {
-    margin: 9px;
-  }
-  [data-ac-search-part="trailing"] > :global(:is(a, button):has(> img)) {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 9999px;
-  }
-  [data-ac-search-part="trailing"]
-    > :global(:is(a, button):has(> img):focus-visible) {
-    outline: 3px solid var(--theme-color-focus-ring-on-bg);
-    outline-offset: -3px;
-  }
-</style>
 
 <script>
   import { breakpoints, springTiming } from "../utils";
@@ -409,9 +390,12 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
   };
 
   const running = new WeakMap<HTMLDialogElement, Animation[]>();
+  const stop = ({ view }: Parts) => {
+    running.get(view)?.forEach((animation) => animation.cancel());
+    running.delete(view);
+  };
   const play = (parts: Parts, isOpening: boolean) => {
-    running.get(parts.view)?.forEach((animation) => animation.cancel());
-    running.delete(parts.view);
+    stop(parts);
     if (matchMedia("(prefers-reduced-motion: reduce)").matches)
       return Promise.resolve();
     const animations = motionsOf(parts).map(({ element, from, to, timing }) =>
@@ -474,8 +458,7 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
       if (!parts || event.target !== parts.view) return;
       closing.delete(parts.view);
       parts.view.removeAttribute("data-ac-search-closing");
-      running.get(parts.view)?.forEach((animation) => animation.cancel());
-      running.delete(parts.view);
+      stop(parts);
       parts.barInput.value = parts.input.value;
       parts.barInput.setAttribute("aria-expanded", "false");
       parts.status.textContent = "";

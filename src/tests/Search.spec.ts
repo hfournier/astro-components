@@ -137,7 +137,10 @@ test.describe("Search bar", () => {
       const imageBox = await box(image);
       expect(imageBox.width).toBe(30);
       expect(imageBox.height).toBe(30);
-      expect(await css(image, "border-radius")).toBe("9999px");
+      // fully rounded: at least half its size
+      expect(
+        parseFloat(await css(image, "border-top-left-radius"))
+      ).toBeGreaterThanOrEqual(15);
       const pill = await box(bar(page, caseId));
       // centered in a 48px target that ends 4px from the bar's end
       expect(imageBox.x + 15).toBe(pill.x + pill.width - 4 - 24);
@@ -586,19 +589,26 @@ test.describe("Search motion", () => {
     page,
   }) => {
     const pill = await box(bar(page, "contained"));
-    await barInput(page, "contained").click();
-    const timings = await view(page, "contained").evaluate((dialog) =>
-      dialog.getAnimations({ subtree: true }).map((animation) => {
-        const effect = animation.effect as KeyframeEffect;
-        const target = effect.target as HTMLElement;
-        const [from] = effect.getKeyframes();
-        return {
-          part: target.dataset.acSearchPart,
-          duration: effect.getTiming().duration,
-          easing: effect.getTiming().easing,
+    // Records each animation as it starts, as the shorter ones can end before they're read
+    await page.evaluate(() => {
+      const timings: unknown[] = [];
+      (window as unknown as { timings: unknown[] }).timings = timings;
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (keyframes, options) {
+        const [from] = keyframes as Keyframe[];
+        const timing = options as KeyframeAnimationOptions;
+        timings.push({
+          part: (this as HTMLElement).dataset.acSearchPart,
+          duration: timing.duration,
+          easing: timing.easing,
           width: from.width,
-        };
-      })
+        });
+        return animate.call(this, keyframes, options);
+      };
+    });
+    await barInput(page, "contained").click();
+    const timings = await page.evaluate(
+      () => (window as unknown as { timings: unknown[] }).timings
     );
     const spatial = await page.evaluate(() =>
       getComputedStyle(document.documentElement)
