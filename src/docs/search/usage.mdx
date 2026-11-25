@@ -1,0 +1,17 @@
+---
+title: Search
+description: The following example shows a contained Search with a voice search button. Its view shows recent searches, then contacts, each group a List.
+show: both
+---
+
+<Search placeholder="Search messages" name="q">
+  <ButtonIcon slot="trailing" icon="mic" label="Voice search" />
+  <List aria-label="Recent searches">
+    <ListItem as="button" label="Lunch plans" icon="history" />
+    <ListItem as="button" label="Flight confirmation" icon="history" />
+  </List>
+  <List aria-label="Contacts">
+    <ListItem as="a" href="#ana" label="Ana Silva" supportingText="ana@example.com" />
+    <ListItem as="a" href="#bo" label="Bo Chen" supportingText="bo@example.com" />
+  </List>
+</Search>

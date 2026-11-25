@@ -1,0 +1,73 @@
+---
+name: Search
+description: Material 3 Expressive's search, a search bar and the search view it opens. The bar is a pill with a search icon, or a navigation icon button, the hinted search text and up to two trailing icon buttons or an avatar. Clicking it, typing in it, Enter or the Down arrow opens the view, with its own field focused, which shows suggestions or results in Lists as people type. In compact windows the view fills the window, the bar growing into its header; in larger ones it's docked over the bar. Contained (recommended) or divided. It's a `<search>` landmark, the bar a combobox whose popup is the view, a modal dialog.
+category: Forms
+role: pattern
+meta:
+  title: Search | astro-components HenriFournier.dev
+  description: Material 3 Expressive's search bar and search view, contained or divided, full-screen on phones and docked on larger screens.
+extends:
+  kind: element
+  tag: [input]
+mdn: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/search
+props:
+  - name: backLabel
+    type: string
+    required: false
+    default: '"Back"'
+    description: The view's back button's accessible name, also shown in its tooltip. Set it on pages in other languages.
+  - name: clearLabel
+    type: string
+    required: false
+    default: '"Clear"'
+    description: The view's clear button's accessible name, also shown in its tooltip. Set it on pages in other languages.
+  - name: suggestionsLabel
+    type: string
+    required: false
+    default: '"Suggestions below"'
+    description: What screen readers hear when suggestions or results appear in the view, as M3's Accessibility page asks, Compose's words by default. Set it on pages in other languages.
+  - name: variant
+    type: '"contained" | "divided"'
+    required: false
+    default: '"contained"'
+    description: M3's style. `contained`, the recommended one, is 24px from its pane's sides and keeps its filled pill in the view, with the results apart from it. `divided`, M3's baseline style, opens one surface with a divider under its header. Any other value fails the build.
+slots:
+  - name: default
+    description: The view's suggestions or results, in one or more [Lists](/components/list). Several Lists are groups, 8px apart; name each with `aria-label` or `aria-labelledby`. Empty by default; the page fills or filters them as people type (see Suggestions and results).
+    kind: any
+  - name: leading
+    description: Replaces the search icon at the bar's start with a navigation icon button, such as a [ButtonIcon](/components/button-icon) that opens a menu. M3 gives the bar's start either.
+    kind: any
+  - name: trailing
+    description: The bar's trailing icon buttons, one or two [ButtonIcons](/components/button-icon), such as voice search and more options; or an avatar, an `<img>` on its own or in a link or button, and up to one icon button. Its end has 16px of space without them.
+    kind: any
+---
+
+## Attributes
+
+M3's hinted search text is the field's `placeholder`, such as "Search messages", and it names the bar, the field and the view for screen readers, as M3's Accessibility page asks. An `aria-label` or `aria-labelledby` names them instead; a search with none of the three fails the build. `class` goes on the `<search>` element, and every other attribute, such as `name`, `value` or `id`, on the view's field, the one that submits with a form. `value` shows in the bar too.
+
+## Style
+
+- **Contained:** the default, and M3's recommendation. The bar is 24px from its pane's sides, and grows to 12px from the window's sides in the full-screen view, where it stays a filled pill on the view's surface-container-low. Docked, the results are in their own container, 2px below the bar, over a scrim.
+- **Divided:** M3's baseline style. The bar takes its pane's width. The view is one surface-container-high surface, with a divider in outline under its 72px header (56px docked).
+
+Place the bar at the top of the content it searches, on surface or a container more than one step from surface-container-high, so it stands out, as M3's Guidelines say.
+
+## Layout
+
+The view fills the window in compact windows, and from medium windows (600px) up it's docked over the bar, as wide as the bar, from 240px tall to two thirds of the window, its results scrolling inside it.
+
+## Opening and closing
+
+A click on the bar (but on its own buttons and avatar), typing in it, Enter or the Down arrow opens the view, with what was typed in its field and its caret where the bar's was. Tab reaches the bar without opening it, and shows its focus indicator. The view is a modal `<dialog>`, so focus stays inside it and the page is inert until it closes, with its back button, Escape, or, docked, a click outside it. It returns focus to the bar, which shows the view's text. The clear button shows while the field has text, and clears it.
+
+Its field has `enterkeyhint="search"`. To search on Enter, put the Search in a `<form>`, and give the Search a `name`: Enter submits the view's field, and the bar's never submits. A script can also close the view with its dialog's `close()`, such as after putting a picked suggestion in the field; the bar shows the text.
+
+## Suggestions and results
+
+The view's suggestions and results are Lists, as M3's Guidelines give them, with items such as recent searches or contacts. To show them as people type, listen for `input` on the field (its `id`, or the view's `input[type=search]`), and show, hide or replace the items. As M3 lets them, they can show before anything is typed, as people type, or only once a search is run.
+
+## Motion
+
+Compact, the bar grows into the view's header on M3's fast spatial spring, while the view's color and the results fade in on fast effects; divided, the view's surface also grows from the bar to the window. Docked, a contained view's results drop in from under the bar, and a divided view grows down from it. Closing plays it back. With reduced motion, the view opens and closes at once.

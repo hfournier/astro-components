@@ -1,0 +1,41 @@
+---
+// The filter case on /tests/search: a Search whose suggestions are filtered as people type, by
+// the page's own script, as a page would. MDX can't hold the script, so it's here.
+import List from "../components/List.astro";
+import ListItem from "../components/ListItem.astro";
+import Search from "../components/Search.astro";
+---
+
+<Search placeholder="Search fruit" id="search-filter-input">
+  <List aria-label="Fruit">
+    <ListItem as="button" label="Apple" />
+    <ListItem as="button" label="Apricot" />
+    <ListItem as="button" label="Banana" />
+  </List>
+</Search>
+
+<script>
+  // Shows the fruit whose names start with what's typed, none until something is, and puts a
+  // picked one in the field and closes the view
+  const input = document.getElementById(
+    "search-filter-input"
+  ) as HTMLInputElement | null;
+  const view = input?.closest("dialog");
+  const items = [...(view?.querySelectorAll("li") ?? [])];
+  const filter = () => {
+    const query = input!.value.trim().toLowerCase();
+    for (const item of items)
+      item.hidden =
+        !query || !item.textContent!.trim().toLowerCase().startsWith(query);
+  };
+  if (input && view) {
+    filter();
+    input.addEventListener("input", filter);
+    view.addEventListener("click", (event) => {
+      const button = (event.target as Element).closest("li button");
+      if (!button) return;
+      input.value = button.textContent!.trim();
+      view.close();
+    });
+  }
+</script>
