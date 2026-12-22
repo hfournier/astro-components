@@ -9,13 +9,13 @@ meta:
 extends:
   kind: component
   name: Search
-mdn: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/header
+mdn: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/search
 props:
   - name: align
     type: '"start" | "center"'
     required: false
-    default: '"center"'
-    description: Where the hinted text sits in the search bar. `center`, M3 Expressive's, centers it in the whole bar, whatever icon buttons are inside it. `start` puts it 24px from the bar's start. Any other value fails the build.
+    default: '"start"'
+    description: Where the hinted text sits in the search bar. `start`, M3's default, puts it 24px from the bar's start. `center` centers it in the whole bar, whatever icon buttons are inside it. Any other value fails the build.
 slots:
   - name: default
     description: The search view's suggestions or results, in one or more [Lists](/components/list), as a [Search](/components/search)'s.

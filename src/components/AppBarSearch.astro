@@ -15,12 +15,12 @@ import Search from "./Search.astro";
 // content scrolls under it: the bar with surface container, its search bar with surface container
 // highest (ADR-0034).
 type Props = ComponentProps<typeof Search> & {
-  // M3's search app bar text: the hinted text centered in the search bar (Expressive's), or at
-  // its start
+  // M3's text alignment: the hinted text at the search bar's leading edge (M3's default) or
+  // centered in it
   align?: "start" | "center";
 };
 
-const { align = "center", class: classList, ...searchProps } = Astro.props;
+const { align = "start", class: classList, ...searchProps } = Astro.props;
 
 // Values outside these fail the build, rather than drawing something other than was asked for
 // (ADR-0021)
@@ -141,14 +141,16 @@ const slotClasses =
   /* Centered, the text centers in the whole bar, not only beside its icon buttons, as M3's Specs
      draw it: the field starts as far from the bar's start as it ends from its end. Each icon
      button or avatar is a 48dp target, 4dp from the bar's end and the text, so the field's
-     start pads by what one or two of them add over the 24dp at its start. */
+     start pads by what one or two of them add over the 24dp at its start. Only elements count:
+     Astro puts a component's <script> where it first renders, which can be in this slot. */
   [data-ac-app-bar-search="center"] :global([data-ac-search-part="bar-input"]) {
     text-align: center;
   }
   [data-ac-app-bar-search="center"]
     :global(
       [data-ac-search-part="bar"]:has(
-          [data-ac-search-part="trailing"] > :nth-child(1)
+          [data-ac-search-part="trailing"]
+            > :nth-child(1 of :not(script, style, template, link))
         )
         [data-ac-search-part="bar-input"]
     ) {
@@ -157,7 +159,8 @@ const slotClasses =
   [data-ac-app-bar-search="center"]
     :global(
       [data-ac-search-part="bar"]:has(
-          [data-ac-search-part="trailing"] > :nth-child(2)
+          [data-ac-search-part="trailing"]
+            > :nth-child(2 of :not(script, style, template, link))
         )
         [data-ac-search-part="bar-input"]
     ) {

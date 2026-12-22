@@ -9,8 +9,10 @@ import { box, css, resolvedColor } from "./support/helpers";
 // (leading-aligned, divided, an icon button and an avatar outside), start (leading-aligned, a mic
 // button inside), avatar-inside (an avatar link inside the search), logo (a logo link as the
 // leading element, an icon button outside), bare (only the search) and rtl (right to left, in
-// Arabic, leading-aligned, a mic button inside and an avatar outside).
-// /tests/app-bar-search-page pins one in the page's header as the page scrolls under it.
+// Arabic, leading-aligned, a mic button inside and an avatar outside) and rtl-center (right to
+// left, centered, a mic button inside). Only the leading-aligned cases leave `align` unset.
+// /tests/app-bar-search-page pins one in the page's header as the page scrolls under it: a logo
+// link, then centered text with a mic button inside, the page's first ButtonIcon, and an avatar.
 type CaseId =
   | "outside"
   | "inside"
@@ -20,7 +22,8 @@ type CaseId =
   | "avatar-inside"
   | "logo"
   | "bare"
-  | "rtl";
+  | "rtl"
+  | "rtl-center";
 
 const appBarIn = (page: Page, caseId: CaseId) =>
   page.getByTestId(`app-bar-search-${caseId}`).locator("[data-ac-app-bar]");
@@ -201,6 +204,26 @@ test.describe("AppBarSearch", () => {
     const mic = await box(appBar.getByRole("button", { name: "Voice search" }));
     // a 40px icon button in its 48px target
     expect(mic.x + mic.width + 4).toBe(pill.x + pill.width - 4);
+    // M3's Specs: on-surface-variant, as the trailing icons outside it
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await expect(
+        appBar.getByRole("button", { name: "Voice search" })
+      ).toHaveCSS("color", await role(page, "on-surface-variant"));
+    }
+  });
+
+  test("shows a 3px focus indicator on an avatar link outside the search bar", async ({
+    page,
+  }) => {
+    const account = appBarIn(page, "outside").getByRole("link", {
+      name: "Account",
+    });
+    await account.focus();
+    await expect(account).toHaveCSS("outline-width", "3px");
+    expect(await css(account, "outline-color")).toBe(
+      await role(page, "secondary")
+    );
   });
 
   // M3's Search Specs: an avatar inside the search bar is 30px, in a 48px target
@@ -246,7 +269,7 @@ test.describe("AppBarSearch", () => {
     await expect(barInput(appBar)).toBeFocused();
   });
 
-  test("opens the view with Space or Enter, and Tab passes through its elements", async ({
+  test("opens the view with Space or Enter, and Tab passes through its buttons and field", async ({
     page,
     browserName,
   }) => {
@@ -288,6 +311,17 @@ test.describe("AppBarSearch", () => {
     await expect(view(appBar)).toBeVisible();
     expect(await css(searchPart(appBar, "header"), "border-bottom-width")).toBe(
       "1px"
+    );
+  });
+
+  test("right to left, centers its text in the whole search bar", async ({
+    page,
+  }) => {
+    const appBar = appBarIn(page, "rtl-center");
+    const pill = await box(bar(appBar));
+    expect(await textCenter(barInput(appBar))).toBeCloseTo(
+      pill.x + pill.width / 2,
+      0
     );
   });
 
@@ -397,6 +431,19 @@ test.describe("AppBarSearch in the page header", () => {
     for (const element of [appBar, bar(appBar)]) {
       expect(await css(element, "transition-duration")).toBe("0s");
     }
+  });
+
+  // Here the mic button is the page's first ButtonIcon, so its <script> renders inside the search
+  // bar's trailing slot, which mustn't count as a second icon button
+  test("centers its text in the whole search bar when its icon button is the page's first", async ({
+    page,
+  }) => {
+    const appBar = pinnedBar(page);
+    const pill = await box(bar(appBar));
+    expect(await textCenter(barInput(appBar))).toBeCloseTo(
+      pill.x + pill.width / 2,
+      0
+    );
   });
 
   test("opens its search view over the page from the pinned bar", async ({

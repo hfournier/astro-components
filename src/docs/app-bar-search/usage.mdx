@@ -1,10 +1,10 @@
 ---
 title: AppBarSearch
-description: The following example shows a search app bar with a menu button, the search bar with centered hinted text and a voice search button inside it, and an avatar linking to the account. Its search view shows recent searches. On a page, it goes in the page's `<Header>`.
+description: The following example shows a search app bar with a menu button, the search bar with its hinted text centered (`align="center"`) and a voice search button inside it, and an avatar linking to the account. Its search view shows recent searches. On a page, it goes in the page's `<Header>`.
 show: both
 ---
 
-<AppBarSearch placeholder="Search Photos" name="q">
+<AppBarSearch placeholder="Search Photos" align="center" name="q">
   <ButtonIcon slot="navigation" icon="menu" label="Main menu" />
   <ButtonIcon slot="trailing" icon="mic" label="Voice search" />
   <a slot="actions" href="#account" aria-label="Account">

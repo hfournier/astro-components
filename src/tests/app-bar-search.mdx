@@ -10,7 +10,7 @@ export const avatar =
 
 <Section data-testid="app-bar-search-outside" class="py-4 space-y-4">
   <Heading level={2} class="px-4">Centered text, a leading element and an avatar outside the search</Heading>
-  <AppBarSearch placeholder="Search product">
+  <AppBarSearch placeholder="Search product" align="center">
     <ButtonIcon slot="navigation" icon="menu" label="Main menu" />
     <a slot="actions" href="#account" aria-label="Account">
       <img src={avatar} alt="" />
@@ -24,7 +24,7 @@ export const avatar =
 
 <Section data-testid="app-bar-search-inside" class="py-4 space-y-4">
   <Heading level={2} class="px-4">Centered text, an icon button inside the search and an avatar outside</Heading>
-  <AppBarSearch placeholder="Search product">
+  <AppBarSearch placeholder="Search product" align="center">
     <ButtonIcon slot="navigation" icon="menu" label="Main menu" />
     <ButtonIcon slot="trailing" icon="mic" label="Voice search" />
     <a slot="actions" href="#account" aria-label="Account">
@@ -35,7 +35,7 @@ export const avatar =
 
 <Section data-testid="app-bar-search-two-inside" class="py-4 space-y-4">
   <Heading level={2} class="px-4">Centered text, two icon buttons inside the search</Heading>
-  <AppBarSearch placeholder="Search music">
+  <AppBarSearch placeholder="Search music" align="center">
     <ButtonIcon slot="navigation" icon="menu" label="Main menu" />
     <ButtonIcon slot="trailing" icon="mic" label="Voice search" />
     <ButtonIcon slot="trailing" icon="more_vert" label="More options" />
@@ -44,7 +44,7 @@ export const avatar =
 
 <Section data-testid="app-bar-search-two-outside" class="py-4 space-y-4">
   <Heading level={2} class="px-4">Leading-aligned text, an icon button and an avatar outside</Heading>
-  <AppBarSearch placeholder="Search mail" align="start" variant="divided">
+  <AppBarSearch placeholder="Search mail" variant="divided">
     <ButtonIcon slot="navigation" icon="menu" label="Main menu" />
     <ButtonIcon slot="actions" icon="more_vert" label="More options" />
     <a slot="actions" href="#account" aria-label="Account">
@@ -58,7 +58,7 @@ export const avatar =
 
 <Section data-testid="app-bar-search-start" class="py-4 space-y-4">
   <Heading level={2} class="px-4">Leading-aligned text, an icon button inside</Heading>
-  <AppBarSearch placeholder="Search music" align="start">
+  <AppBarSearch placeholder="Search music">
     <ButtonIcon slot="navigation" icon="menu" label="Main menu" />
     <ButtonIcon slot="trailing" icon="mic" label="Voice search" />
   </AppBarSearch>
@@ -66,7 +66,7 @@ export const avatar =
 
 <Section data-testid="app-bar-search-avatar-inside" class="py-4 space-y-4">
   <Heading level={2} class="px-4">Centered text, an avatar inside the search</Heading>
-  <AppBarSearch placeholder="Search inbox">
+  <AppBarSearch placeholder="Search inbox" align="center">
     <ButtonIcon slot="navigation" icon="menu" label="Main menu" />
     <a slot="trailing" href="#account" aria-label="Account">
       <img src={avatar} alt="" />
@@ -76,7 +76,7 @@ export const avatar =
 
 <Section data-testid="app-bar-search-logo" class="py-4 space-y-4">
   <Heading level={2} class="px-4">A logo as the leading element</Heading>
-  <AppBarSearch placeholder="Search Photos">
+  <AppBarSearch placeholder="Search Photos" align="center">
     <a slot="navigation" href="#home" aria-label="Photos home">
       <img src={avatar} alt="" class="size-8" />
     </a>
@@ -86,7 +86,7 @@ export const avatar =
 
 <Section data-testid="app-bar-search-bare" class="py-4 space-y-4">
   <Heading level={2} class="px-4">Only the search</Heading>
-  <AppBarSearch placeholder="Search" />
+  <AppBarSearch placeholder="Search" align="center" />
 </Section>
 
 <Section data-testid="app-bar-search-rtl" class="py-4 space-y-4" dir="rtl" lang="ar">
@@ -97,5 +97,13 @@ export const avatar =
     <a slot="actions" href="#account" aria-label="الحساب">
       <img src={avatar} alt="" />
     </a>
+  </AppBarSearch>
+</Section>
+
+<Section data-testid="app-bar-search-rtl-center" class="py-4 space-y-4" dir="rtl" lang="ar">
+  <Heading level={2} class="px-4">Right to left, centered text</Heading>
+  <AppBarSearch placeholder="ابحث في المنتجات" align="center">
+    <ButtonIcon slot="navigation" icon="menu" label="القائمة الرئيسية" />
+    <ButtonIcon slot="trailing" icon="mic" label="البحث الصوتي" />
   </AppBarSearch>
 </Section>
