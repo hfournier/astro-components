@@ -32,6 +32,34 @@ const focusedName = (page: Page) =>
 
 // A compact window (M3's phones), where the view fills the window, and a medium one, where it's
 // docked over the bar
+// Records each animation as it starts, its part, timing and first keyframe, as the shorter ones
+// can end before they're read
+const recordAnimations = (page: Page) =>
+  page.evaluate(() => {
+    const timings: unknown[] = [];
+    (window as unknown as { timings: unknown[] }).timings = timings;
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (keyframes, options) {
+      const [from] = keyframes as Keyframe[];
+      const timing = options as KeyframeAnimationOptions;
+      timings.push({
+        part: (this as HTMLElement).dataset.acSearchPart,
+        duration: timing.duration,
+        easing: timing.easing,
+        ...from,
+      });
+      return animate.call(this, keyframes, options);
+    };
+  });
+const recordedAnimations = (page: Page) =>
+  page.evaluate(() => (window as unknown as { timings: unknown[] }).timings);
+const fastSpatial = (page: Page) =>
+  page.evaluate(() =>
+    getComputedStyle(document.documentElement)
+      .getPropertyValue("--ease-spring-fast-spatial")
+      .trim()
+  );
+
 const COMPACT = { width: 412, height: 800 };
 const MEDIUM = { width: 1000, height: 800 };
 
@@ -188,6 +216,9 @@ test.describe("Search bar", () => {
     expect(await layer()).toBe("0");
     await barInput(page, "contained").hover();
     await expect.poll(layer).toBe("0.08");
+    await page.mouse.down();
+    await expect.poll(layer).toBe("0.1");
+    await page.mouse.up();
   });
 
   test("shows M3's focus indicator when Tab reaches it, without opening the view", async ({
@@ -318,12 +349,14 @@ test.describe("Search view, full-screen in a compact window", () => {
     ).toBe(3);
   });
 
-  for (const key of ["Enter", "ArrowDown"]) {
+  // M3's Accessibility page: Space or Enter activates the field; Compose expands on Down too
+  for (const key of ["Space", "Enter", "ArrowDown"]) {
     test(`${key} on the bar opens the view`, async ({ page }) => {
       await barInput(page, "contained").focus();
       await page.keyboard.press(key);
       await expect(view(page, "contained")).toBeVisible();
       await expect(viewInput(page, "contained")).toBeFocused();
+      await expect(viewInput(page, "contained")).toHaveValue("");
     });
   }
 
@@ -391,6 +424,67 @@ test.describe("Search view, full-screen in a compact window", () => {
     await expect(clear).toBeHidden();
   });
 
+  test("contained: the results scroll beneath the bar, which stays put", async ({
+    page,
+  }) => {
+    await barInput(page, "contained").click();
+    await settled(page);
+    const dialog = view(page, "contained");
+    const header = part(page, "contained", "header");
+    const before = await box(header);
+    // More results than fit, so the view scrolls
+    await part(page, "contained", "results").evaluate((results) =>
+      results.append(
+        Object.assign(document.createElement("div"), {
+          style: "height: 2000px",
+        })
+      )
+    );
+    await dialog.evaluate((el) => el.scrollBy(0, 200));
+    expect(await dialog.evaluate((el) => el.scrollTop)).toBe(200);
+    expect(await box(header)).toEqual(before);
+    const results = await box(part(page, "contained", "results"));
+    expect(results.y).toBeLessThan(before.y);
+    // The header paints over them
+    const [x, y] = [before.x + before.width / 2, before.y + before.height / 2];
+    expect(
+      await page.evaluate(
+        ([x, y]) =>
+          document
+            .elementFromPoint(x, y)
+            ?.closest("[data-ac-search-part]")
+            ?.getAttribute("data-ac-search-part"),
+        [x, y]
+      )
+    ).not.toBe("results");
+  });
+
+  test("a result scrolled into view, as by focus, is never hidden under the bar", async ({
+    page,
+  }) => {
+    await barInput(page, "contained").click();
+    await settled(page);
+    const dialog = view(page, "contained");
+    await part(page, "contained", "results").evaluate((results) =>
+      results.append(
+        Object.assign(document.createElement("div"), {
+          style: "height: 2000px",
+        })
+      )
+    );
+    await dialog.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    // Chromium centres what it focuses, so align it to the top, as other browsers can
+    const top = await page.evaluate(() => {
+      const item = document.querySelector<HTMLElement>(
+        "[data-testid=search-contained] [data-ac-list-item]"
+      )!;
+      item.scrollIntoView({ block: "start" });
+      return item.getBoundingClientRect().top;
+    });
+    const header = await box(part(page, "contained", "header"));
+    expect(top).toBeGreaterThanOrEqual(header.y + header.height);
+  });
+
   test("keeps focus inside while it's open", async ({ page }) => {
     await barInput(page, "contained").click();
     for (let i = 0; i < 6; i++) await page.keyboard.press("Tab");
@@ -444,26 +538,39 @@ test.describe("Search view, docked in a medium window", () => {
   test("divided: one surface over the bar with 28px corners and a divider", async ({
     page,
   }) => {
-    const pill = await box(bar(page, "divided"));
-    await barInput(page, "divided").click();
-    await settled(page);
-    const dialog = view(page, "divided");
-    const dialogBox = await box(dialog);
-    expect(dialogBox).toMatchObject({
-      x: pill.x,
-      y: pill.y,
-      width: pill.width,
-    });
-    expect(dialogBox.height).toBe(240);
-    expect(await radii(dialog)).toEqual(Array(4).fill("28px"));
-    expect(await box(part(page, "divided", "header"))).toMatchObject({
-      height: 56,
-    });
-    expect(
-      await dialog.evaluate(
-        (el) => getComputedStyle(el, "::backdrop").backgroundColor
-      )
-    ).toBe("rgba(0, 0, 0, 0)");
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      const pill = await box(bar(page, "divided"));
+      await barInput(page, "divided").click();
+      await settled(page);
+      const dialog = view(page, "divided");
+      expect(await css(dialog, "background-color")).toBe(
+        await resolvedColor(page, "var(--theme-color-surface-container-high)")
+      );
+      const dialogBox = await box(dialog);
+      expect(dialogBox).toMatchObject({
+        x: pill.x,
+        y: pill.y,
+        width: pill.width,
+      });
+      expect(dialogBox.height).toBe(240);
+      expect(await radii(dialog)).toEqual(Array(4).fill("28px"));
+      expect(await box(part(page, "divided", "header"))).toMatchObject({
+        height: 56,
+      });
+      const header = part(page, "divided", "header");
+      expect(await css(header, "border-bottom-width")).toBe("1px");
+      expect(await css(header, "border-bottom-color")).toBe(
+        await resolvedColor(page, "var(--theme-color-outline)")
+      );
+      expect(
+        await dialog.evaluate(
+          (el) => getComputedStyle(el, "::backdrop").backgroundColor
+        )
+      ).toBe("rgba(0, 0, 0, 0)");
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+    }
   });
 
   test("a click on the scrim closes it", async ({ page }) => {
@@ -589,38 +696,18 @@ test.describe("Search motion", () => {
     page,
   }) => {
     const pill = await box(bar(page, "contained"));
-    // Records each animation as it starts, as the shorter ones can end before they're read
-    await page.evaluate(() => {
-      const timings: unknown[] = [];
-      (window as unknown as { timings: unknown[] }).timings = timings;
-      const animate = Element.prototype.animate;
-      Element.prototype.animate = function (keyframes, options) {
-        const [from] = keyframes as Keyframe[];
-        const timing = options as KeyframeAnimationOptions;
-        timings.push({
-          part: (this as HTMLElement).dataset.acSearchPart,
-          duration: timing.duration,
-          easing: timing.easing,
-          width: from.width,
-        });
-        return animate.call(this, keyframes, options);
-      };
-    });
+    await recordAnimations(page);
     await barInput(page, "contained").click();
-    const timings = await page.evaluate(
-      () => (window as unknown as { timings: unknown[] }).timings
+    const timings = await recordedAnimations(page);
+    const spatial = await fastSpatial(page);
+    expect(timings).toContainEqual(
+      expect.objectContaining({
+        part: "header",
+        duration: 350,
+        easing: spatial,
+        width: `${pill.width}px`,
+      })
     );
-    const spatial = await page.evaluate(() =>
-      getComputedStyle(document.documentElement)
-        .getPropertyValue("--ease-spring-fast-spatial")
-        .trim()
-    );
-    expect(timings).toContainEqual({
-      part: "header",
-      duration: 350,
-      easing: spatial,
-      width: `${pill.width}px`,
-    });
     expect(timings).toContainEqual(
       expect.objectContaining({ part: "view", duration: 150 })
     );
@@ -631,6 +718,48 @@ test.describe("Search motion", () => {
     await page.keyboard.press("Escape");
     expect(await isOpen(view(page, "contained"))).toBe(true);
     await expect(view(page, "contained")).toBeHidden();
+  });
+
+  test.describe("docked", () => {
+    test.use({ viewport: MEDIUM });
+
+    test("contained: the results drop from the bar on fast spatial and fade on fast effects", async ({
+      page,
+    }) => {
+      await recordAnimations(page);
+      await barInput(page, "contained").click();
+      const timings = await recordedAnimations(page);
+      expect(timings).toContainEqual(
+        expect.objectContaining({
+          part: "results",
+          duration: 350,
+          easing: await fastSpatial(page),
+          translate: "0 -50%",
+        })
+      );
+      expect(timings).toContainEqual(
+        expect.objectContaining({ part: "results", duration: 150, opacity: 0 })
+      );
+    });
+
+    test("divided: the surface grows from the bar on fast spatial, the results fade on fast effects", async ({
+      page,
+    }) => {
+      await recordAnimations(page);
+      await barInput(page, "divided").click();
+      const timings = await recordedAnimations(page);
+      expect(timings).toContainEqual(
+        expect.objectContaining({
+          part: "view",
+          duration: 350,
+          easing: await fastSpatial(page),
+          clipPath: "inset(0 0 calc(100% - 56px) 0 round 28px)",
+        })
+      );
+      expect(timings).toContainEqual(
+        expect.objectContaining({ part: "results", duration: 150, opacity: 0 })
+      );
+    });
   });
 
   test("with reduced motion, it opens and closes at once", async ({ page }) => {

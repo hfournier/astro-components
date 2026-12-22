@@ -9,8 +9,8 @@ import Icon from "./Icon.astro";
 // results in Lists as people type (ADR-0041). The bar is a pill with a leading search icon (or a
 // navigation icon button), the hinted search text and up to two trailing icon buttons, or an
 // avatar and one icon button. It's a combobox whose popup is the view: clicking it, typing in it,
-// Enter or the Down arrow opens the view, a modal <dialog> with its own input, focused, a back
-// button and a clear button. In compact windows the view fills the window, the bar growing into
+// Space, Enter or the Down arrow opens the view, a modal <dialog> with its own input, focused, a
+// back button and a clear button. In compact windows the view fills the window, the bar growing into
 // its header; from medium windows up it's docked over the bar, its results below it.
 //
 // Contained (the default, M3's recommended style) keeps the bar a filled pill when the view
@@ -147,7 +147,9 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
   </div>
 
   {/* The view: the whole window in compact windows; from medium up, docked over the bar, as wide
-       as it, from 240px tall to two thirds of the window. */}
+       as it, from 240px tall to two thirds of the window. Its left edge is the bar's, a physical
+       side on purpose: inset-inline-start with anchor(start) misplaces it right to left, and as
+       the bar's width it lines up either way. */}
   <dialog
     class:list={[
       "fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col overflow-hidden border-0 p-0 text-(--theme-color-on-surface) outline-none open:flex",
@@ -158,6 +160,9 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
             // M3's Specs: full-screen in surface-container-low; docked, the bar and the results
             // apart, over a 32% scrim
             "bg-(--theme-color-surface-container-low) medium:bg-transparent",
+            // M3's Guidelines: full-screen, the results scroll beneath the bar, so the view
+            // scrolls, its bar staying put, and a focused result is never hidden under it
+            "max-medium:scroll-pt-18 max-medium:overflow-y-auto max-medium:overscroll-contain",
             "medium:backdrop:bg-(--theme-color-scrim)/32 medium:backdrop:opacity-100 medium:data-ac-search-closing:backdrop:opacity-0 motion-safe:medium:starting:open:backdrop:opacity-0 motion-safe:backdrop:transition-opacity",
           ]
         : // M3's Specs: one surface-container-high surface; docked, with 28px corners
@@ -165,6 +170,7 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
     ]}
     id={viewId}
     style={`position-anchor: ${anchor}`}
+    closedby="any"
     aria-label={accessibleName}
     aria-labelledby={labelledBy}
     data-ac-search-part="view"
@@ -174,10 +180,9 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
          results. The back icon is on-surface, the clear icon on-surface-variant. */}
     <div
       class:list={[
-        "flex shrink-0 items-center ps-1 has-[[data-ac-search-part=clear][hidden]]:pe-3",
-        "pe-1",
+        "flex shrink-0 items-center ps-1 pe-1 has-[[data-ac-search-part=clear][hidden]]:pe-3",
         isContained
-          ? "mx-3 my-2 h-14 rounded-[28px] bg-(--theme-color-surface-container-high) medium:m-0"
+          ? "z-1 mx-3 my-2 h-14 rounded-[28px] bg-(--theme-color-surface-container-high) max-medium:sticky max-medium:top-2 medium:m-0"
           : "h-18 border-b border-(--theme-color-outline) medium:h-14",
       ]}
       data-ac-search-part="header"
@@ -216,12 +221,12 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
     </div>
     {/* The suggestions or results, in Lists, each list item on the view's own color. Several
          Lists are groups, 8px apart. Contained and docked, M3's Specs put them 2px below the bar,
-         with 12px corners. */}
+         with 12px corners; contained and full-screen, the view scrolls them, not this. */}
     <div
       class:list={[
         "flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain",
         isContained
-          ? "[--ac-list-item-container:var(--theme-color-surface-container-low)] [--theme-color-wrapper-bg:var(--theme-color-surface-container-low)] medium:mt-0.5 medium:rounded-xl medium:bg-(--theme-color-surface-container-high) medium:[--ac-list-item-container:var(--theme-color-surface-container-high)] medium:[--theme-color-wrapper-bg:var(--theme-color-surface-container-high)]"
+          ? "[--ac-list-item-container:var(--theme-color-surface-container-low)] [--theme-color-wrapper-bg:var(--theme-color-surface-container-low)] max-medium:flex-none max-medium:overflow-visible medium:mt-0.5 medium:rounded-xl medium:bg-(--theme-color-surface-container-high) medium:[--ac-list-item-container:var(--theme-color-surface-container-high)] medium:[--theme-color-wrapper-bg:var(--theme-color-surface-container-high)]"
           : "[--ac-list-item-container:var(--theme-color-surface-container-high)] [--theme-color-wrapper-bg:var(--theme-color-surface-container-high)]",
       ]}
       id={resultsId}
@@ -235,7 +240,7 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
 </search>
 
 <script>
-  import { breakpoints, springTiming } from "../utils";
+  import { breakpoints, closeOnScrimClick, springTiming } from "../utils";
 
   type Parts = {
     root: HTMLElement;
@@ -331,10 +336,11 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
           [
             {
               element: results,
-              from: { opacity: 0, translate: "0 -50%" },
-              to: { opacity: 1, translate: "0 0" },
+              from: { translate: "0 -50%" },
+              to: { translate: "0 0" },
               timing: "fast-spatial",
             },
+            fadeResults,
           ]
         : // The surface grows down from the bar
           [
@@ -497,22 +503,11 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
   });
   document.addEventListener("compositionend", openFromBar);
 
-  // The view's scrim, outside the docked view, closes it, as the back button does
-  let pressedOnScrim: EventTarget | null = null;
-  const isOnScrim = (event: MouseEvent) => {
-    const view = event.target as HTMLElement;
-    if (!view.matches?.('dialog[data-ac-search-part="view"]')) return false;
-    const { left, right, top, bottom } = view.getBoundingClientRect();
-    return (
-      event.clientX < left ||
-      event.clientX > right ||
-      event.clientY < top ||
-      event.clientY > bottom
-    );
-  };
-  document.addEventListener("pointerdown", (event) => {
-    pressedOnScrim = isOnScrim(event) ? event.target : null;
-  });
+  // The view's scrim, outside the docked view, closes it, as the back button does: closedby="any"
+  // fires `cancel`, which plays the motion back; closeOnScrimClick stands in where it's unsupported
+  document
+    .querySelectorAll<HTMLDialogElement>('dialog[data-ac-search-part="view"]')
+    .forEach(closeOnScrimClick);
 
   document.addEventListener("click", (event) => {
     const target = event.target as HTMLElement;
@@ -529,25 +524,24 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
       parts.input.value = "";
       parts.input.dispatchEvent(new Event("input", { bubbles: true }));
       parts.input.focus();
-    } else if (pressedOnScrim === target && isOnScrim(event)) {
-      close(parts);
     }
-    pressedOnScrim = null;
   });
 
   // Captured, so it comes before the List's own arrow keys
   document.addEventListener(
     "keydown",
     (event) => {
+      // An IME's keys, mid-composition, are the composition's
+      if (event.isComposing) return;
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
         return;
       const target = event.target as HTMLElement;
       const parts = searchOf(target);
       if (!parts) return;
-      // M3's Accessibility page: Enter activates the search text field. Compose's input field
-      // expands on the Down arrow too.
+      // M3's Accessibility page: Space or Enter activates the search text field, without typing
+      // the space. Compose's input field expands on the Down arrow too.
       if (target === parts.barInput) {
-        if (event.key === "Enter" || event.key === "ArrowDown") {
+        if (["Enter", " ", "ArrowDown"].includes(event.key)) {
           event.preventDefault();
           open(parts);
         }
