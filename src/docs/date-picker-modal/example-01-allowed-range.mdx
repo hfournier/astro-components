@@ -1,0 +1,13 @@
+---
+title: Allowed range
+description: With `min` and `max`, the days outside them are disabled, the month buttons stop at their months, and the year view offers only their years. This one allows the next 30 days of a booking window and says what the date is for in its supporting text.
+---
+
+<Button command="show-modal" commandfor="date-picker-range-example">Pick a check-in date</Button>
+
+<DatePickerModal
+  id="date-picker-range-example"
+  min="2023-08-10"
+  max="2023-09-08"
+  supportingText="Select a check-in date"
+/>
