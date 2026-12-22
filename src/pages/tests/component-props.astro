@@ -41,6 +41,7 @@ import NavDrawer from "../../components/NavDrawer.astro";
 import NavRail from "../../components/NavRail.astro";
 import Popover from "../../components/Popover.astro";
 import RadioButton from "../../components/RadioButton.astro";
+import Search from "../../components/Search.astro";
 import SheetSide from "../../components/SheetSide.astro";
 import Slider from "../../components/Slider.astro";
 import Snackbar from "../../components/Snackbar.astro";
@@ -287,6 +288,8 @@ const cases: Record<string, [AstroComponentFactory, Record<string, unknown>]> =
       { id: "popover", bgColor: "surface-container-low" },
     ],
     "radio-button-as": [RadioButton, { as: "div" }],
+    "search-variant": [Search, { placeholder: "Search", variant: "filled" }],
+    "search-name": [Search, {}],
     "sheet-side-edge": [SheetSide, { edge: "left" }],
     "slider-size": [Slider, { size: "medium" }],
     "slider-orientation": [Slider, { orientation: "diagonal" }],

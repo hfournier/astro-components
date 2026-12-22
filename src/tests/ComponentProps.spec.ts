@@ -120,6 +120,9 @@ const expected: Record<string, string | RegExp> = {
   "nav-rail-align": `NavRail: M3's alignments are "top" and "center", but this one's \`align\` is "bottom".`,
   "popover-bg-color": `Popover: M3's popover surfaces are "surface-container", "surface-container-high" and "inverse-surface", but this one's \`bgColor\` is "surface-container-low".`,
   "radio-button-as": `RadioButton: its elements are "label" and "span", but this one's \`as\` is "div".`,
+  "search-variant": `Search: M3's search styles are "contained" and "divided", but this one's \`variant\` is "filled".`,
+  "search-name":
+    "Search: a search needs a name, from the hinted search text (`placeholder`), an `aria-label` or `aria-labelledby`, but this one has none.",
   "sheet-side-edge": `SheetSide: its edges are "start" and "end", but this one's \`edge\` is "left".`,
   "slider-size": `Slider: M3's sizes are "xs", "sm", "md", "lg" and "xl", but this one's \`size\` is "medium".`,
   "slider-orientation": `Slider: M3's orientations are "horizontal" and "vertical", but this one's \`orientation\` is "diagonal".`,

@@ -1,0 +1,578 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import crypto from "node:crypto";
+import { twMerge } from "tailwind-merge";
+import ButtonIcon from "./ButtonIcon.astro";
+import Icon from "./Icon.astro";
+
+// M3 Expressive's search: a search bar, and the search view it opens, which shows suggestions or
+// results in Lists as people type (ADR-0041). The bar is a pill with a leading search icon (or a
+// navigation icon button), the hinted search text and up to two trailing icon buttons, or an
+// avatar and one icon button. It's a combobox whose popup is the view: clicking it, typing in it,
+// Space, Enter or the Down arrow opens the view, a modal <dialog> with its own input, focused, a
+// back button and a clear button. In compact windows the view fills the window, the bar growing into
+// its header; from medium windows up it's docked over the bar, its results below it.
+//
+// Contained (the default, M3's recommended style) keeps the bar a filled pill when the view
+// opens, with the results apart from it; divided, M3's baseline style, opens one surface with a
+// divider under its header.
+type Props = Omit<
+  HTMLAttributes<"input">,
+  "type" | "role" | "disabled" | "readonly"
+> & {
+  // The back button's accessible name and tooltip, for pages in other languages
+  backLabel?: string;
+  // The clear button's accessible name and tooltip, for pages in other languages
+  clearLabel?: string;
+  // What screen readers hear when suggestions or results appear, for pages in other languages
+  suggestionsLabel?: string;
+  // M3's styles: contained (recommended) or divided (baseline)
+  variant?: "contained" | "divided";
+};
+
+const {
+  backLabel = "Back",
+  clearLabel = "Clear",
+  suggestionsLabel = "Suggestions below",
+  variant = "contained",
+  class: classList,
+  id: idProp,
+  placeholder,
+  value,
+  "aria-label": ariaLabel,
+  "aria-labelledby": labelledBy,
+  ...attrs
+} = Astro.props;
+
+// Values outside these fail the build, rather than drawing something other than was asked for
+// (ADR-0021)
+if (!["contained", "divided"].includes(variant)) {
+  throw new Error(
+    `Search: M3's search styles are "contained" and "divided", but this one's \`variant\` is "${variant}".`
+  );
+}
+// M3's Accessibility page: the hinted search text is the search bar's accessibility label
+if (!placeholder && !ariaLabel && !labelledBy) {
+  throw new Error(
+    "Search: a search needs a name, from the hinted search text (`placeholder`), an `aria-label` or `aria-labelledby`, but this one has none."
+  );
+}
+
+const key = crypto.randomUUID();
+const id = idProp ?? `ac-search-${key}`;
+const viewId = `ac-search-view-${key}`;
+const resultsId = `ac-search-results-${key}`;
+// The bar is the docked view's anchor
+const anchor = `--ac-search-${key}`;
+const accessibleName = labelledBy ? undefined : (ariaLabel ?? placeholder);
+const isContained = variant === "contained";
+const hasLeading = Astro.slots.has("leading");
+const hasTrailing = Astro.slots.has("trailing");
+
+// M3's search bar and view input text and hinted text: Body Large, on-surface and
+// on-surface-variant. The browser's own search field look and clear button go, as the view draws
+// its own.
+const inputClasses =
+  "h-full min-w-0 flex-1 appearance-none bg-transparent text-base leading-6 tracking-[0.5px] text-(--theme-color-on-surface) outline-none placeholder:text-(--theme-color-on-surface-variant) [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none";
+
+// An icon or icon button's 48px target: M3 measures the bar's spacing from it
+const targetClasses = "grid size-12 shrink-0 place-items-center";
+---
+
+<search
+  class={twMerge("block", classList)}
+  data-ac-search={variant}
+  data-ac-search-suggestions-label={suggestionsLabel}
+>
+  {/* M3's Specs: 56px tall, 360 to 720px wide (never wider than its pane), fully rounded, in
+       surface-container-high. Contained, it's 24px from its pane's sides, 12px once it grows into
+       the full-screen view's header. 4px between its ends, its icons' targets and its text. */}
+  <div
+    class:list={[
+      "relative flex h-14 max-w-180 cursor-text items-center rounded-[28px] bg-(--theme-color-surface-container-high) ps-1",
+      hasTrailing ? "pe-1" : "pe-4",
+      // never wider than its pane, less its margins
+      isContained
+        ? "mx-6 min-w-[min(22.5rem,100%-3rem)]"
+        : "min-w-[min(22.5rem,100%)]",
+      // M3's state layer, on-surface: 8% hovered, 10% pressed
+      "before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:bg-(--theme-color-on-surface) before:opacity-0 hover:before:opacity-8 active:before:opacity-10 motion-safe:before:transition-opacity",
+      // M3's focus indicator: 3px, 2px outside the bar, while its input has keyboard focus
+      "outline-offset-2 outline-(--theme-color-focus-ring-on-bg) has-[[data-ac-search-part=bar-input]:focus-visible]:outline-3",
+    ]}
+    style={`anchor-name: ${anchor}`}
+    data-ac-search-part="bar"
+  >
+    {/* M3: a navigation icon button, or a search icon that does nothing, on-surface */}
+    <span
+      class:list={[
+        targetClasses,
+        "text-(--theme-color-on-surface) [--theme-color-on-bg-variant:var(--theme-color-on-surface)]",
+      ]}
+      data-ac-search-part="leading"
+    >
+      {hasLeading ? <slot name="leading" /> : <Icon name="search" />}
+    </span>
+    {/* form="": in no form, so only the view's field submits, and Enter there still does */}
+    <input
+      class:list={[inputClasses, "ms-1", hasTrailing && "me-1"]}
+      type="search"
+      role="combobox"
+      aria-label={accessibleName}
+      aria-labelledby={labelledBy}
+      aria-haspopup="dialog"
+      aria-expanded="false"
+      aria-controls={viewId}
+      autocomplete="off"
+      placeholder={placeholder}
+      value={value}
+      form=""
+      data-ac-search-part="bar-input"
+    />
+    {hasTrailing && (
+      <span
+        class:list={[
+          "flex shrink-0 items-center text-(--theme-color-on-surface-variant) [&>button:not(:has(>img))]:mx-1",
+          // M3's Specs: an avatar is 30px and round, in a 48px target, on its own or as a link
+          // or button
+          "[&_img]:size-7.5 [&_img]:rounded-full [&_img]:object-cover [&>img]:m-2.25",
+          "[&>:is(a,button):has(>img)]:grid [&>:is(a,button):has(>img)]:size-12 [&>:is(a,button):has(>img)]:place-items-center [&>:is(a,button):has(>img)]:rounded-full",
+          "[&>:is(a,button):has(>img)]:outline-offset-[-3px] [&>:is(a,button):has(>img)]:outline-(--theme-color-focus-ring-on-bg) [&>:is(a,button):has(>img)]:focus-visible:outline-3",
+        ]}
+        data-ac-search-part="trailing"
+      >
+        <slot name="trailing" />
+      </span>
+    )}
+  </div>
+
+  {/* The view: the whole window in compact windows; from medium up, docked over the bar, as wide
+       as it, from 240px tall to two thirds of the window. Its left edge is the bar's, a physical
+       side on purpose: inset-inline-start with anchor(start) misplaces it right to left, and as
+       the bar's width it lines up either way. */}
+  <dialog
+    class:list={[
+      "fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col overflow-hidden border-0 p-0 text-(--theme-color-on-surface) outline-none open:flex",
+      "backdrop:bg-transparent",
+      "medium:inset-auto medium:top-[anchor(top)] medium:left-[anchor(left)] medium:h-auto medium:max-h-[calc(100dvh*2/3)] medium:min-h-60 medium:w-[anchor-size(width)]",
+      isContained
+        ? [
+            // M3's Specs: full-screen in surface-container-low; docked, the bar and the results
+            // apart, over a 32% scrim
+            "bg-(--theme-color-surface-container-low) medium:bg-transparent",
+            // M3's Guidelines: full-screen, the results scroll beneath the bar, so the view
+            // scrolls, its bar staying put, and a focused result is never hidden under it
+            "max-medium:scroll-pt-18 max-medium:overflow-y-auto max-medium:overscroll-contain",
+            "medium:backdrop:bg-(--theme-color-scrim)/32 medium:backdrop:opacity-100 medium:data-ac-search-closing:backdrop:opacity-0 motion-safe:medium:starting:open:backdrop:opacity-0 motion-safe:backdrop:transition-opacity",
+          ]
+        : // M3's Specs: one surface-container-high surface; docked, with 28px corners
+          "bg-(--theme-color-surface-container-high) medium:rounded-[28px]",
+    ]}
+    id={viewId}
+    style={`position-anchor: ${anchor}`}
+    closedby="any"
+    aria-label={accessibleName}
+    aria-labelledby={labelledBy}
+    data-ac-search-part="view"
+  >
+    {/* M3's Specs: the full-screen header is 72px, the docked one 56px. Contained, it's the
+         bar, 12px from the window's sides; divided, a divider in outline separates it from the
+         results. The back icon is on-surface, the clear icon on-surface-variant. */}
+    <div
+      class:list={[
+        "flex shrink-0 items-center ps-1 pe-1 has-[[data-ac-search-part=clear][hidden]]:pe-3",
+        isContained
+          ? "z-1 mx-3 my-2 h-14 rounded-[28px] bg-(--theme-color-surface-container-high) max-medium:sticky max-medium:top-2 medium:m-0"
+          : "h-18 border-b border-(--theme-color-outline) medium:h-14",
+      ]}
+      data-ac-search-part="header"
+    >
+      <span
+        class:list={[
+          targetClasses,
+          "[--theme-color-on-bg-variant:var(--theme-color-on-surface)]",
+        ]}
+      >
+        <ButtonIcon
+          class="rtl:[&>svg]:-scale-x-100"
+          icon="arrow_back"
+          label={backLabel}
+          data-ac-search-back
+        />
+      </span>
+      <input
+        class:list={[inputClasses, "ms-1 me-1"]}
+        type="search"
+        id={id}
+        aria-label={accessibleName}
+        aria-labelledby={labelledBy}
+        aria-controls={resultsId}
+        autocomplete="off"
+        enterkeyhint="search"
+        placeholder={placeholder}
+        value={value}
+        autofocus
+        {...attrs}
+        data-ac-search-part="input"
+      />
+      <span class={targetClasses} hidden={!value} data-ac-search-part="clear">
+        <ButtonIcon icon="close" label={clearLabel} data-ac-search-clear />
+      </span>
+    </div>
+    {/* The suggestions or results, in Lists, each list item on the view's own color. Several
+         Lists are groups, 8px apart. Contained and docked, M3's Specs put them 2px below the bar,
+         with 12px corners; contained and full-screen, the view scrolls them, not this. */}
+    <div
+      class:list={[
+        "flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain",
+        isContained
+          ? "[--ac-list-item-container:var(--theme-color-surface-container-low)] [--theme-color-wrapper-bg:var(--theme-color-surface-container-low)] max-medium:flex-none max-medium:overflow-visible medium:mt-0.5 medium:rounded-xl medium:bg-(--theme-color-surface-container-high) medium:[--ac-list-item-container:var(--theme-color-surface-container-high)] medium:[--theme-color-wrapper-bg:var(--theme-color-surface-container-high)]"
+          : "[--ac-list-item-container:var(--theme-color-surface-container-high)] [--theme-color-wrapper-bg:var(--theme-color-surface-container-high)]",
+      ]}
+      id={resultsId}
+      data-ac-search-part="results"
+    >
+      <slot />
+    </div>
+    {/* M3's Accessibility page: screen readers announce suggestions and results appearing */}
+    <span class="sr-only" role="status" data-ac-search-part="status"></span>
+  </dialog>
+</search>
+
+<script>
+  import { breakpoints, closeOnScrimClick, springTiming } from "../utils";
+
+  type Parts = {
+    root: HTMLElement;
+    bar: HTMLElement;
+    barInput: HTMLInputElement;
+    view: HTMLDialogElement;
+    header: HTMLElement;
+    input: HTMLInputElement;
+    clear: HTMLElement;
+    results: HTMLElement;
+    status: HTMLElement;
+  };
+
+  const partsOf = (root: HTMLElement): Parts => {
+    const part = <T extends HTMLElement>(name: string) =>
+      root.querySelector<T>(`[data-ac-search-part="${name}"]`)!;
+    return {
+      root,
+      bar: part("bar"),
+      barInput: part<HTMLInputElement>("bar-input"),
+      view: part<HTMLDialogElement>("view"),
+      header: part("header"),
+      input: part<HTMLInputElement>("input"),
+      clear: part("clear"),
+      results: part("results"),
+      status: part("status"),
+    };
+  };
+  const searchOf = (element: Element | null) => {
+    const root = element?.closest<HTMLElement>("[data-ac-search]");
+    return root ? partsOf(root) : null;
+  };
+
+  // The suggestions and results the arrow keys move through, in order: the Lists' links,
+  // buttons and checkboxes that show (ADR-0027)
+  const itemsOf = ({ results }: Parts) =>
+    [
+      ...results.querySelectorAll<HTMLElement>(
+        "[data-ac-list-item]:is(a[href], button:not(:disabled)), label[data-ac-list-item] input[type=checkbox]:not(:disabled)"
+      ),
+    ].filter((item) => item.checkVisibility());
+
+  // M3's Accessibility page: when suggestions or results appear, screen readers announce it, once
+  // until they're gone again
+  const announced = new WeakSet<HTMLDialogElement>();
+  const announce = ({ root, view, results, status }: Parts) => {
+    const hasItems = [...results.querySelectorAll("[data-ac-list-item]")].some(
+      (item) => item.checkVisibility()
+    );
+    if (hasItems && !announced.has(view)) {
+      announced.add(view);
+      status.textContent = root.dataset.acSearchSuggestionsLabel ?? "";
+    } else if (!hasItems) {
+      announced.delete(view);
+      status.textContent = "";
+    }
+  };
+  const observed = new WeakSet<HTMLDialogElement>();
+  const observe = (parts: Parts) => {
+    if (observed.has(parts.view)) return;
+    observed.add(parts.view);
+    new MutationObserver(() => {
+      if (parts.view.open) announce(parts);
+    }).observe(parts.results, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["hidden", "class", "style"],
+    });
+  };
+
+  // M3's motion: fast spatial for position, size and shape, fast effects for color and
+  // opacity. Each is a pair of keyframes, played forward to open and backward to close.
+  type Motion = {
+    element: Element;
+    from: Keyframe;
+    to: Keyframe;
+    timing: "fast-spatial" | "fast-effects";
+  };
+  const motionsOf = (parts: Parts): Motion[] => {
+    const { root, bar, view, header, results } = parts;
+    const isContained = root.dataset.acSearch === "contained";
+    const isDocked = matchMedia(breakpoints.medium).matches;
+    const fadeResults: Motion = {
+      element: results,
+      from: { opacity: 0 },
+      to: { opacity: 1 },
+      timing: "fast-effects",
+    };
+    if (isDocked) {
+      return isContained
+        ? // The results drop from under the bar as they fade in, as Compose's
+          [
+            {
+              element: results,
+              from: { translate: "0 -50%" },
+              to: { translate: "0 0" },
+              timing: "fast-spatial",
+            },
+            fadeResults,
+          ]
+        : // The surface grows down from the bar
+          [
+            {
+              element: view,
+              from: { clipPath: "inset(0 0 calc(100% - 56px) 0 round 28px)" },
+              to: { clipPath: "inset(0 0 0 0 round 28px)" },
+              timing: "fast-spatial",
+            },
+            fadeResults,
+          ];
+    }
+    // Full-screen: the bar grows from where it is into the view's header, as wide as the window
+    // less its margins (M3 Expressive's "grows wider when focused")
+    const from = bar.getBoundingClientRect();
+    const to = header.getBoundingClientRect();
+    const isRtl = getComputedStyle(view).direction === "rtl";
+    const dx = isRtl ? from.right - to.right : from.left - to.left;
+    const dy = from.top - to.top + (from.height - to.height) / 2;
+    const grow: Motion = {
+      element: header,
+      from: { translate: `${dx}px ${dy}px`, width: `${from.width}px` },
+      to: { translate: "0 0", width: `${to.width}px` },
+      timing: "fast-spatial",
+    };
+    if (isContained) {
+      const color = getComputedStyle(view).backgroundColor;
+      return [
+        grow,
+        {
+          element: view,
+          from: { backgroundColor: "transparent" },
+          to: { backgroundColor: color },
+          timing: "fast-effects",
+        },
+        fadeResults,
+      ];
+    }
+    // Divided: the surface also grows from the bar to the window, its corners squaring
+    const { innerWidth: width, innerHeight: height } = window;
+    return [
+      grow,
+      {
+        element: view,
+        from: {
+          clipPath: `inset(${from.top}px ${width - from.right}px ${height - from.bottom}px ${from.left}px round 28px)`,
+        },
+        to: { clipPath: "inset(0 0 0 0 round 0)" },
+        timing: "fast-spatial",
+      },
+      fadeResults,
+    ];
+  };
+
+  const running = new WeakMap<HTMLDialogElement, Animation[]>();
+  const stop = ({ view }: Parts) => {
+    running.get(view)?.forEach((animation) => animation.cancel());
+    running.delete(view);
+  };
+  const play = (parts: Parts, isOpening: boolean) => {
+    stop(parts);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return Promise.resolve();
+    const animations = motionsOf(parts).map(({ element, from, to, timing }) =>
+      element.animate(isOpening ? [from, to] : [to, from], {
+        ...springTiming(timing),
+        fill: isOpening ? "none" : "forwards",
+      })
+    );
+    running.set(parts.view, animations);
+    return Promise.all(animations.map((animation) => animation.finished));
+  };
+
+  const syncClear = ({ input, clear }: Parts) => {
+    clear.hidden = !input.value;
+  };
+
+  // Opens the view with the bar's text, its caret where the bar's was
+  const open = (parts: Parts) => {
+    const { view, barInput, input } = parts;
+    if (view.open) return;
+    input.value = barInput.value;
+    syncClear(parts);
+    observe(parts);
+    announced.delete(view);
+    parts.status.textContent = "";
+    view.showModal();
+    barInput.setAttribute("aria-expanded", "true");
+    input.focus();
+    const end = input.value.length;
+    input.setSelectionRange(
+      barInput.selectionStart ?? end,
+      barInput.selectionEnd ?? end
+    );
+    play(parts, true).catch(() => {});
+    // After the dialog is in the accessibility tree, so the change is heard
+    setTimeout(() => {
+      if (view.open) announce(parts);
+    }, 100);
+  };
+
+  // Closes the view, once its motion back to the bar ends. The `close` listener below brings the
+  // text and focus back to the bar.
+  const closing = new WeakSet<HTMLDialogElement>();
+  const close = (parts: Parts) => {
+    const { view } = parts;
+    if (!view.open || closing.has(view)) return;
+    closing.add(view);
+    view.toggleAttribute("data-ac-search-closing", true);
+    play(parts, false)
+      .catch(() => {})
+      .then(() => {
+        if (closing.has(view)) view.close();
+      });
+  };
+
+  document.addEventListener(
+    "close",
+    (event) => {
+      const parts = searchOf(event.target as Element);
+      if (!parts || event.target !== parts.view) return;
+      closing.delete(parts.view);
+      parts.view.removeAttribute("data-ac-search-closing");
+      stop(parts);
+      parts.barInput.value = parts.input.value;
+      parts.barInput.setAttribute("aria-expanded", "false");
+      parts.status.textContent = "";
+      parts.barInput.focus();
+    },
+    true
+  );
+
+  // Escape, or the platform's back gesture, closes the view with its motion
+  document.addEventListener(
+    "cancel",
+    (event) => {
+      const parts = searchOf(event.target as Element);
+      if (!parts || event.target !== parts.view) return;
+      event.preventDefault();
+      close(parts);
+    },
+    true
+  );
+
+  // Typing in the bar opens the view with what was typed, once a composition (an IME's) ends
+  const openFromBar = (event: Event) => {
+    const target = event.target as HTMLElement;
+    if (!target.matches?.('[data-ac-search-part="bar-input"]')) return;
+    if ((event as InputEvent).isComposing) return;
+    const parts = searchOf(target);
+    if (parts) open(parts);
+  };
+  document.addEventListener("input", (event) => {
+    openFromBar(event);
+    const target = event.target as HTMLElement;
+    if (target.matches?.('[data-ac-search-part="input"]')) {
+      const parts = searchOf(target);
+      if (parts) syncClear(parts);
+    }
+  });
+  document.addEventListener("compositionend", openFromBar);
+
+  // The view's scrim, outside the docked view, closes it, as the back button does: closedby="any"
+  // fires `cancel`, which plays the motion back; closeOnScrimClick stands in where it's unsupported
+  document
+    .querySelectorAll<HTMLDialogElement>('dialog[data-ac-search-part="view"]')
+    .forEach(closeOnScrimClick);
+
+  document.addEventListener("click", (event) => {
+    const target = event.target as HTMLElement;
+    const parts = searchOf(target);
+    if (!parts) return;
+    // A click on the bar, but on its own icon buttons or avatar, opens the view
+    if (target.closest('[data-ac-search-part="bar"]')) {
+      if (!target.closest("a, button")) open(parts);
+      return;
+    }
+    if (target.closest("[data-ac-search-back]")) {
+      close(parts);
+    } else if (target.closest("[data-ac-search-clear]")) {
+      parts.input.value = "";
+      parts.input.dispatchEvent(new Event("input", { bubbles: true }));
+      parts.input.focus();
+    }
+  });
+
+  // Captured, so it comes before the List's own arrow keys
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      // An IME's keys, mid-composition, are the composition's
+      if (event.isComposing) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+        return;
+      const target = event.target as HTMLElement;
+      const parts = searchOf(target);
+      if (!parts) return;
+      // M3's Accessibility page: Space or Enter activates the search text field, without typing
+      // the space. Compose's input field expands on the Down arrow too.
+      if (target === parts.barInput) {
+        if (["Enter", " ", "ArrowDown"].includes(event.key)) {
+          event.preventDefault();
+          open(parts);
+        }
+        return;
+      }
+      if (!parts.view.contains(target)) return;
+      // Escape closes the view and returns to the bar; the browser would clear the field instead
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close(parts);
+        return;
+      }
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      // M3's Accessibility page: the arrow keys move through the suggestions and results, across
+      // the Lists, from the field down and from the first item back up to it
+      const items = itemsOf(parts);
+      if (target === parts.input) {
+        if (event.key !== "ArrowDown" || !items.length) return;
+        event.preventDefault();
+        items[0].focus();
+        return;
+      }
+      const index = items.indexOf(target);
+      if (index < 0) return;
+      event.preventDefault();
+      if (event.key === "ArrowUp") {
+        (index === 0 ? parts.input : items[index - 1]).focus();
+      } else if (index < items.length - 1) {
+        items[index + 1].focus();
+      }
+    },
+    true
+  );
+</script>

@@ -1,0 +1,13 @@
+---
+title: Divided
+description: With `variant="divided"`, M3's baseline style, the bar takes its pane's width and the view is one surface with a divider under its header. This one has two trailing icon buttons, M3's most.
+---
+
+<Search placeholder="Search files" variant="divided">
+  <ButtonIcon slot="trailing" icon="mic" label="Voice search" />
+  <ButtonIcon slot="trailing" icon="more_vert" label="More options" />
+  <List aria-label="Files">
+    <ListItem as="a" href="#budget" label="Budget.xlsx" icon="description" />
+    <ListItem as="a" href="#notes" label="Notes.txt" icon="description" />
+  </List>
+</Search>
