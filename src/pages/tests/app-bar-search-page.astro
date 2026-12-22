@@ -1,0 +1,58 @@
+---
+// An AppBarSearch as a page uses it: in the page's header landmark, the header pinned to the top
+// of the window, and the page scrolling under it, so the app bar and its search bar fill. The
+// site's own layout has a header already, so this page has its own layout rather than
+// BaseLayout's. Its leading element is a logo, so the voice search button inside the search bar
+// is the page's first ButtonIcon, and Astro puts ButtonIcon's <script> in the search bar's
+// trailing slot. See src/tests/AppBarSearch.spec.ts.
+import "../../styles/global.css";
+import BaseHead from "../../internal/BaseHead.astro";
+import AppBarSearch from "../../components/AppBarSearch.astro";
+import ButtonIcon from "../../components/ButtonIcon.astro";
+import Header from "../../components/Header.astro";
+import List from "../../components/List.astro";
+import ListItem from "../../components/ListItem.astro";
+import Main from "../../components/Main.astro";
+
+const avatar =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%23f4b400'/%3E%3C/svg%3E";
+---
+
+<html lang="en">
+  <BaseHead
+    title="AppBarSearch in the page header"
+    description="An AppBarSearch in the page's header landmark, pinned as the page scrolls"
+  />
+  <body class="bg-(--theme-color-surface) text-(--theme-color-on-surface)">
+    <Header class="sticky top-0 z-1">
+      <AppBarSearch placeholder="Search photos" align="center">
+        <a
+          slot="navigation"
+          href="#home"
+          aria-label="Photos home"
+          class="grid size-12 place-items-center rounded-full"
+        >
+          <img src={avatar} alt="" class="size-8" />
+        </a>
+        <ButtonIcon slot="trailing" icon="mic" label="Voice search" />
+        <a slot="actions" href="#account" aria-label="Account">
+          <img src={avatar} alt="" />
+        </a>
+        <List aria-label="Recent searches">
+          <ListItem as="button" label="Beach" icon="history" />
+          <ListItem as="button" label="Birthday" icon="history" />
+        </List>
+      </AppBarSearch>
+    </Header>
+
+    <Main class="space-y-4 px-4">
+      <h1>Photos</h1>
+      {Array.from({ length: 40 }, (_, i) => (
+        <p id={`photo-${i + 1}`}>
+          Photo {i + 1}: the page scrolls under the app bar, which fills with
+          surface container, its search bar with surface container highest.
+        </p>
+      ))}
+    </Main>
+  </body>
+</html>

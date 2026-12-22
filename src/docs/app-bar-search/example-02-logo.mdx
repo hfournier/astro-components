@@ -1,0 +1,20 @@
+---
+title: A logo and an avatar
+description: The `navigation` slot can take the product's logo in place of a menu button, here a link back to the home page. Its hinted text is centered, in the whole bar.
+---
+
+<AppBarSearch placeholder="Search Photos" align="center">
+  <a slot="navigation" href="#home" aria-label="Photos home" class="grid size-12 place-items-center rounded-full">
+    <img
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%234285f4'/%3E%3C/svg%3E"
+      alt=""
+      class="size-8"
+    />
+  </a>
+  <a slot="actions" href="#account" aria-label="Account">
+    <img
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%23f4b400'/%3E%3C/svg%3E"
+      alt=""
+    />
+  </a>
+</AppBarSearch>

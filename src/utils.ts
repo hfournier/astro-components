@@ -616,3 +616,96 @@ export const pinnedOf = (el: Element, scroller: Element | null) => {
   }
   return null;
 };
+
+/**
+ * Marks each app bar scrolled while content is under it: while it's pinned (it or an ancestor
+ * is sticky at the top or fixed) and its scroll container has scrolled. A bar that scrolls with
+ * its page has nothing under it, so it stays Surface (ADR-0034).
+ *
+ * A medium or large flexible bar pinned with sticky collapses as its container scrolls: its
+ * pinned element sticks higher by the height of the headline's row, so that row scrolls away
+ * under the top row, which sticks where the page pinned the bar. Collapsed, it's marked so, and
+ * shows the small app bar's headline (ADR-0035).
+ *
+ * One listener for the whole page, in the capture phase so it hears every scroll container's
+ * scroll as well as the window's, and each bar is found and measured when it runs, so bars added
+ * later and containers that start or stop scrolling are covered.
+ *
+ * Shared by AppBar and AppBarSearch. It runs once however many call it, and finds the bars each
+ * time it runs, so it covers every app bar on the page.
+ */
+let appBarsWatched = false;
+export const watchAppBars = () => {
+  if (appBarsWatched) return;
+  appBarsWatched = true;
+
+  // Each pinned element's `top` as the page set it, before a flexible bar moved it up
+  const pageTops = new WeakMap<HTMLElement, number>();
+
+  // Sticks a flexible bar's pinned element higher by the height of the headline's row, and its
+  // top row where the page pinned the bar
+  const collapseOnScroll = (bar: HTMLElement, pinned: HTMLElement) => {
+    const topRow = bar.querySelector<HTMLElement>(
+      '[data-ac-app-bar-part="top-row"]'
+    );
+    if (!topRow) return;
+    if (!pageTops.has(pinned)) {
+      const top = parseFloat(getComputedStyle(pinned).top);
+      if (Number.isNaN(top)) return;
+      pageTops.set(pinned, top);
+    }
+    const pageTop = pageTops.get(pinned)!;
+    const top = `${pageTop - (bar.offsetHeight - topRow.offsetHeight)}px`;
+    if (pinned.style.top !== top) pinned.style.top = top;
+    bar.style.setProperty("--ac-app-bar-pin-top", `${pageTop}px`);
+  };
+
+  const update = () => {
+    frame = 0;
+    document
+      .querySelectorAll<HTMLElement>("[data-ac-app-bar]")
+      .forEach((bar) => {
+        const scroller = scrollerOf(bar);
+        const pinned = pinnedOf(bar, scroller);
+        const sticky = pinned?.style.position === "sticky";
+        const flexible = bar.dataset.acAppBarSize !== "sm";
+        if (pinned && flexible && sticky) collapseOnScroll(bar, pinned.node);
+
+        let scrolled = false;
+        const scrollTop = scroller ? scroller.scrollTop : window.scrollY;
+        if (pinned && scrollTop > 0) {
+          if (!sticky) scrolled = true;
+          else {
+            // a sticky element is pinned once it's at its `top` in the scroll container's view,
+            // read again, as a flexible bar may just have moved it
+            const top = parseFloat(getComputedStyle(pinned.node).top);
+            const viewTop = scroller
+              ? scroller.getBoundingClientRect().top + scroller.clientTop
+              : 0;
+            scrolled =
+              !Number.isNaN(top) &&
+              pinned.node.getBoundingClientRect().top - viewTop <= top + 0.5;
+          }
+        }
+        bar.toggleAttribute("data-ac-app-bar-scrolled", scrolled);
+        bar.toggleAttribute(
+          "data-ac-app-bar-collapsed",
+          scrolled && flexible && sticky
+        );
+      });
+  };
+
+  let frame = 0;
+  const schedule = () => {
+    frame ||= requestAnimationFrame(update);
+  };
+
+  update();
+  document.addEventListener("scroll", schedule, {
+    capture: true,
+    passive: true,
+  });
+  window.addEventListener("resize", schedule, { passive: true });
+  // a web font can change how a flexible bar's headline wraps, and so its height
+  document.fonts?.ready.then(schedule);
+};

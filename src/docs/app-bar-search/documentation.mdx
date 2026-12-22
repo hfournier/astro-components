@@ -1,0 +1,54 @@
+---
+name: AppBarSearch
+description: Material 3 Expressive's search app bar, an app bar whose main element is a search bar, for products where search is the main function. An optional leading element, such as a menu button or the product's logo, then the search bar, its hinted text centered or at its start, with up to two icon buttons inside it, and icon buttons or an avatar outside it. Selecting the search bar opens the search view, as a Search does. It goes in the page's header landmark, and fills with color while content scrolls under it.
+category: Content sectioning
+role: pattern
+meta:
+  title: AppBarSearch | astro-components HenriFournier.dev
+  description: Material 3 Expressive's search app bar, a search bar in an app bar that opens the search view, with icons inside and outside it and centered text.
+extends:
+  kind: component
+  name: Search
+mdn: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/search
+props:
+  - name: align
+    type: '"start" | "center"'
+    required: false
+    default: '"start"'
+    description: Where the hinted text sits in the search bar. `start`, M3's default, puts it 24px from the bar's start. `center` centers it in the whole bar, whatever icon buttons are inside it. Any other value fails the build.
+slots:
+  - name: default
+    description: The search view's suggestions or results, in one or more [Lists](/components/list), as a [Search](/components/search)'s.
+    kind: any
+  - name: navigation
+    description: Optional leading element, outside the search bar, such as a standard [ButtonIcon](/components/button-icon) that opens a navigation drawer, which takes M3's on-surface color here, or the product's logo.
+    kind: any
+  - name: trailing
+    description: Up to two icon buttons inside the search bar, at its end, such as voice search. Use standard ButtonIcons, which take M3's on-surface-variant color here.
+    kind: any
+  - name: actions
+    description: Icon buttons or an avatar outside the search bar, at the app bar's end, such as standard ButtonIcons, on-surface-variant, or an avatar, an `<img>` on its own or in a link or button, 32px and round in a 48px target. With what's inside the search bar, up to two icons and an avatar on phones, up to four icons on larger screens.
+    kind: any
+---
+
+## Attributes
+
+Every attribute but `align` and `class` goes to the [Search](/components/search) in the bar: its hinted search text (`placeholder`), which names it, its `variant`, its view's labels, and `name`, `value` or `id` on the view's field. `class` goes on the app bar, such as `sticky top-0 z-1` to pin it inside a scrolling box.
+
+## Placement
+
+Put the search app bar in the page's `<Header>`, outside `<main>`, so it's in the page's banner landmark, and let it span the full width of the window. Use it on the product's home page, when search is what people come to do. Don't turn another app bar into a search app bar as the page scrolls.
+
+To keep it at the top while the page scrolls, pin the header with `class="sticky top-0 z-1"`. While content is under it, the app bar fills with surface container and its search bar with surface container highest, as an [AppBar](/components/app-bar) does. An app bar that scrolls with its page stays on surface.
+
+## Search bar
+
+The search bar is a Search without a search icon of its own: the app bar's leading element takes its place. Its hinted text should say what's searched and include the word Search, such as "Search", "Search inbox" or "Search Photos".
+
+It fills the space between the leading and trailing elements, 8px from each, until it's 312px wide. Past that, it grows to fill half of the space, centered, up to 720px, as M3's Guidelines size it.
+
+Selecting it opens the search view, full-screen on phones and docked under the bar on larger screens, with the default slot's suggestions or results. Everything in [Search](/components/search) about the view, its suggestions and results, and searching with a form applies.
+
+## Icons
+
+Put the most used action first, nearest the search bar. An icon inside the search bar belongs to searching, such as voice search; one outside acts on the app, such as an AI assistant or the account. Don't use three icon buttons and an avatar on phones.
