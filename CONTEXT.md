@@ -60,6 +60,10 @@ _Avoid_: breakpoint, snap point (a snap point is where the row stops; keylines s
 M3's focused search: the layer a Search's bar opens, a modal `<dialog>` with its own field, back and clear buttons and the suggestions or results in Lists. Full-screen in compact windows, the bar growing into its header; docked over the bar from medium windows up (ADR-0041). Compose calls it the expanded search bar; M3 and MDC, the search view.
 _Avoid_: dropdown, popup, results panel (the results are only part of it)
 
+**Search app bar**:
+M3 Expressive's app bar whose main element is a search bar, `AppBarSearch`: a leading element, a Search's bar without its search icon, icons inside and outside it, its hinted text centered or at its start (ADR-0042). M3 counts it as one of the four app bar variants; Compose calls it `SearchTopAppBar` (formerly `AppBarWithSearch`).
+_Avoid_: search bar (the pill inside it), top app bar with search
+
 **Primitive component**:
 A component meant to be composed inside a pattern component rather than used directly, supplying either structural or interactive behavior (focus handling, open/close state, positioning) or a piece of M3 styling that several pattern components share (a [[Background role]], the button container). It's still an independently meaningful building block — generic enough that more than one [[Pattern component]] can compose it, and worth documenting on its own terms. `BaseOverlay` supplies behavior, composed by both `Dialog` and `Popover`; [[BaseWrapper]], [[BaseButton]] and [[BaseChip]] supply styling, and `BaseTextField` the text field that `TextField` and `TextFieldChips` put their controls in (ADR-0032). Declared on a component's [[Component documentation file]] as `role: primitive`. Contrast with [[Internal component]], which isn't independently reusable at all.
 _Avoid_: base component, headless component

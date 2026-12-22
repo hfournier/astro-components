@@ -1,0 +1,166 @@
+---
+import type { ComponentProps } from "astro/types";
+import { twMerge } from "tailwind-merge";
+import BaseWrapper from "./BaseWrapper.astro";
+import Search from "./Search.astro";
+
+// M3 Expressive's search app bar: an app bar whose main element is a search bar, M3's emphasized
+// entry point to the search view (ADR-0042). An optional leading element (the `navigation` slot,
+// such as a menu ButtonIcon, or the product's logo), the search bar, with icon buttons inside it
+// (the `trailing` slot) and its hinted text centered or at its start, and trailing elements
+// outside it (the `actions` slot, icon buttons and an avatar). The search bar is a Search, so it
+// opens the search view, which shows the default slot's suggestions or results.
+//
+// It goes in the page's header landmark, <Header>, like an AppBar, and fills the same way while
+// content scrolls under it: the bar with surface container, its search bar with surface container
+// highest (ADR-0034).
+type Props = ComponentProps<typeof Search> & {
+  // M3's search app bar text: the hinted text centered in the search bar (Expressive's), or at
+  // its start
+  align?: "start" | "center";
+};
+
+const { align = "center", class: classList, ...searchProps } = Astro.props;
+
+// Values outside these fail the build, rather than drawing something other than was asked for
+// (ADR-0021)
+if (!["start", "center"].includes(align)) {
+  throw new Error(
+    `AppBarSearch: M3's search app bar text is "start" or "center", but this one's \`align\` is "${align}".`
+  );
+}
+
+// Each element outside the search bar sits in a cell at least 48dp wide, its touch target, as in
+// AppBar: M3's Specs measure 4dp from the bar's ends to the targets, and the targets side by side
+const slotClasses =
+  "grid shrink-0 grid-flow-col auto-cols-[minmax(--spacing(12),auto)] place-items-center";
+---
+
+<BaseWrapper
+  bgColor="surface"
+  class={twMerge(
+    "flex h-16 w-full items-center px-1",
+    // M3's on-scroll color, as AppBar's, set as the wrapper background so focus rings' offsets
+    // follow it, on fast effects (ADR-0018)
+    "data-ac-app-bar-scrolled:[--theme-color-wrapper-bg:var(--theme-color-surface-container)]",
+    "motion-safe:transition-[background-color] motion-safe:duration-(--theme-duration-spring-fast-effects) motion-safe:ease-spring-fast-effects",
+    classList
+  )}
+  data-ac-app-bar="search"
+  data-ac-app-bar-size="sm"
+  data-ac-app-bar-search={align}
+>
+  {/* M3: the leading element on on-surface, where the trailing ones keep the surface's
+       on-surface-variant (ButtonIcon's standard color reads --theme-color-on-bg-variant) */}
+  {Astro.slots.has("navigation") && (
+    <div
+      class:list={[
+        slotClasses,
+        "[--theme-color-on-bg-variant:var(--theme-color-on-surface)]",
+      ]}
+      data-ac-app-bar-part="navigation"
+    >
+      <slot name="navigation" />
+    </div>
+  )}
+
+  {/* M3's Specs: the search bar 8dp from the elements either side of it. The styles below size
+       and color it for the app bar. */}
+  <Search class="min-w-0 flex-1 px-2" {...searchProps}>
+    {/* Always forwarded: the Search renders it, and an empty one counts as none (ADR-0042) */}
+    <slot name="trailing" slot="trailing" />
+    <slot />
+  </Search>
+
+  {/* M3's Specs: an avatar is 32dp and round, in a 48dp target, on its own or as a link or
+       button */}
+  {Astro.slots.has("actions") && (
+    <div
+      class:list={[
+        slotClasses,
+        "[&_img]:size-8 [&_img]:rounded-full [&_img]:object-cover [&>img]:m-2",
+        "[&>:is(a,button):has(>img)]:grid [&>:is(a,button):has(>img)]:size-12 [&>:is(a,button):has(>img)]:place-items-center [&>:is(a,button):has(>img)]:rounded-full",
+        "[&>:is(a,button):has(>img)]:outline-offset-[-3px] [&>:is(a,button):has(>img)]:outline-(--theme-color-focus-ring-on-bg) [&>:is(a,button):has(>img)]:focus-visible:outline-3",
+      ]}
+      data-ac-app-bar-part="actions"
+    >
+      <slot name="actions" />
+    </div>
+  )}
+</BaseWrapper>
+
+<script>
+  import { watchAppBars } from "../utils";
+
+  // Marks each app bar scrolled while content is under it (ADR-0034)
+  watchAppBars();
+</script>
+
+<style>
+  /* The Search's bar, as M3's search app bar draws it (ADR-0042). These rules restyle another
+     component's parts, through its data-ac-search-part attributes, so they're here rather than
+     classes; being unscoped by layer, they win over the Search's own classes (ADR-0020). */
+
+  /* M3's Guidelines: it fills the space between the leading and trailing elements up to 312dp,
+     then grows to fill half of it, centered, never wider than M3's 720dp search bar. M3's Specs:
+     in surface container, filling with surface container highest while content scrolls under the
+     app bar, on fast effects. */
+  [data-ac-app-bar-search] :global([data-ac-search-part="bar"]) {
+    width: max(min(100%, 312px), 50%);
+    min-width: 0;
+    max-width: 720px;
+    margin-inline: auto;
+    background-color: var(--theme-color-surface-container);
+  }
+  [data-ac-app-bar-search][data-ac-app-bar-scrolled]
+    :global([data-ac-search-part="bar"]) {
+    background-color: var(--theme-color-surface-container-highest);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-ac-app-bar-search] :global([data-ac-search-part="bar"]) {
+      transition: background-color var(--theme-duration-spring-fast-effects)
+        var(--ease-spring-fast-effects);
+    }
+  }
+
+  /* M3's Specs: no search icon of its own, as the leading element is the app bar's; the text 24dp
+     from the bar's start, and from its end without icon buttons inside it */
+  [data-ac-app-bar-search] :global([data-ac-search-part="leading"]) {
+    display: none;
+  }
+  [data-ac-app-bar-search] :global([data-ac-search-part="bar-input"]) {
+    margin-inline-start: 20px;
+  }
+  [data-ac-app-bar-search]
+    :global(
+      [data-ac-search-part="bar"]:not(:has([data-ac-search-part="trailing"]))
+    ) {
+    padding-inline-end: 24px;
+  }
+
+  /* Centered, the text centers in the whole bar, not only beside its icon buttons, as M3's Specs
+     draw it: the field starts as far from the bar's start as it ends from its end. Each icon
+     button or avatar is a 48dp target, 4dp from the bar's end and the text, so the field's
+     start pads by what one or two of them add over the 24dp at its start. */
+  [data-ac-app-bar-search="center"] :global([data-ac-search-part="bar-input"]) {
+    text-align: center;
+  }
+  [data-ac-app-bar-search="center"]
+    :global(
+      [data-ac-search-part="bar"]:has(
+          [data-ac-search-part="trailing"] > :nth-child(1)
+        )
+        [data-ac-search-part="bar-input"]
+    ) {
+    padding-inline-start: 32px;
+  }
+  [data-ac-app-bar-search="center"]
+    :global(
+      [data-ac-search-part="bar"]:has(
+          [data-ac-search-part="trailing"] > :nth-child(2)
+        )
+        [data-ac-search-part="bar-input"]
+    ) {
+    padding-inline-start: 80px;
+  }
+</style>

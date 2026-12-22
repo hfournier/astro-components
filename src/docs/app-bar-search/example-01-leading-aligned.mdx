@@ -1,0 +1,19 @@
+---
+title: Leading-aligned text, icons inside
+description: With `align="start"`, the hinted text starts 24px into the search bar. Here two icon buttons sit inside the search bar, and the avatar outside it.
+---
+
+<AppBarSearch placeholder="Search music" align="start">
+  <ButtonIcon slot="navigation" icon="menu" label="Main menu" />
+  <ButtonIcon slot="trailing" icon="mic" label="Voice search" />
+  <ButtonIcon slot="trailing" icon="more_vert" label="More options" />
+  <a slot="actions" href="#account" aria-label="Account">
+    <img
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%230f9d58'/%3E%3C/svg%3E"
+      alt=""
+    />
+  </a>
+  <List aria-label="Results">
+    <ListItem as="a" href="#playlists" label="Playlists" icon="history" />
+  </List>
+</AppBarSearch>

@@ -7,6 +7,7 @@ import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Main from "../../components/Main.astro";
 import AppBar from "../../components/AppBar.astro";
+import AppBarSearch from "../../components/AppBarSearch.astro";
 import Badge from "../../components/Badge.astro";
 import BaseButton from "../../components/BaseButton.astro";
 import BaseChip from "../../components/BaseChip.astro";
@@ -81,6 +82,10 @@ const cases: Record<string, [AstroComponentFactory, Record<string, unknown>]> =
   {
     "app-bar-align": [AppBar, { headline: "Inbox", align: "end" }],
     "app-bar-size": [AppBar, { headline: "Inbox", size: "xl" }],
+    "app-bar-search-align": [
+      AppBarSearch,
+      { placeholder: "Search", align: "end" },
+    ],
     "badge-placement": [Badge, { placement: "floating" }],
     "base-chip-as": [BaseChip, { as: "div" }],
     "base-chip-variant": [BaseChip, { variant: "outlined" }],

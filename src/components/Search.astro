@@ -67,7 +67,12 @@ const anchor = `--ac-search-${key}`;
 const accessibleName = labelledBy ? undefined : (ariaLabel ?? placeholder);
 const isContained = variant === "contained";
 const hasLeading = Astro.slots.has("leading");
-const hasTrailing = Astro.slots.has("trailing");
+// Rendered here, so a slot that renders nothing, such as one AppBarSearch forwards when it has
+// nothing for it, counts as empty
+const trailing = Astro.slots.has("trailing")
+  ? (await Astro.slots.render("trailing")).trim()
+  : "";
+const hasTrailing = trailing !== "";
 
 // M3's search bar and view input text and hinted text: Body Large, on-surface and
 // on-surface-variant. The browser's own search field look and clear button go, as the view draws
@@ -141,7 +146,7 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
         ]}
         data-ac-search-part="trailing"
       >
-        <slot name="trailing" />
+        <Fragment set:html={trailing} />
       </span>
     )}
   </div>

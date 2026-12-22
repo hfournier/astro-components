@@ -1,0 +1,9 @@
+- **Landmark:** in the page's `<Header>`, the search app bar is in the banner landmark, and its search bar is a `<search>` landmark inside it, so people can jump to either.
+- **Search bar:** it's a [Search](/components/search): a combobox named by its hinted search text, whose popup is the search view. Everything on Search's accessibility page applies to it, including the view's keys and its announcement when suggestions appear.
+- **Keyboard:** Tab moves through the leading element, the search bar, the icon buttons inside it and the elements outside it, in order. Space or Enter activates the focused element; on the search bar, Space, Enter or the Down arrow opens the view, as does typing. Each shows a focus ring, the search bar M3's 3px one.
+- **Names:** name each icon button after what it does with its `label`, such as "Main menu" or "Voice search", and an avatar by who's signed in, with its `alt` or its link's `aria-label`. A logo that does something needs a name too.
+- **Contrast:** M3 asks for at least 3:1 between the search bar and its hinted text. The default colors meet it; check any others you give them.
+- **Targets:** each icon button and avatar has a 48px target, and the search bar is 56px tall.
+- **Right to left:** the app bar mirrors, the leading element at the right, and the search bar's text and icons with it.
+
+Under reduced motion, the app bar and its search bar fill with color at once.
