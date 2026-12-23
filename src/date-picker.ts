@@ -155,7 +155,8 @@ export const allowedRange = (
 
 /**
  * The years a picker offers: from the first allowed date's year to the last's, or Compose's 1900
- * to 2100 without them.
+ * to 2100 without them. With only one, and it outside those years, the other side runs 200 years
+ * from it.
  *
  * @param min - The first allowed date, or `null` for none.
  * @param max - The last allowed date, or `null` for none.
@@ -164,8 +165,12 @@ export const pickerYears = (
   min: CalendarDate | null,
   max: CalendarDate | null
 ) => {
-  const first = min?.year ?? Math.min(FIRST_YEAR, max?.year ?? FIRST_YEAR);
-  const last = max?.year ?? Math.max(LAST_YEAR, first);
+  // A bound outside Compose's years keeps as many on its other side
+  const span = LAST_YEAR - FIRST_YEAR;
+  const first =
+    min?.year ?? (max && max.year < FIRST_YEAR ? max.year - span : FIRST_YEAR);
+  const last =
+    max?.year ?? (min && min.year > LAST_YEAR ? min.year + span : LAST_YEAR);
   return Array.from({ length: last - first + 1 }, (_, index) => first + index);
 };
 

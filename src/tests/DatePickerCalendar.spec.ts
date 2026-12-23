@@ -136,6 +136,12 @@ test.describe("The allowed range", () => {
     expect(years[0]).toBe(1900);
     expect(years.at(-1)).toBe(2100);
     expect(pickerYears(null, date("1950-01-01")).at(-1)).toBe(1950);
+    expect(pickerYears(date("2050-06-01"), null)).toHaveLength(51);
+    // A bound outside the default years still leaves Compose's 201 years on its other side
+    const early = pickerYears(null, date("1850-01-01"));
+    expect([early[0], early.at(-1)]).toEqual([1650, 1850]);
+    const late = pickerYears(date("2150-01-01"), null);
+    expect([late[0], late.at(-1)]).toEqual([2150, 2350]);
   });
 
   test("allows a month with at least one allowed day", () => {

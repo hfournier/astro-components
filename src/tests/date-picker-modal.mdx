@@ -28,6 +28,12 @@ description: Tests for the DatePickerModal component
   />
 </Section>
 
+<Section data-testid="date-picker-modal-years" class="p-4 space-y-4">
+  <Heading level={2}>A range across two years, November 15, 2023 to February 10, 2024, nothing picked</Heading>
+  <Button command="show-modal" commandfor="date-picker-years">Pick a date across the new year</Button>
+  <DatePickerModal id="date-picker-years" min="2023-11-15" max="2024-02-10" />
+</Section>
+
 <Section data-testid="date-picker-modal-locale" class="p-4 space-y-4" lang="fr">
   <Heading level={2}>En français, la semaine commençant le lundi</Heading>
   <Button command="show-modal" commandfor="date-picker-locale">Choisir une date</Button>

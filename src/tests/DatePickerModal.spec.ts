@@ -12,10 +12,11 @@ import {
 
 // Each case on /tests/date-picker-modal is a Section with data-testid="date-picker-modal-<caseId>"
 // holding a button that opens one DatePickerModal: default (nothing picked), value (August 17,
-// 2023 picked), range (August 17 picked, August 10 to September 20, 2023 allowed), locale (in
+// 2023 picked), range (August 17 picked, August 10 to September 20, 2023 allowed), years (nothing
+// picked, November 15, 2023 to February 10, 2024 allowed, so today is outside it), locale (in
 // French, August 17 picked) and rtl (in Hebrew, right to left, August 17 picked). The clock is
 // fixed at August 20, 2023, so today is a Sunday in August.
-type CaseId = "default" | "value" | "range" | "locale" | "rtl";
+type CaseId = "default" | "value" | "range" | "years" | "locale" | "rtl";
 
 const TODAY = new Date("2023-08-20T10:00:00");
 
@@ -130,6 +131,50 @@ test.describe("DatePickerModal: opening and closing", () => {
     expect(await returnValue(page, "value")).toBe("");
     await open(page, "value");
     await expect(part(page, "value", "headline")).toHaveText("Aug 17, 2023");
+  });
+
+  test("Space picks a day and keeps focus on it, so the keys go on working", async ({
+    page,
+  }) => {
+    await open(page, "value");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Space");
+    await expect(part(page, "value", "headline")).toHaveText("Aug 18, 2023");
+    expect(await focusedDate(page)).toBe("2023-08-18");
+    await page.keyboard.press("ArrowRight");
+    expect(await focusedDate(page)).toBe("2023-08-19");
+  });
+
+  test("moving through a month leaves its live regions alone", async ({
+    page,
+  }) => {
+    await open(page, "value");
+    // The headline and the month and year, the two polite live regions
+    await page.evaluate(() => {
+      const count = { value: 0 };
+      const observer = new MutationObserver(
+        (records) => (count.value += records.length)
+      );
+      document
+        .querySelectorAll("#date-picker-value [aria-live]")
+        .forEach((region) =>
+          observer.observe(region, {
+            childList: true,
+            characterData: true,
+            subtree: true,
+          })
+        );
+      (window as unknown as { liveChanges: typeof count }).liveChanges = count;
+    });
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowLeft");
+    expect(
+      await page.evaluate(
+        () =>
+          (window as unknown as { liveChanges: { value: number } }).liveChanges
+            .value
+      )
+    ).toBe(0);
   });
 
   test("Enter on a day picks it and closes the picker with it", async ({
@@ -479,6 +524,30 @@ test.describe("DatePickerModal: the allowed range", () => {
     expect(await focusedDate(page)).toBe("2023-09-20");
   });
 
+  test("with today outside it, opens on its nearest end", async ({ page }) => {
+    await open(page, "years");
+    expect(await focusedDate(page)).toBe("2023-11-15");
+    await expect(part(page, "years", "month-year")).toHaveText("November 2023");
+  });
+
+  test("across two years, the year view offers both, and a year keeps the day within it", async ({
+    page,
+  }) => {
+    await open(page, "years");
+    await press(page, part(page, "years", "year-button"));
+    await expect(part(page, "years", "years").getByRole("option")).toHaveText([
+      "2023",
+      "2024",
+    ]);
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    // November 15, 2024 is after the range, so its last day takes focus
+    expect(await focusedDate(page)).toBe("2024-02-10");
+    await expect(part(page, "years", "next")).toBeDisabled();
+    await page.keyboard.press("Enter");
+    expect(await returnValue(page, "years")).toBe("2024-02-10");
+  });
+
   test("offers only its years", async ({ page }) => {
     await open(page, "range");
     await part(page, "range", "year-button").click();
@@ -555,16 +624,20 @@ test.describe("DatePickerModal: the year view", () => {
     await open(page, "value");
     await press(page, part(page, "value", "year-button"));
     await expect(year(page, "value", 2023)).toBeFocused();
-    expect(await part(page, "value", "grid").evaluate((el) => el.inert)).toBe(
-      true
-    );
+    expect(
+      await part(page, "value", "grid").evaluate(
+        (el) => (el as HTMLElement).inert
+      )
+    ).toBe(true);
     await page.keyboard.press("Tab");
     await expect(part(page, "value", "cancel")).toBeFocused();
     await page.keyboard.press("Enter");
     await open(page, "value");
-    expect(await part(page, "value", "grid").evaluate((el) => el.inert)).toBe(
-      false
-    );
+    expect(
+      await part(page, "value", "grid").evaluate(
+        (el) => (el as HTMLElement).inert
+      )
+    ).toBe(false);
   });
 
   test("Shift+Y in the grid opens it", async ({ page }) => {

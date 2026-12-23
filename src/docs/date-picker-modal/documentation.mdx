@@ -18,7 +18,7 @@ props:
   - name: value
     type: string
     required: false
-    description: The date picked when it first opens, written `YYYY-MM-DD`, as a date input's value. Without one, nothing is picked and the calendar opens on today's month. A date written any other way, or outside `min` and `max`, fails the build.
+    description: The date picked when it first opens, written `YYYY-MM-DD`, as a date input's value. Without one, nothing is picked and the calendar opens on today's month. A date written any other way, or outside `min` and `max` (1900 to 2100 without them), fails the build.
   - name: min
     type: string
     required: false
@@ -26,7 +26,7 @@ props:
   - name: max
     type: string
     required: false
-    description: The last date people can pick, written `YYYY-MM-DD`. Days after it are disabled, the next month button turns off at its month, and the year view ends at its year. A date written any other way fails the build. Without `min` and `max`, the year view runs from 1900 to 2100, as Compose's.
+    description: The last date people can pick, written `YYYY-MM-DD`. Days after it are disabled, the next month button turns off at its month, and the year view ends at its year. A date written any other way fails the build. Without `min` and `max`, the year view runs from 1900 to 2100, as Compose's; with only one of them, beyond those years, it runs 200 years from it.
   - name: supportingText
     type: string
     required: false
