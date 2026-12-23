@@ -81,7 +81,7 @@ const [valueDate, minDate, maxDate] = Object.entries({ value, min, max }).map(
 );
 if (minDate && maxDate && compareDates(minDate, maxDate) > 0) {
   throw new Error(
-    `DatePickerModal: its \`min\` must come before its \`max\`, but this one's \`min\` and \`max\` are "${min}" and "${max}".`
+    `DatePickerModal: its \`min\` must be on or before its \`max\`, but this one's \`min\` and \`max\` are "${min}" and "${max}".`
   );
 }
 // Within min and max, or the years the picker offers without them
@@ -253,6 +253,7 @@ const partId = (name: string) => `${id}-${name}`;
     clampDate,
     compareDates,
     firstDayOfWeekFor,
+    formatDate,
     isDateSelectable,
     isMonthSelectable,
     isSameDate,
@@ -261,7 +262,8 @@ const partId = (name: string) => `${id}-${name}`;
     parseIsoDate,
     pickerYears,
     toIsoDate,
-    toUtc,
+    today,
+    weekdayNames,
     type CalendarDate,
   } from "../date-picker";
   import { closeOnScrimClick, springTiming } from "../utils";
@@ -335,31 +337,6 @@ const partId = (name: string) => `${id}-${name}`;
       ? null
       : parseIsoDate(day.dataset.acDatePickerModalDate!);
 
-  // Today, where the page is
-  const today = (): CalendarDate => {
-    const now = new Date();
-    return {
-      year: now.getFullYear(),
-      month: now.getMonth() + 1,
-      day: now.getDate(),
-    };
-  };
-
-  // Formats a date in the picker's locale. At UTC midnight, so the time zone never moves it a day.
-  const format = (
-    { locale }: Picker,
-    date: CalendarDate,
-    options: Intl.DateTimeFormatOptions
-  ) => {
-    return new Intl.DateTimeFormat(locale, {
-      ...options,
-      timeZone: "UTC",
-      // The grid is Gregorian, so its labels are too, in languages whose default calendar isn't,
-      // such as Thai or Persian
-      calendar: "gregory",
-    }).format(toUtc(date));
-  };
-
   // The date the grid opens on: the date picked, or today, within the allowed range
   const startingDate = (picker: Picker) => {
     const { first, last } = allowedRange(picker.min, picker.max);
@@ -369,17 +346,11 @@ const partId = (name: string) => `${id}-${name}`;
   // The weekday labels, once: the locale's narrow names from its first day, each named in full,
   // which M3 shows as a tooltip on hover
   const drawWeekdays = (picker: Picker) => {
-    // January 1, 2023 was a Sunday
+    const names = weekdayNames(picker.locale, picker.firstDayOfWeek);
     [...part(picker, "weekdays").children].forEach((cell, index) => {
-      const day = {
-        year: 2023,
-        month: 1,
-        day: 1 + ((picker.firstDayOfWeek + index) % 7),
-      };
-      const name = format(picker, day, { weekday: "long" });
-      cell.textContent = format(picker, day, { weekday: "narrow" });
-      cell.setAttribute("aria-label", name);
-      cell.setAttribute("title", name);
+      cell.textContent = names[index].narrow;
+      cell.setAttribute("aria-label", names[index].long);
+      cell.setAttribute("title", names[index].long);
     });
   };
 
@@ -403,11 +374,11 @@ const partId = (name: string) => `${id}-${name}`;
       button.type = "button";
       button.className = dayClasses;
       button.dataset.acDatePickerModalDate = toIsoDate(date);
-      button.textContent = format(picker, date, { day: "numeric" });
+      button.textContent = formatDate(picker.locale, date, { day: "numeric" });
       // M3's Accessibility page: each day is named in full, "Monday, August 17, 2023"
       button.setAttribute(
         "aria-label",
-        format(picker, date, {
+        formatDate(picker.locale, date, {
           weekday: "long",
           year: "numeric",
           month: "long",
@@ -426,7 +397,7 @@ const partId = (name: string) => `${id}-${name}`;
     });
     setText(
       part(picker, "month-year"),
-      format(picker, focused, { month: "long", year: "numeric" })
+      formatDate(picker.locale, focused, { month: "long", year: "numeric" })
     );
     const previous = addMonths(focused, -1);
     const next = addMonths(focused, 1);
@@ -472,8 +443,8 @@ const partId = (name: string) => `${id}-${name}`;
           option.role = "option";
           option.className = yearClasses;
           option.dataset.acDatePickerModalYear = String(year);
-          option.textContent = format(
-            picker,
+          option.textContent = formatDate(
+            picker.locale,
             { year, month: 1, day: 1 },
             { year: "numeric" }
           );
@@ -495,7 +466,7 @@ const partId = (name: string) => `${id}-${name}`;
     setText(
       part(picker, "headline"),
       selected
-        ? format(picker, selected, {
+        ? formatDate(picker.locale, selected, {
             month: "short",
             day: "numeric",
             year: "numeric",
@@ -734,12 +705,17 @@ const partId = (name: string) => `${id}-${name}`;
           openYears(picker);
           return;
         }
-        const date = keyTarget(picker.focused, event.key, {
-          shiftKey: event.shiftKey,
-          isRtl: isRtl(picker),
-          min: picker.min,
-          max: picker.max,
-        });
+        // From the day with focus, which a click on a day outside the allowed range also focuses
+        const date = keyTarget(
+          parseIsoDate(day.dataset.acDatePickerModalDate!)!,
+          event.key,
+          {
+            shiftKey: event.shiftKey,
+            isRtl: isRtl(picker),
+            min: picker.min,
+            max: picker.max,
+          }
+        );
         if (!date) return;
         event.preventDefault();
         moveTo(picker, date, true);

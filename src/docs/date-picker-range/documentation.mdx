@@ -1,0 +1,90 @@
+---
+name: DatePickerRange
+description: Material 3's date range picker, the modal date picker's full-screen version, in which people pick a start and an end date in a scrolling list of months, the days between them highlighted. Its header shows the supporting text and, as its headline, both dates. In a compact window it fills the window, with a close button and Save at its top; from medium windows up it's a dialog with Cancel and Save at its foot. Saving closes the dialog with the range as its `returnValue`, written `YYYY-MM-DD/YYYY-MM-DD`.
+category: Forms
+role: pattern
+meta:
+  title: DatePickerRange | astro-components HenriFournier.dev
+  description: Material 3's date range picker, a full-screen dialog with a scrolling list of months, in which people pick a start and an end date and save or cancel.
+extends:
+  kind: component
+  name: BaseOverlay
+mdn: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog
+props:
+  - name: id
+    type: string
+    required: true
+    description: The dialog's id, the `commandfor` target of the button that opens it, such as `<Button command="show-modal" commandfor="...">`.
+  - name: start
+    type: string
+    required: false
+    description: The range's first day when it first opens, written `YYYY-MM-DD`, as a date input's value. Without one, nothing is picked and the list opens on today's month. A date written any other way, or outside `min` and `max` (1900 to 2100 without them), fails the build.
+  - name: end
+    type: string
+    required: false
+    description: The range's last day when it first opens, written `YYYY-MM-DD`. It needs a `start` on or before it, and the same limits apply; anything else fails the build.
+  - name: min
+    type: string
+    required: false
+    description: The first date people can pick, written `YYYY-MM-DD`. Days before it are disabled, and the list starts at its month. A date written any other way, or one after `max`, fails the build.
+  - name: max
+    type: string
+    required: false
+    description: The last date people can pick, written `YYYY-MM-DD`. Days after it are disabled, and the list ends at its month. A date written any other way fails the build. Without `min` and `max`, the list runs from January 1900 to December 2100, as Compose's; with only one of them, beyond those years, it runs 200 years from it.
+  - name: supportingText
+    type: string
+    required: false
+    default: '"Select dates"'
+    description: The header's supporting text, which also names the dialog for screen readers. Set it on pages in other languages, or to say what the dates are for, such as "Select your stay".
+  - name: startLabel
+    type: string
+    required: false
+    default: '"Start date"'
+    description: The headline's words for a start date not yet picked, and what screen readers hear before the start date, Compose's words by default. Set it on pages in other languages.
+  - name: endLabel
+    type: string
+    required: false
+    default: '"End date"'
+    description: The headline's words for an end date not yet picked, and what screen readers hear before the end date. Set it on pages in other languages.
+  - name: closeLabel
+    type: string
+    required: false
+    default: '"Cancel"'
+    description: The cancel button's text, and the close icon button's accessible name and tooltip in a compact window. Set it on pages in other languages.
+  - name: confirmLabel
+    type: string
+    required: false
+    default: '"Save"'
+    description: The save button's text. Set it on pages in other languages.
+---
+
+## Getting the range
+
+The picker is a modal `<dialog>`. Open it with a button whose `command` is `show-modal` and whose `commandfor` is its `id`, or with its `showModal()`. Saving closes it with the range as its `returnValue`, its two dates written `YYYY-MM-DD` and joined by a slash, the form ISO 8601 gives a range, so the page reads it on `close`:
+
+```js
+const picker = document.getElementById("stay");
+picker.addEventListener("close", () => {
+  if (!picker.returnValue) return;
+  const [start, end] = picker.returnValue.split("/");
+  showStay(start, end);
+});
+```
+
+Save is off until both dates are picked. The close button, Cancel, Escape and a click on the scrim close it with an empty `returnValue`, and the range saved last comes back the next time it opens.
+
+## Picking the range
+
+The first day clicked starts the range and the next one on or after it ends it, as Compose's range picker does. A day before the start starts the range again, as does any day once both are picked. Picking the same day twice makes a range of one day. The headline shows the dates as they're picked, written once where they share a month or year, as "Aug 17 – 24, 2023".
+
+## The list of months
+
+The months scroll, each under its month and year, the weekdays fixed above them. The list runs through every month `min` and `max` allow, and opens on the month the range starts in, or today's. Its script fills each month's days as it scrolls near, so a long list costs little until it's used.
+
+## Language
+
+The picker writes the months, the headline, the weekdays and each day's name in its page's language, the `lang` of the nearest element that has one, and starts the week on that language's first day. Give it its own `lang` to use another, and its labels for the text it shows. It mirrors right to left under `dir="rtl"`, the band running from the start's circle to its left.
+
+## Motion
+
+The range's band and its ends' fill fade in on M3's fast effects spring as days are picked. The dialog fades in. With reduced motion, nothing moves.

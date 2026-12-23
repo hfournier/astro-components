@@ -28,6 +28,7 @@ import ChipGroup from "../../components/ChipGroup.astro";
 import ChipInput from "../../components/ChipInput.astro";
 import ChipSuggestion from "../../components/ChipSuggestion.astro";
 import DatePickerModal from "../../components/DatePickerModal.astro";
+import DatePickerRange from "../../components/DatePickerRange.astro";
 import Details from "../../components/Details.astro";
 import Divider from "../../components/Divider.astro";
 import Fab from "../../components/Fab.astro";
@@ -110,6 +111,31 @@ const cases: Record<string, [AstroComponentFactory, Record<string, unknown>]> =
     "date-picker-modal-range": [
       DatePickerModal,
       { id: "date-picker", value: "2023-07-01", min: "2023-08-01" },
+    ],
+    "date-picker-range-format": [
+      DatePickerRange,
+      { id: "date-range", start: "2023-8-17" },
+    ],
+    "date-picker-range-min-max": [
+      DatePickerRange,
+      { id: "date-range", min: "2023-09-01", max: "2023-08-01" },
+    ],
+    "date-picker-range-end-only": [
+      DatePickerRange,
+      { id: "date-range", end: "2023-08-24" },
+    ],
+    "date-picker-range-order": [
+      DatePickerRange,
+      { id: "date-range", start: "2023-08-24", end: "2023-08-17" },
+    ],
+    "date-picker-range-allowed": [
+      DatePickerRange,
+      {
+        id: "date-range",
+        start: "2023-08-17",
+        end: "2023-09-05",
+        max: "2023-08-31",
+      },
     ],
     "base-wrapper-as": [BaseWrapper, { as: "span" }],
     "base-wrapper-bg-color": [BaseWrapper, { bgColor: "primary" }],

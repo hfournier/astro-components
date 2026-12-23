@@ -524,6 +524,16 @@ test.describe("DatePickerModal: the allowed range", () => {
     expect(await focusedDate(page)).toBe("2023-09-20");
   });
 
+  test("the keys move from the day with focus, also a disabled one a click focused", async ({
+    page,
+  }) => {
+    await open(page, "range");
+    // A click focuses a button in Chromium and Firefox, but not WebKit, so focus it directly
+    await day(page, "range", "2023-08-09").focus();
+    await page.keyboard.press("ArrowRight");
+    expect(await focusedDate(page)).toBe("2023-08-10");
+  });
+
   test("with today outside it, opens on its nearest end", async ({ page }) => {
     await open(page, "years");
     expect(await focusedDate(page)).toBe("2023-11-15");

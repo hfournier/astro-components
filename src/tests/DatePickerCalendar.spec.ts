@@ -3,8 +3,15 @@ import {
   addDays,
   addMonths,
   compareDates,
+  allowedMonths,
   firstDayOfWeekFor,
+  formatDate,
+  formatRange,
   isMonthSelectable,
+  nextRange,
+  rangePartOf,
+  weekdayNames,
+  weeksInMonth,
   keyTarget,
   monthCells,
   parseIsoDate,
@@ -204,5 +211,109 @@ test.describe("Where a key moves focus", () => {
     expect(move("PageDown", {}, from, min, max)).toBe("2023-08-20");
     expect(move("a")).toBeNull();
     expect(move("Enter")).toBeNull();
+  });
+});
+
+test.describe("A range", () => {
+  const start = date("2023-08-17");
+  const end = date("2023-08-24");
+
+  test("the first day picked starts it, a later one ends it, an earlier one starts it again", () => {
+    // Compose's updateDateSelection
+    expect(nextRange({ start: null, end: null }, start)).toEqual({
+      start,
+      end: null,
+    });
+    expect(nextRange({ start, end: null }, end)).toEqual({ start, end });
+    expect(nextRange({ start, end: null }, start)).toEqual({
+      start,
+      end: start,
+    });
+    const earlier = date("2023-08-10");
+    expect(nextRange({ start, end: null }, earlier)).toEqual({
+      start: earlier,
+      end: null,
+    });
+    // A whole range starts again from the day picked
+    expect(nextRange({ start, end }, earlier)).toEqual({
+      start: earlier,
+      end: null,
+    });
+  });
+
+  test("tells each day's part in it: its ends, the days between, or none", () => {
+    const range = { start, end };
+    expect(rangePartOf(start, range)).toBe("start");
+    expect(rangePartOf(end, range)).toBe("end");
+    expect(rangePartOf(date("2023-08-20"), range)).toBe("middle");
+    expect(rangePartOf(date("2023-08-25"), range)).toBeNull();
+    // A start alone, or a range of one day, is a single day, with no band
+    expect(rangePartOf(start, { start, end: null })).toBe("single");
+    expect(rangePartOf(start, { start, end: start })).toBe("single");
+    expect(rangePartOf(date("2023-08-20"), { start, end: null })).toBeNull();
+  });
+});
+
+test.describe("The months a range picker lists", () => {
+  test("run from the first allowed month to the last", () => {
+    const months = allowedMonths(date("2023-11-15"), date("2024-02-10"));
+    expect(months).toEqual([
+      { year: 2023, month: 11 },
+      { year: 2023, month: 12 },
+      { year: 2024, month: 1 },
+      { year: 2024, month: 2 },
+    ]);
+    const all = allowedMonths(null, null);
+    expect(all).toHaveLength(201 * 12);
+    expect(all[0]).toEqual({ year: 1900, month: 1 });
+  });
+
+  test("a month takes only the weeks its days are in", () => {
+    // August 2023 starts on a Tuesday: five weeks from Sunday
+    expect(weeksInMonth(2023, 8, 0)).toBe(5);
+    // February 2015 starts on a Sunday and has 28 days: four weeks
+    expect(weeksInMonth(2015, 2, 0)).toBe(4);
+    // October 2023 starts on a Sunday, the last day of a Monday-first week: six weeks
+    expect(weeksInMonth(2023, 10, 1)).toBe(6);
+  });
+});
+
+test.describe("Formatting", () => {
+  test("writes a date in a locale, always in the Gregorian calendar, never a day off", () => {
+    const options = { year: "numeric", month: "long", day: "numeric" } as const;
+    expect(formatDate("en-US", date("2023-08-17"), options)).toBe(
+      "August 17, 2023"
+    );
+    expect(formatDate("th", date("2023-08-17"), { year: "numeric" })).toBe(
+      "2023"
+    );
+  });
+
+  test("writes a range, sharing what its ends share", () => {
+    const options = {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    } as const;
+    // ICU puts thin spaces around the dash
+    expect(
+      formatRange(
+        "en-US",
+        date("2023-08-17"),
+        date("2023-08-24"),
+        options
+      ).replace(/\s/g, " ")
+    ).toBe("Aug 17 – 24, 2023");
+    expect(
+      formatRange("en-US", date("2023-08-17"), date("2023-08-17"), options)
+    ).toBe("Aug 17, 2023");
+  });
+
+  test("names the weekdays from the locale's first day, short and in full", () => {
+    const en = weekdayNames("en-US", 0);
+    expect(en[0]).toEqual({ narrow: "S", long: "Sunday" });
+    expect(en[6]).toEqual({ narrow: "S", long: "Saturday" });
+    const fr = weekdayNames("fr", 1);
+    expect(fr[0]).toEqual({ narrow: "L", long: "lundi" });
   });
 });

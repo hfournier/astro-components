@@ -296,3 +296,156 @@ export const keyTarget = (
   const { first, last } = allowedRange(min, max);
   return clampDate(target, first, last);
 };
+
+/** A range of dates being picked: its start, then its end, either `null` until it's picked. */
+export type DateRange = {
+  start: CalendarDate | null;
+  end: CalendarDate | null;
+};
+
+/**
+ * The range after a day is picked, as Compose's range picker does it: the first day picked starts
+ * it, a day on or after the start ends it, and an earlier day, or any day once both are picked,
+ * starts it again.
+ *
+ * @param range - The range so far.
+ * @param date - The day picked.
+ */
+export const nextRange = (range: DateRange, date: CalendarDate): DateRange =>
+  range.start && !range.end && compareDates(date, range.start) >= 0
+    ? { start: range.start, end: date }
+    : { start: date, end: null };
+
+/**
+ * A day's part in a range: its `start` or `end`, `middle` for the days between them, or `single`
+ * for a start alone or a range of one day. `null` for a day outside it.
+ *
+ * @param date - The day.
+ * @param range - The range.
+ */
+export const rangePartOf = (
+  date: CalendarDate,
+  { start, end }: DateRange
+): "start" | "end" | "middle" | "single" | null => {
+  if (!start) return null;
+  if (!end || isSameDate(start, end))
+    return isSameDate(date, start) ? "single" : null;
+  if (isSameDate(date, start)) return "start";
+  if (isSameDate(date, end)) return "end";
+  return compareDates(date, start) > 0 && compareDates(date, end) < 0
+    ? "middle"
+    : null;
+};
+
+/**
+ * The months a range picker lists, from the first allowed month to the last.
+ *
+ * @param min - The first allowed date, or `null` for none.
+ * @param max - The last allowed date, or `null` for none.
+ * @returns Each month's year and month, from 1 to 12, in order.
+ */
+export const allowedMonths = (
+  min: CalendarDate | null,
+  max: CalendarDate | null
+) => {
+  const { first, last } = allowedRange(min, max);
+  const count = (last.year - first.year) * 12 + last.month - first.month + 1;
+  return Array.from({ length: count }, (_, index) => {
+    const { year, month } = addMonths({ ...first, day: 1 }, index);
+    return { year, month };
+  });
+};
+
+/**
+ * The number of weeks a month's days fall in, from the locale's first day of the week: four to
+ * six.
+ *
+ * @param year - The year.
+ * @param month - The month, from 1 to 12.
+ * @param firstDayOfWeek - The week's first day, 0 for Sunday to 6 for Saturday.
+ */
+export const weeksInMonth = (
+  year: number,
+  month: number,
+  firstDayOfWeek: number
+) => {
+  const cells = monthCells(year, month, firstDayOfWeek);
+  return Math.ceil((cells.findLastIndex((day) => day !== null) + 1) / 7);
+};
+
+// Always the Gregorian calendar the grid lays out, in languages whose default isn't (Thai,
+// Persian), and at UTC, so the time zone never moves a date a day. Each is made once, as a range
+// picker writes a subhead for every month it lists.
+const formatters = new Map<string, Intl.DateTimeFormat>();
+const formatter = (locale: string, options: Intl.DateTimeFormatOptions) => {
+  const key = locale + JSON.stringify(options);
+  let cached = formatters.get(key);
+  if (!cached) {
+    cached = new Intl.DateTimeFormat(locale, {
+      ...options,
+      timeZone: "UTC",
+      calendar: "gregory",
+    });
+    formatters.set(key, cached);
+  }
+  return cached;
+};
+
+/**
+ * Writes a date in a locale.
+ *
+ * @param locale - A BCP 47 language tag, e.g. `"fr"`.
+ * @param date - The date.
+ * @param options - What to write, as `Intl.DateTimeFormat`'s options.
+ */
+export const formatDate = (
+  locale: string,
+  date: CalendarDate,
+  options: Intl.DateTimeFormatOptions
+) => formatter(locale, options).format(toUtc(date));
+
+/**
+ * Writes a range of dates in a locale, writing once what its ends share, as "Aug 17 – 24, 2023".
+ *
+ * @param locale - A BCP 47 language tag, e.g. `"fr"`.
+ * @param start - The range's first day.
+ * @param end - Its last day.
+ * @param options - What to write, as `Intl.DateTimeFormat`'s options.
+ */
+export const formatRange = (
+  locale: string,
+  start: CalendarDate,
+  end: CalendarDate,
+  options: Intl.DateTimeFormatOptions
+) => formatter(locale, options).formatRange(toUtc(start), toUtc(end));
+
+/**
+ * The weekdays' names in a locale, from its first day of the week: narrow, as a calendar's column
+ * heads show them, and in full.
+ *
+ * @param locale - A BCP 47 language tag, e.g. `"fr"`.
+ * @param firstDayOfWeek - The week's first day, 0 for Sunday to 6 for Saturday.
+ */
+export const weekdayNames = (locale: string, firstDayOfWeek: number) =>
+  Array.from({ length: 7 }, (_, index) => {
+    // January 1, 2023 was a Sunday
+    const day = {
+      year: 2023,
+      month: 1,
+      day: 1 + ((firstDayOfWeek + index) % 7),
+    };
+    return {
+      narrow: formatDate(locale, day, { weekday: "narrow" }),
+      long: formatDate(locale, day, { weekday: "long" }),
+    };
+  });
+
+/** Today, where the page is. */
+export const today = (): CalendarDate => {
+  const now = new Date();
+  return {
+    year: now.getFullYear(),
+    month: now.getMonth() + 1,
+    day: now.getDate(),
+  };
+};

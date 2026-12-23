@@ -22,6 +22,7 @@ export { default as ChipGroup } from "./components/ChipGroup.astro";
 export { default as ChipInput } from "./components/ChipInput.astro";
 export { default as ChipSuggestion } from "./components/ChipSuggestion.astro";
 export { default as DatePickerModal } from "./components/DatePickerModal.astro";
+export { default as DatePickerRange } from "./components/DatePickerRange.astro";
 export { default as Details } from "./components/Details.astro";
 export { default as Dialog } from "./components/Dialog.astro";
 export { default as DialogAcknowledge } from "./components/DialogAcknowledge.astro";
