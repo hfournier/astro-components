@@ -68,6 +68,10 @@ _Avoid_: search bar (the pill inside it), top app bar with search
 M3's date picker in a dialog, `DatePickerModal`: a header with the date picked as its headline, a menu button that opens the year view, month buttons and a six-week calendar grid, then Cancel and OK. Its script draws the calendar in the page's language and returns the date confirmed as the dialog's `returnValue`, written `YYYY-MM-DD` (ADR-0043). Compose calls it `DatePicker` in a `DatePickerDialog`.
 _Avoid_: calendar (only the grid inside it), date dialog
 
+**Date range picker**:
+M3's full-screen modal date picker for a start and an end date, `DatePickerRange`: a header with both dates as its headline, the weekdays, then a scrolling list of months whose days between the two ends sit on a band. Full-screen in a compact window, a dialog from medium up. Its script lists the allowed months and fills each as it scrolls near, and returns the range saved as the dialog's `returnValue`, written `YYYY-MM-DD/YYYY-MM-DD` (ADR-0044). Compose calls it `DateRangePicker`.
+_Avoid_: range calendar, date span picker
+
 **Primitive component**:
 A component meant to be composed inside a pattern component rather than used directly, supplying either structural or interactive behavior (focus handling, open/close state, positioning) or a piece of M3 styling that several pattern components share (a [[Background role]], the button container). It's still an independently meaningful building block — generic enough that more than one [[Pattern component]] can compose it, and worth documenting on its own terms. `BaseOverlay` supplies behavior, composed by both `Dialog` and `Popover`; [[BaseWrapper]], [[BaseButton]] and [[BaseChip]] supply styling, and `BaseTextField` the text field that `TextField` and `TextFieldChips` put their controls in (ADR-0032). Declared on a component's [[Component documentation file]] as `role: primitive`. Contrast with [[Internal component]], which isn't independently reusable at all.
 _Avoid_: base component, headless component

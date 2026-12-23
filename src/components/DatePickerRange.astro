@@ -1,0 +1,623 @@
+---
+import type { ComponentProps } from "astro/types";
+import { twMerge } from "tailwind-merge";
+import {
+  allowedRange,
+  compareDates,
+  isDateSelectable,
+  parseIsoDate,
+  toIsoDate,
+} from "../date-picker";
+import BaseOverlay from "./BaseOverlay.astro";
+import Button from "./Button.astro";
+import ButtonIcon from "./ButtonIcon.astro";
+
+type BaseOverlayProps = ComponentProps<typeof BaseOverlay>;
+
+// M3's date range picker: the modal date picker's full-screen version, in which people pick a
+// start and an end date in a scrolling list of months, the days between them highlighted. The
+// header shows the supporting text and, as its headline, both dates.
+//
+// In a compact window it fills the window, a close icon button and Save at its top, as M3's
+// full-screen picker. From medium windows up it's a 360px dialog with Cancel and Save at its foot,
+// as Compose's DatePickerDialog holds a range picker; as DialogFullscreen, each button is
+// rendered in both places and the one that doesn't apply is display: none.
+//
+// The script draws the months in the browser, as only it knows today's date and the page's
+// locale, filling each as it scrolls near. Saving closes the dialog with the range as its
+// returnValue, written `YYYY-MM-DD/YYYY-MM-DD`; cancelling closes it with an empty one and puts
+// the last range saved back.
+//
+// No bgColor: M3 fixes the picker at Surface Container High (BaseOverlay's default).
+type Props = Omit<
+  BaseOverlayProps,
+  "as" | "bgColor" | "closedby" | "showBackdrop" | "transition"
+> & {
+  // The range's first day when it first opens, as `YYYY-MM-DD`
+  start?: string;
+  // The range's last day when it first opens, as `YYYY-MM-DD`; needs a start
+  end?: string;
+  // The first date people can pick, as `YYYY-MM-DD`
+  min?: string;
+  // The last date people can pick, as `YYYY-MM-DD`
+  max?: string;
+  // The header's supporting text, which also names the dialog, for pages in other languages
+  supportingText?: string;
+  // The headline's words for a start date not yet picked, and what screen readers hear before
+  // it, for pages in other languages
+  startLabel?: string;
+  // The headline's words for an end date not yet picked, and what screen readers hear before it,
+  // for pages in other languages
+  endLabel?: string;
+  // The cancel button's text and the close icon button's accessible name and tooltip, for pages
+  // in other languages
+  closeLabel?: string;
+  // The save button's text, for pages in other languages
+  confirmLabel?: string;
+};
+
+const {
+  id,
+  start,
+  end,
+  min,
+  max,
+  supportingText = "Select dates",
+  startLabel = "Start date",
+  endLabel = "End date",
+  closeLabel = "Cancel",
+  confirmLabel = "Save",
+  class: classList,
+  overlayClass,
+  ...attrs
+} = Astro.props;
+
+// Values outside these fail the build, rather than drawing something other than was asked for
+// (ADR-0021)
+const [startDate, endDate, minDate, maxDate] = Object.entries({
+  start,
+  end,
+  min,
+  max,
+}).map(([name, date]) => {
+  if (date === undefined) return null;
+  const parsed = parseIsoDate(date);
+  if (!parsed) {
+    throw new Error(
+      `DatePickerRange: dates are written YYYY-MM-DD, as a date input's value, but this one's \`${name}\` is "${date}".`
+    );
+  }
+  return parsed;
+});
+if (minDate && maxDate && compareDates(minDate, maxDate) > 0) {
+  throw new Error(
+    `DatePickerRange: its \`min\` must be on or before its \`max\`, but this one's \`min\` and \`max\` are "${min}" and "${max}".`
+  );
+}
+if (endDate && !startDate) {
+  throw new Error(
+    `DatePickerRange: a range's \`end\` needs its \`start\`, but this one has only its \`end\`, "${end}".`
+  );
+}
+if (startDate && endDate && compareDates(startDate, endDate) > 0) {
+  throw new Error(
+    `DatePickerRange: its \`start\` must be on or before its \`end\`, but this one's \`start\` and \`end\` are "${start}" and "${end}".`
+  );
+}
+// Within min and max, or the years the picker offers without them
+for (const [name, date] of [
+  ["start", startDate],
+  ["end", endDate],
+] as const) {
+  if (date && !isDateSelectable(date, minDate, maxDate)) {
+    const { first, last } = allowedRange(minDate, maxDate);
+    throw new Error(
+      `DatePickerRange: its \`${name}\` must be from ${toIsoDate(first)} to ${toIsoDate(last)}, but this one's \`${name}\` is "${toIsoDate(date)}".`
+    );
+  }
+}
+
+// An id for one of the picker's parts, unique on the page
+const partId = (name: string) => `${id}-${name}`;
+// The save button's two copies, in the compact header and the action row, differ only in class
+const confirmProps = {
+  command: "close",
+  commandfor: id,
+  value: start && end ? `${start}/${end}` : "",
+  disabled: !(start && end),
+  size: "sm",
+  variant: "text",
+  "data-ac-date-picker-range-part": "confirm",
+} as const;
+---
+
+<BaseOverlay
+  class:list={twMerge(
+    "flex flex-col overflow-hidden",
+    // Compact: M3's full-screen picker, square, filling the window
+    "max-medium:size-full",
+    // Medium and up: a 360px dialog with 28px corners at elevation 3, as the modal date picker
+    "medium:h-[min(37.5rem,100dvh-3rem)] medium:w-90 medium:rounded-[28px] medium:shadow-theme-elevation-3",
+    classList
+  )}
+  overlayClass={twMerge(
+    // Compact: no margins, no size limits and no visible scrim, as DialogFullscreen
+    "max-medium:m-0 max-medium:size-full max-medium:max-h-none max-medium:max-w-none max-medium:backdrop:bg-transparent",
+    overlayClass
+  )}
+  {id}
+  transition="fade"
+  aria-labelledby={partId("supporting-text")}
+  closedby="any"
+  data-ac-date-picker-range
+  data-ac-date-picker-range-start={start}
+  data-ac-date-picker-range-end={end}
+  data-ac-date-picker-range-min={min}
+  data-ac-date-picker-range-max={max}
+  data-ac-date-picker-range-start-label={startLabel}
+  data-ac-date-picker-range-end-label={endLabel}
+  {...attrs}
+>
+  {/* M3's Specs: a 128px header. Compact, its top row holds the close icon button and Save; the
+       supporting text (Label Large) and headline (Title Large), both on-surface-variant, line
+       up after the close button, 64px from the start, as Compose's. From medium up, without the
+       top row, they're 24px from it, as the modal date picker's. The headline is hidden from
+       screen readers, which hear the range in full from the status below. */}
+  <div class="shrink-0 text-(--theme-color-on-surface-variant)">
+    <div class="flex h-15 items-center ps-1 pe-3 medium:hidden">
+      <ButtonIcon
+        class="text-(--theme-color-on-surface)"
+        icon="close"
+        label={closeLabel}
+        command="request-close"
+        commandfor={id}
+        data-ac-date-picker-range-part="close"
+      />
+      <Button class="ms-auto" {...confirmProps}>
+        {confirmLabel}
+      </Button>
+    </div>
+    <p
+      class="ps-16 pe-3 text-sm leading-5 font-medium tracking-[0.1px] medium:ps-6 medium:pt-4"
+      id={partId("supporting-text")}
+      data-ac-date-picker-range-part="supporting-text"
+    >
+      {supportingText}
+    </p>
+    <p
+      class="truncate ps-16 pe-3 pt-1 pb-4 text-[1.375rem] leading-7 medium:ps-6 medium:pt-12"
+      aria-hidden="true"
+      data-ac-date-picker-range-part="headline"
+    >
+      {startLabel} – {endLabel}
+    </p>
+  </div>
+  <div
+    class="h-px shrink-0 bg-(--theme-color-outline-variant)"
+    aria-hidden="true"
+  ></div>
+
+  {/* The weekdays, once above the months: a 48px row of the locale's narrow names, 12px from the
+       sides, each named in full as a tooltip on hover. Each day is named in full, so screen
+       readers needn't hear them. */}
+  <div
+    class="grid shrink-0 grid-cols-7 px-3 text-center text-base leading-12 tracking-[0.5px] text-(--theme-color-on-surface)"
+    aria-hidden="true"
+    data-ac-date-picker-range-part="weekdays"
+  >
+    {Array.from({ length: 7 }, () => (
+      <span />
+    ))}
+  </div>
+
+  {/* The months, scrolling, each under its subhead, as M3's range picker lists them. The script
+       lists every allowed month, and fills each with its days as it scrolls near. */}
+  <div
+    class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4"
+    data-ac-date-picker-range-part="months"
+  ></div>
+
+  {/* Medium and up: Cancel and Save, as the modal date picker's. Cancel uses request-close, so it
+       fires `cancel` as Escape does. */}
+  <div class="hidden shrink-0 justify-end gap-2 pe-1.5 pb-2 medium:flex">
+    <Button
+      command="request-close"
+      commandfor={id}
+      size="sm"
+      variant="text"
+      data-ac-date-picker-range-part="cancel"
+    >
+      {closeLabel}
+    </Button>
+    <Button {...confirmProps}>{confirmLabel}</Button>
+  </div>
+
+  {/* The range as picked, in full, for screen readers: "Start date: Thursday, August 17, 2023,
+       End date: Thursday, August 24, 2023" */}
+  <span
+    class="sr-only"
+    role="status"
+    data-ac-date-picker-range-part="status"
+  ></span>
+</BaseOverlay>
+
+<script>
+  import {
+    allowedMonths,
+    allowedRange,
+    clampDate,
+    firstDayOfWeekFor,
+    formatDate,
+    formatRange,
+    isDateSelectable,
+    isSameDate,
+    keyTarget,
+    monthCells,
+    nextRange,
+    parseIsoDate,
+    rangePartOf,
+    today,
+    toIsoDate,
+    weekdayNames,
+    weeksInMonth,
+    type CalendarDate,
+    type DateRange,
+  } from "../date-picker";
+  import { closeOnScrimClick } from "../utils";
+
+  // Colors and opacity change on fast effects, the theme's default transition, and not at all
+  // under reduced motion.
+  //
+  // A day's 40px circle in its 48px cell, which is its target. Today is outlined in primary; the
+  // range's ends are filled in primary, in on-primary, and the days between are in
+  // on-secondary-container over the band. An allowed day shows M3's state layer, 8% hovered and
+  // 10% focused or pressed. A day outside the allowed range is at 38%, as Compose's disabled days.
+  const dayClasses = [
+    "relative isolate mx-auto grid size-10 cursor-pointer place-items-center rounded-full border border-transparent text-base leading-6 tracking-[0.5px] text-(--theme-color-on-surface) outline-none",
+    "motion-safe:transition-colors",
+    "before:absolute before:-inset-px before:-z-10 before:rounded-full before:bg-current before:opacity-0 motion-safe:before:transition-opacity",
+    "focus-visible:ring-3 focus-visible:ring-(--theme-color-focus-ring-on-bg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-color-wrapper-bg)",
+    "not-aria-disabled:hover:before:opacity-8 not-aria-disabled:focus-visible:before:opacity-10 not-aria-disabled:active:before:opacity-10",
+    "after:absolute after:-inset-1.25",
+    // Today keeps its outline in the band, as Compose's, where only the ends count as selected
+    "aria-[current=date]:border-(--theme-color-primary) group-not-aria-selected:aria-[current=date]:text-(--theme-color-primary)",
+    "group-data-[ac-date-picker-range-day=middle]:text-(--theme-color-on-secondary-container)",
+    "group-data-ac-date-picker-range-filled:bg-(--theme-color-primary) group-data-ac-date-picker-range-filled:text-(--theme-color-on-primary)",
+    "aria-disabled:cursor-default aria-disabled:opacity-38",
+  ].join(" ");
+
+  // A day's cell. M3's in-range active indicator: a 40px band in secondary-container behind the
+  // days between the range's ends, and behind the inner half of each end, so the band runs into
+  // their circles. It spans whole weeks, to the grid's sides.
+  const cellClasses = [
+    "group relative h-12 p-0",
+    "before:absolute before:inset-y-1 before:bg-(--theme-color-secondary-container) before:opacity-0 motion-safe:before:transition-opacity",
+    "data-[ac-date-picker-range-day=middle]:before:inset-x-0 data-[ac-date-picker-range-day=middle]:before:opacity-100",
+    "data-[ac-date-picker-range-day=start]:before:inset-s-1/2 data-[ac-date-picker-range-day=start]:before:inset-e-0 data-[ac-date-picker-range-day=start]:before:opacity-100",
+    "data-[ac-date-picker-range-day=end]:before:inset-s-0 data-[ac-date-picker-range-day=end]:before:inset-e-1/2 data-[ac-date-picker-range-day=end]:before:opacity-100",
+  ].join(" ");
+
+  // A month's 48px weeks: four, five or six of them
+  const weekHeights: Record<number, string> = {
+    4: "h-48",
+    5: "h-60",
+    6: "h-72",
+  };
+
+  type Picker = {
+    dialog: HTMLDialogElement;
+    locale: string;
+    firstDayOfWeek: number;
+    min: CalendarDate | null;
+    max: CalendarDate | null;
+    labels: { start: string; end: string };
+    // The last range saved, which cancelling puts back
+    committed: DateRange;
+    range: DateRange;
+    // The day that takes focus in the months; it's always drawn
+    focused: CalendarDate;
+    // Scroll the focused day's month to the top when the dialog next takes focus
+    shouldScroll: boolean;
+  };
+
+  const part = <T extends HTMLElement = HTMLElement>(
+    { dialog }: Picker,
+    name: string
+  ) => dialog.querySelector<T>(`[data-ac-date-picker-range-part="${name}"]`)!;
+
+  // A live region's text is written only when it changes, so it isn't heard again for nothing
+  const setText = (element: HTMLElement, text: string) => {
+    if (element.textContent !== text) element.textContent = text;
+  };
+
+  const monthKey = ({ year, month }: { year: number; month: number }) =>
+    `${year}-${String(month).padStart(2, "0")}`;
+  const monthOf = (picker: Picker, date: CalendarDate) =>
+    part(picker, "months").querySelector<HTMLElement>(
+      `[data-ac-date-picker-range-month="${monthKey(date)}"]`
+    );
+  const dayButton = (picker: Picker, date: CalendarDate) =>
+    part(picker, "months").querySelector<HTMLButtonElement>(
+      `[data-ac-date-picker-range-date="${toIsoDate(date)}"]`
+    );
+
+  const fullDate = (picker: Picker, date: CalendarDate) =>
+    formatDate(picker.locale, date, {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+
+  // A day's state: its part in the range, whether it's picked, and the one day that's a tab stop.
+  // Its name says whether it's the range's start or end, as Compose's, before the date in full.
+  const styleDay = (picker: Picker, button: HTMLButtonElement) => {
+    const date = parseIsoDate(button.dataset.acDatePickerRangeDate!)!;
+    const cell = button.parentElement!;
+    const rangePart = rangePartOf(date, picker.range);
+    if (rangePart) cell.dataset.acDatePickerRangeDay = rangePart;
+    else delete cell.dataset.acDatePickerRangeDay;
+    cell.setAttribute("aria-selected", String(rangePart !== null));
+    // The ends, or a single day, are filled
+    cell.toggleAttribute(
+      "data-ac-date-picker-range-filled",
+      rangePart !== null && rangePart !== "middle"
+    );
+    const isFocused = isSameDate(date, picker.focused);
+    button.tabIndex = isFocused ? 0 : -1;
+    // Focused as the dialog opens, by the platform's own dialog focusing steps
+    button.autofocus = isFocused;
+    const { start, end } = picker.range;
+    const prefix = isSameDate(date, start)
+      ? `${picker.labels.start}, `
+      : isSameDate(date, end)
+        ? `${picker.labels.end}, `
+        : "";
+    button.setAttribute("aria-label", prefix + fullDate(picker, date));
+  };
+
+  // A month's days, once it scrolls near or takes focus: a grid named by its subhead, one row per
+  // week its days fall in
+  const fillMonth = (picker: Picker, section: HTMLElement) => {
+    if (section.dataset.acDatePickerRangeFilled !== undefined) return;
+    section.dataset.acDatePickerRangeFilled = "";
+    const [year, month] = section.dataset
+      .acDatePickerRangeMonth!.split("-")
+      .map(Number);
+    const subhead = section.firstElementChild!;
+    const now = today();
+    const cells = monthCells(year, month, picker.firstDayOfWeek);
+    const table = document.createElement("table");
+    table.className = "w-full table-fixed border-collapse";
+    table.setAttribute("role", "grid");
+    table.setAttribute("aria-labelledby", subhead.id);
+    table.setAttribute("aria-multiselectable", "true");
+    const body = document.createElement("tbody");
+    const weeks = weeksInMonth(year, month, picker.firstDayOfWeek);
+    for (let week = 0; week < weeks; week++) {
+      const row = document.createElement("tr");
+      for (const day of cells.slice(week * 7, week * 7 + 7)) {
+        const cell = document.createElement("td");
+        cell.className = cellClasses;
+        row.append(cell);
+        if (day === null) continue;
+        const date = { year, month, day };
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = dayClasses;
+        button.dataset.acDatePickerRangeDate = toIsoDate(date);
+        button.textContent = formatDate(picker.locale, date, {
+          day: "numeric",
+        });
+        if (isSameDate(date, now)) button.setAttribute("aria-current", "date");
+        if (!isDateSelectable(date, picker.min, picker.max))
+          button.setAttribute("aria-disabled", "true");
+        cell.append(button);
+        styleDay(picker, button);
+      }
+      body.append(row);
+    }
+    table.append(body);
+    section.lastElementChild!.replaceWith(table);
+  };
+
+  const filledDays = (picker: Picker) =>
+    part(picker, "months").querySelectorAll<HTMLButtonElement>(
+      "[data-ac-date-picker-range-date]"
+    );
+
+  // The headline, the status and the save buttons' value, from the range
+  const drawRange = (picker: Picker) => {
+    const { start, end } = picker.range;
+    const { labels, locale } = picker;
+    const shortDate = {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    } as const;
+    setText(
+      part(picker, "headline"),
+      start && end
+        ? formatRange(locale, start, end, shortDate)
+        : `${start ? formatDate(locale, start, shortDate) : labels.start} – ${labels.end}`
+    );
+    // M3's Accessibility page: the range picked is heard, as Compose's headline describes it
+    setText(
+      part(picker, "status"),
+      [
+        start && `${labels.start}: ${fullDate(picker, start)}`,
+        end && `${labels.end}: ${fullDate(picker, end)}`,
+      ]
+        .filter(Boolean)
+        .join(", ")
+    );
+    const value = start && end ? `${toIsoDate(start)}/${toIsoDate(end)}` : "";
+    picker.dialog
+      .querySelectorAll<HTMLButtonElement>(
+        '[data-ac-date-picker-range-part="confirm"]'
+      )
+      .forEach((button) => {
+        button.value = value;
+        // Save waits for both ends, as Compose's samples have it
+        button.disabled = !value;
+      });
+  };
+
+  const draw = (picker: Picker) => {
+    const section = monthOf(picker, picker.focused);
+    if (section) fillMonth(picker, section);
+    filledDays(picker).forEach((button) => styleDay(picker, button));
+    drawRange(picker);
+  };
+
+  // The range's start, or today, within the allowed range
+  const startingDate = (picker: Picker) => {
+    const { first, last } = allowedRange(picker.min, picker.max);
+    return clampDate(picker.range.start ?? today(), first, last);
+  };
+
+  // Moves focus to a day, filling its month and scrolling it into view
+  const moveTo = (picker: Picker, date: CalendarDate) => {
+    picker.focused = date;
+    draw(picker);
+    const button = dayButton(picker, date);
+    button?.focus({ preventScroll: true });
+    button?.scrollIntoView({ block: "nearest" });
+  };
+
+  const pick = (picker: Picker, date: CalendarDate) => {
+    picker.range = nextRange(picker.range, date);
+    picker.focused = date;
+    draw(picker);
+  };
+
+  // Back to the last range saved, on the month it starts in, ready for the next opening
+  const reset = (picker: Picker) => {
+    picker.range = { ...picker.committed };
+    picker.focused = startingDate(picker);
+    picker.shouldScroll = true;
+    draw(picker);
+  };
+
+  const setUp = (dialog: HTMLDialogElement) => {
+    const readDate = (name: string) => {
+      const value = dialog.getAttribute(`data-ac-date-picker-range-${name}`);
+      return value ? parseIsoDate(value) : null;
+    };
+    const locale =
+      dialog.closest("[lang]")?.getAttribute("lang") || navigator.language;
+    const committed = { start: readDate("start"), end: readDate("end") };
+    const picker: Picker = {
+      dialog,
+      locale,
+      firstDayOfWeek: firstDayOfWeekFor(locale),
+      min: readDate("min"),
+      max: readDate("max"),
+      labels: {
+        start: dialog.dataset.acDatePickerRangeStartLabel ?? "",
+        end: dialog.dataset.acDatePickerRangeEndLabel ?? "",
+      },
+      committed,
+      range: { ...committed },
+      focused: today(),
+      shouldScroll: true,
+    };
+    picker.focused = startingDate(picker);
+
+    const names = weekdayNames(locale, picker.firstDayOfWeek);
+    [...part(picker, "weekdays").children].forEach((cell, index) => {
+      cell.textContent = names[index].narrow;
+      cell.setAttribute("title", names[index].long);
+    });
+
+    // Every allowed month, empty until it scrolls near: its subhead, then a block as tall as its
+    // weeks, so the list's height, and where each month is in it, never change as they fill.
+    // M3's subhead: Title Small in on-surface-variant, 24px in from the grid, as Compose's.
+    const months = part(picker, "months");
+    const observer = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((entry) => {
+          if (entry.isIntersecting)
+            fillMonth(picker, entry.target as HTMLElement);
+        }),
+      { root: months, rootMargin: "100% 0px" }
+    );
+    months.append(
+      ...allowedMonths(picker.min, picker.max).map((month) => {
+        const section = document.createElement("div");
+        section.dataset.acDatePickerRangeMonth = monthKey(month);
+        const subhead = document.createElement("div");
+        subhead.id = `${dialog.id}-month-${monthKey(month)}`;
+        subhead.className =
+          "h-12 ps-6 pt-5 pb-2 text-sm leading-5 font-medium tracking-[0.1px] text-(--theme-color-on-surface-variant)";
+        subhead.dataset.acDatePickerRangePart = "subhead";
+        subhead.textContent = formatDate(
+          locale,
+          { ...month, day: 1 },
+          { month: "long", year: "numeric" }
+        );
+        const placeholder = document.createElement("div");
+        placeholder.className =
+          weekHeights[
+            weeksInMonth(month.year, month.month, picker.firstDayOfWeek)
+          ];
+        section.append(subhead, placeholder);
+        observer.observe(section);
+        return section;
+      })
+    );
+    draw(picker);
+
+    // As it opens, the month the range starts in, or today's, scrolls to the top
+    dialog.addEventListener("focusin", () => {
+      if (!picker.shouldScroll) return;
+      picker.shouldScroll = false;
+      const section = monthOf(picker, picker.focused);
+      if (section) months.scrollTop = section.offsetTop - months.offsetTop;
+    });
+
+    // Escape and the scrim cancel without a returnValue, as Dialog's (see Dialog.astro)
+    dialog.addEventListener("cancel", () => {
+      dialog.returnValue = "";
+    });
+    closeOnScrimClick(dialog);
+
+    // Saved, the range picked is kept; cancelled, the last one saved comes back
+    dialog.addEventListener("close", () => {
+      const [start, end] = dialog.returnValue.split("/").map(parseIsoDate);
+      if (start && end) picker.committed = { start, end };
+      reset(picker);
+    });
+
+    // A click, Enter or Space on a day picks it, unless it's outside the allowed range
+    dialog.addEventListener("click", (event) => {
+      const day = (event.target as HTMLElement).closest<HTMLElement>(
+        "[data-ac-date-picker-range-date]"
+      );
+      if (!day || day.getAttribute("aria-disabled") === "true") return;
+      pick(picker, parseIsoDate(day.dataset.acDatePickerRangeDate!)!);
+    });
+
+    // M3's Accessibility page: the keys move through the days, across the months
+    dialog.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const day = (event.target as HTMLElement).closest<HTMLElement>(
+        "[data-ac-date-picker-range-date]"
+      );
+      if (!day) return;
+      const date = keyTarget(picker.focused, event.key, {
+        shiftKey: event.shiftKey,
+        isRtl: getComputedStyle(dialog).direction === "rtl",
+        min: picker.min,
+        max: picker.max,
+      });
+      if (!date) return;
+      event.preventDefault();
+      moveTo(picker, date);
+    });
+  };
+
+  document
+    .querySelectorAll<HTMLDialogElement>("[data-ac-date-picker-range]")
+    .forEach(setUp);
+</script>
