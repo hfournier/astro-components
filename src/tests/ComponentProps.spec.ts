@@ -17,6 +17,8 @@ const expected: Record<string, string | RegExp> = {
   "date-picker-modal-value": `DatePickerModal: dates are written YYYY-MM-DD, as a date input's value, but this one's \`value\` is "17/08/2023".`,
   "date-picker-modal-order": `DatePickerModal: its \`min\` must be on or before its \`max\`, but this one's \`min\` and \`max\` are "2023-09-01" and "2023-08-01".`,
   "date-picker-modal-range": `DatePickerModal: its \`value\` must be from 2023-08-01 to 2100-12-31, but this one's \`value\` is "2023-07-01".`,
+  "date-picker-modal-mode": `DatePickerModal: its modes are "calendar" and "input", but this one's \`mode\` is "text".`,
+  "date-picker-range-mode": `DatePickerRange: its modes are "calendar" and "input", but this one's \`mode\` is "text".`,
   "date-picker-range-format": `DatePickerRange: dates are written YYYY-MM-DD, as a date input's value, but this one's \`start\` is "2023-8-17".`,
   "date-picker-range-min-max": `DatePickerRange: its \`min\` must be on or before its \`max\`, but this one's \`min\` and \`max\` are "2023-09-01" and "2023-08-01".`,
   "date-picker-range-end-only": `DatePickerRange: a range's \`end\` needs its \`start\`, but this one has only its \`end\`, "2023-08-24".`,

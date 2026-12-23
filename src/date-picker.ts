@@ -449,3 +449,236 @@ export const today = (): CalendarDate => {
     day: now.getDate(),
   };
 };
+
+/** A part of a typed date. */
+export type DatePart = "day" | "month" | "year";
+
+/**
+ * How a locale writes a date as numbers: the order of its day, month and year, the separator
+ * between them, and the hint a date input shows, as Compose's, such as `MM/DD/YYYY`.
+ */
+export type DateInputFormat = {
+  order: DatePart[];
+  separator: string;
+  pattern: string;
+};
+
+const PATTERN_LETTERS = { day: "DD", month: "MM", year: "YYYY" } as const;
+
+/**
+ * How a locale writes a date as numbers, from `Intl.DateTimeFormat`'s parts.
+ *
+ * @param locale - A BCP 47 language tag, e.g. `"fr"`.
+ */
+export const dateInputFormat = (locale: string): DateInputFormat => {
+  const parts = formatter(locale, {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(toUtc({ year: 2023, month: 8, day: 17 }));
+  const order = parts
+    .map(({ type }) => type)
+    .filter((type): type is DatePart =>
+      ["day", "month", "year"].includes(type)
+    );
+  // The first separator, without the spaces some locales put after it ("2023. 08. 17.") or the
+  // direction marks some put around it (Arabic)
+  const separator =
+    parts
+      .find(({ type }) => type === "literal")
+      ?.value.replace(/[\s\p{Cf}]/gu, "") || "/";
+  return {
+    order,
+    separator,
+    pattern: order.map((part) => PATTERN_LETTERS[part]).join(separator),
+  };
+};
+
+// The digits of the numbering systems a keyboard may type, each mapped to its Latin digit
+const NUMBERING_SYSTEMS = [
+  "arab",
+  "arabext",
+  "beng",
+  "deva",
+  "fullwide",
+  "khmr",
+  "laoo",
+  "mymr",
+  "thai",
+  "tibt",
+];
+let latinDigits: Map<string, string> | undefined;
+const toLatinDigits = (text: string) => {
+  latinDigits ??= new Map(
+    NUMBERING_SYSTEMS.flatMap((system) => {
+      const format = new Intl.NumberFormat(`en-u-nu-${system}`, {
+        useGrouping: false,
+      });
+      return Array.from({ length: 10 }, (_, digit) => [
+        format.format(digit),
+        String(digit),
+      ]);
+    })
+  );
+  return text.replace(/\p{Nd}/gu, (digit) => latinDigits!.get(digit) ?? digit);
+};
+
+/**
+ * Reads a typed date, as M3's Accessibility page asks: in the locale's order, its parts
+ * separated by dashes, spaces, slashes or dots, with or without leading zeros, or as eight digits
+ * in its order. A date written `YYYY-MM-DD`, its year first, reads in any locale. The year has
+ * four digits, as two would be ambiguous.
+ *
+ * @param text - What was typed.
+ * @param format - The locale's format, from `dateInputFormat`.
+ * @returns The date, or `null` if the text isn't one.
+ */
+export const parseDateInput = (
+  text: string,
+  { order }: DateInputFormat
+): CalendarDate | null => {
+  // Without direction marks, which a page may copy in with a date, and in Latin digits, as a
+  // phone's keyboard may type Arabic-Indic or other digits
+  const trimmed = toLatinDigits(text.replace(/\p{Cf}/gu, "")).trim();
+  let numbers: string[];
+  let partOrder = order;
+  if (/^\d{8}$/.test(trimmed)) {
+    // Eight digits: two for the day and month, four for the year, in the locale's order
+    let at = 0;
+    numbers = order.map((part) => {
+      const length = part === "year" ? 4 : 2;
+      at += length;
+      return trimmed.slice(at - length, at);
+    });
+  } else {
+    // A separator at either end, as Korean writes one after the day, is dropped
+    numbers = trimmed.split(/[\s./-]+/).filter(Boolean);
+    if (numbers.length === 3 && /^\d{4}$/.test(numbers[0]))
+      partOrder = ["year", "month", "day"];
+  }
+  if (numbers.length !== 3 || !numbers.every((n) => /^\d+$/.test(n)))
+    return null;
+  const value = Object.fromEntries(
+    partOrder.map((part, index) => [part, numbers[index]])
+  ) as Record<DatePart, string>;
+  if (value.year.length !== 4 || value.day.length > 2 || value.month.length > 2)
+    return null;
+  return parseIsoDate(
+    `${value.year}-${value.month.padStart(2, "0")}-${value.day.padStart(2, "0")}`
+  );
+};
+
+/**
+ * Writes a date as the hint shows it, such as `08/17/2023`.
+ *
+ * @param date - The date.
+ * @param format - The locale's format, from `dateInputFormat`.
+ */
+export const formatDateInput = (
+  { year, month, day }: CalendarDate,
+  { order, separator }: DateInputFormat
+) => {
+  const value = {
+    day: String(day).padStart(2, "0"),
+    month: String(month).padStart(2, "0"),
+    year: String(year).padStart(4, "0"),
+  };
+  return order.map((part) => value[part]).join(separator);
+};
+
+/** What a date input holds: a date that can be picked, nothing, or why it isn't one. */
+export type DateInputCheck =
+  | { date: CalendarDate | null; error: null }
+  | { date: null; error: "format" }
+  | { date: null; error: "not-allowed"; typed: CalendarDate };
+
+/**
+ * Checks a typed date as Compose's date input does: against the locale's pattern, then the
+ * allowed range (1900 to 2100 without `min` and `max`).
+ *
+ * @param text - What was typed.
+ * @param format - The locale's format, from `dateInputFormat`.
+ * @param min - The first allowed date, or `null` for none.
+ * @param max - The last allowed date, or `null` for none.
+ */
+export const checkDateInput = (
+  text: string,
+  format: DateInputFormat,
+  min: CalendarDate | null,
+  max: CalendarDate | null
+): DateInputCheck => {
+  if (!text.trim()) return { date: null, error: null };
+  const date = parseDateInput(text, format);
+  if (!date) return { date: null, error: "format" };
+  if (!isDateSelectable(date, min, max))
+    return { date: null, error: "not-allowed", typed: date };
+  return { date, error: null };
+};
+
+/** The words for a date input's errors, `{pattern}` and `{date}` in them filled in. */
+export type DateInputMessages = { invalidFormat: string; notAllowed: string };
+
+/**
+ * A date input's error, in its words, or `""` for none.
+ *
+ * @param check - The date input's check, from `checkDateInput`.
+ * @param messages - The words for each error.
+ * @param locale - A BCP 47 language tag, e.g. `"fr"`, for the date typed.
+ * @param format - The locale's format, whose pattern fills `{pattern}`.
+ */
+export const dateInputError = (
+  check: DateInputCheck,
+  messages: DateInputMessages,
+  locale: string,
+  format: DateInputFormat
+) => {
+  if (check.error === "format")
+    return messages.invalidFormat.replaceAll("{pattern}", format.pattern);
+  if (check.error === "not-allowed")
+    return messages.notAllowed.replaceAll(
+      "{date}",
+      formatDate(locale, check.typed, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })
+    );
+  return "";
+};
+
+/**
+ * The locale a picker writes and reads dates in. The page's language says what language its
+ * text is in, but a bare language such as `"en"` says nothing of how its reader writes dates, so
+ * it takes the region of the first of the browser's languages in the same language: a Canadian
+ * browser on a page in `"en"` writes dates as `"en-CA"` does. A page that names a region keeps
+ * it, and a page without a language uses the browser's.
+ *
+ * @param pageLanguage - The `lang` of the nearest element with one, or `null` for none.
+ * @param browserLanguages - The browser's languages, as `navigator.languages`.
+ */
+export const pickerLocale = (
+  pageLanguage: string | null,
+  browserLanguages: readonly string[]
+) => {
+  if (!pageLanguage) return browserLanguages[0] || "en-US";
+  try {
+    const page = new Intl.Locale(pageLanguage);
+    if (page.region) return pageLanguage;
+    // A browser language that isn't a tag is passed over
+    const match = browserLanguages
+      .map((tag) => {
+        try {
+          return new Intl.Locale(tag);
+        } catch {
+          return null;
+        }
+      })
+      .find((tag) => tag?.language === page.language && tag.region);
+    return match
+      ? new Intl.Locale(pageLanguage, { region: match!.region }).toString()
+      : pageLanguage;
+  } catch {
+    // A lang that isn't a language tag is left for Intl to fall back from
+    return pageLanguage;
+  }
+};
