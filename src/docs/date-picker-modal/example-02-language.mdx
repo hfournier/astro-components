@@ -1,0 +1,18 @@
+---
+title: Another language
+description: In a page or element with another `lang`, the picker writes its dates in that language and starts its week on that language's first day, Monday in French. Its labels set the text it shows.
+---
+
+<div lang="fr">
+  <Button command="show-modal" commandfor="date-picker-language-example">Choisir une date</Button>
+
+  <DatePickerModal
+    id="date-picker-language-example"
+    value="2023-08-17"
+    supportingText="Sélectionner une date"
+    emptyHeadline="Date sélectionnée"
+    previousMonthLabel="Mois précédent"
+    nextMonthLabel="Mois suivant"
+    cancelLabel="Annuler"
+  />
+</div>

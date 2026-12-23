@@ -1,0 +1,85 @@
+---
+name: DatePickerModal
+description: Material 3's modal date picker, a dialog in which people pick one date from a month's calendar, or a year from its year view, then confirm or cancel. Its header shows the supporting text and, as its headline, the date picked. A menu button with the month and year opens the year view, and two icon buttons move a month back or forward. The calendar is a grid of the month's days, from the locale's first day of the week, today outlined and the date picked filled. Confirming closes the dialog with the date as its `returnValue`, written `YYYY-MM-DD`.
+category: Forms
+role: pattern
+meta:
+  title: DatePickerModal | astro-components HenriFournier.dev
+  description: Material 3's modal date picker, a dialog with a month's calendar and a year view, in which people pick one date and confirm or cancel.
+extends:
+  kind: component
+  name: BaseOverlay
+mdn: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog
+props:
+  - name: id
+    type: string
+    required: true
+    description: The dialog's id, the `commandfor` target of the button that opens it, such as `<Button command="show-modal" commandfor="...">`.
+  - name: value
+    type: string
+    required: false
+    description: The date picked when it first opens, written `YYYY-MM-DD`, as a date input's value. Without one, nothing is picked and the calendar opens on today's month. A date written any other way, or outside `min` and `max` (1900 to 2100 without them), fails the build.
+  - name: min
+    type: string
+    required: false
+    description: The first date people can pick, written `YYYY-MM-DD`. Days before it are disabled, the previous month button turns off at its month, and the year view starts at its year. A date written any other way, or one after `max`, fails the build.
+  - name: max
+    type: string
+    required: false
+    description: The last date people can pick, written `YYYY-MM-DD`. Days after it are disabled, the next month button turns off at its month, and the year view ends at its year. A date written any other way fails the build. Without `min` and `max`, the year view runs from 1900 to 2100, as Compose's; with only one of them, beyond those years, it runs 200 years from it.
+  - name: supportingText
+    type: string
+    required: false
+    default: '"Select date"'
+    description: The header's supporting text, which also names the dialog for screen readers. Set it on pages in other languages, or to say what the date is for, such as "Select a departure date".
+  - name: emptyHeadline
+    type: string
+    required: false
+    default: '"Selected date"'
+    description: The headline shown before a date is picked, Compose's words by default. Set it on pages in other languages.
+  - name: previousMonthLabel
+    type: string
+    required: false
+    default: '"Change to previous month"'
+    description: The previous month button's accessible name, also shown in its tooltip. Set it on pages in other languages.
+  - name: nextMonthLabel
+    type: string
+    required: false
+    default: '"Change to next month"'
+    description: The next month button's accessible name, also shown in its tooltip. Set it on pages in other languages.
+  - name: cancelLabel
+    type: string
+    required: false
+    default: '"Cancel"'
+    description: The cancel button's text. Set it on pages in other languages.
+  - name: confirmLabel
+    type: string
+    required: false
+    default: '"OK"'
+    description: The confirm button's text. Set it on pages in other languages.
+---
+
+## Getting the date
+
+The picker is a modal `<dialog>`. Open it with a button whose `command` is `show-modal` and whose `commandfor` is its `id`, or with its `showModal()`. Confirming closes it with the date picked as its `returnValue`, written `YYYY-MM-DD`, the form a date input's value takes, so the page reads it on `close`:
+
+```js
+const picker = document.getElementById("departure");
+picker.addEventListener("close", () => {
+  if (picker.returnValue) showDate(picker.returnValue);
+});
+```
+
+Cancel, Escape and a click on the scrim close it with an empty `returnValue`, and the date confirmed last comes back the next time it opens. With nothing picked, OK closes it with an empty one too.
+
+## Language
+
+The picker writes the month and year, the headline, the weekdays and each day's name in its page's language, the `lang` of the nearest element that has one, and starts the week on that language's first day: Sunday for `en-US`, Monday for `fr` or `en-GB`. Give it its own `lang` to use another, and its labels for the text it shows. It mirrors right to left under `dir="rtl"`.
+
+## Choosing the date
+
+A click or Space on a day picks it, and the headline shows it. The menu button opens the year view in the calendar's place, its years in three columns; picking one goes back to the calendar on the same month of that year. The month buttons, the grid's keys and the year view stay within `min` and `max`.
+
+## Motion
+
+A new month slides in from the side it comes from on M3's fast spatial spring as it fades in on fast effects. The year view grows down and fades in, and the menu button's arrow turns on fast spatial. The dialog fades and drops in as a Dialog does. With reduced motion, nothing moves.

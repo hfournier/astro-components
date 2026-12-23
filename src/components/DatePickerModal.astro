@@ -1,0 +1,775 @@
+---
+import type { ComponentProps } from "astro/types";
+import { twMerge } from "tailwind-merge";
+import {
+  allowedRange,
+  compareDates,
+  isDateSelectable,
+  parseIsoDate,
+  toIsoDate,
+} from "../date-picker";
+import BaseOverlay from "./BaseOverlay.astro";
+import Button from "./Button.astro";
+import ButtonIcon from "./ButtonIcon.astro";
+import Icon from "./Icon.astro";
+
+type BaseOverlayProps = ComponentProps<typeof BaseOverlay>;
+
+// M3's modal date picker: a dialog in which people pick one date from a month's calendar, or a
+// year from the year view, then confirm or cancel. The header shows the supporting text ("Select
+// date") and, as its headline, the date picked. Below it, a menu button with the month and year
+// opens the year view, and two icon buttons move a month back or forward. The calendar is a grid
+// of the month's days, from the locale's first day of the week.
+//
+// The script draws the calendar in the browser, as only it knows today's date and the page's
+// locale. Confirming closes the dialog with the date picked, as `YYYY-MM-DD`, its returnValue;
+// cancelling closes it with an empty one, and puts the last confirmed date back.
+//
+// No bgColor: M3 fixes the picker at Surface Container High (BaseOverlay's default).
+type Props = Omit<
+  BaseOverlayProps,
+  "as" | "bgColor" | "closedby" | "showBackdrop" | "transition"
+> & {
+  // The date picked when it first opens, as `YYYY-MM-DD`
+  value?: string;
+  // The first date people can pick, as `YYYY-MM-DD`
+  min?: string;
+  // The last date people can pick, as `YYYY-MM-DD`
+  max?: string;
+  // The header's supporting text, which also names the dialog, for pages in other languages
+  supportingText?: string;
+  // The headline before a date is picked, for pages in other languages
+  emptyHeadline?: string;
+  // The previous month button's accessible name and tooltip, for pages in other languages
+  previousMonthLabel?: string;
+  // The next month button's accessible name and tooltip, for pages in other languages
+  nextMonthLabel?: string;
+  // The cancel button's text, for pages in other languages
+  cancelLabel?: string;
+  // The confirm button's text, for pages in other languages
+  confirmLabel?: string;
+};
+
+const {
+  id,
+  value,
+  min,
+  max,
+  supportingText = "Select date",
+  emptyHeadline = "Selected date",
+  previousMonthLabel = "Change to previous month",
+  nextMonthLabel = "Change to next month",
+  cancelLabel = "Cancel",
+  confirmLabel = "OK",
+  class: classList,
+  ...attrs
+} = Astro.props;
+
+// Values outside these fail the build, rather than drawing something other than was asked for
+// (ADR-0021)
+const [valueDate, minDate, maxDate] = Object.entries({ value, min, max }).map(
+  ([name, date]) => {
+    if (date === undefined) return null;
+    const parsed = parseIsoDate(date);
+    if (!parsed) {
+      throw new Error(
+        `DatePickerModal: dates are written YYYY-MM-DD, as a date input's value, but this one's \`${name}\` is "${date}".`
+      );
+    }
+    return parsed;
+  }
+);
+if (minDate && maxDate && compareDates(minDate, maxDate) > 0) {
+  throw new Error(
+    `DatePickerModal: its \`min\` must come before its \`max\`, but this one's \`min\` and \`max\` are "${min}" and "${max}".`
+  );
+}
+// Within min and max, or the years the picker offers without them
+if (valueDate && !isDateSelectable(valueDate, minDate, maxDate)) {
+  const { first, last } = allowedRange(minDate, maxDate);
+  throw new Error(
+    `DatePickerModal: its \`value\` must be from ${toIsoDate(first)} to ${toIsoDate(last)}, but this one's \`value\` is "${value}".`
+  );
+}
+
+// An id for one of the picker's parts, unique on the page
+const partId = (name: string) => `${id}-${name}`;
+---
+
+<BaseOverlay
+  class:list={twMerge(
+    "flex w-90 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[28px] shadow-theme-elevation-3",
+    classList
+  )}
+  {id}
+  transition="fade-down"
+  aria-labelledby={partId("supporting-text")}
+  closedby="any"
+  data-ac-date-picker-modal
+  data-ac-date-picker-modal-value={value}
+  data-ac-date-picker-modal-min={min}
+  data-ac-date-picker-modal-max={max}
+  data-ac-date-picker-modal-empty-headline={emptyHeadline}
+  {...attrs}
+>
+  {/* M3's Specs: the header is 120px, its supporting text Label Large and its headline Headline
+       Large, both on-surface-variant; Compose's padding, 24px at the start and 12px at the end.
+       The headline is a polite live region, as Compose's, so picking a date is heard. */}
+  <div class="flex min-h-30 flex-col justify-between text-(--theme-color-on-surface-variant)">
+    <p
+      class="ps-6 pe-3 pt-4 text-sm leading-5 font-medium tracking-[0.1px]"
+      id={partId("supporting-text")}
+      data-ac-date-picker-modal-part="supporting-text"
+    >
+      {supportingText}
+    </p>
+    <p
+      class="truncate ps-6 pe-3 pb-3 text-[2rem] leading-10"
+      aria-live="polite"
+      data-ac-date-picker-modal-part="headline"
+    >
+      {emptyHeadline}
+    </p>
+  </div>
+  <div
+    class="h-px shrink-0 bg-(--theme-color-outline-variant)"
+    aria-hidden="true"
+  ></div>
+
+  {/* Compose's month navigation: 56px, 12px from the sides. The menu button, a text button in
+       on-surface-variant, shows the month and year and opens the year view; while that's open,
+       the month buttons go. A polite live region, as Compose's, so a new month is heard. */}
+  <div class="flex h-14 shrink-0 items-center justify-between px-3">
+    <Button
+      class="text-(--theme-color-on-surface-variant)"
+      variant="text"
+      size="sm"
+      aria-expanded="false"
+      aria-controls={partId("years")}
+      data-ac-date-picker-modal-part="year-button"
+    >
+      <span
+        id={partId("month-year")}
+        aria-live="polite"
+        data-ac-date-picker-modal-part="month-year"
+      ></span>
+      <Icon
+        class="size-4.5 motion-safe:transition-[rotate] motion-safe:duration-(--theme-duration-spring-fast-spatial) motion-safe:ease-spring-fast-spatial in-aria-expanded:rotate-180"
+        name="arrow_drop_down"
+      />
+    </Button>
+    <span
+      class="flex text-(--theme-color-on-surface-variant)"
+      data-ac-date-picker-modal-part="month-buttons"
+    >
+      <ButtonIcon
+        class="rtl:[&>svg]:-scale-x-100"
+        icon="chevron_left"
+        label={previousMonthLabel}
+        aria-keyshortcuts="PageUp"
+        data-ac-date-picker-modal-part="previous"
+      />
+      <ButtonIcon
+        class="rtl:[&>svg]:-scale-x-100"
+        icon="chevron_right"
+        label={nextMonthLabel}
+        aria-keyshortcuts="PageDown"
+        data-ac-date-picker-modal-part="next"
+      />
+    </span>
+  </div>
+
+  {/* The month's grid, 12px from the sides: a 48px row of weekdays, then six 48px weeks, each day
+       a 40px circle in a 48px target. The year view takes the same place, over it. */}
+  <div class="relative shrink-0 overflow-hidden px-3">
+    <table
+      class="w-full table-fixed border-collapse"
+      role="grid"
+      aria-labelledby={partId("month-year")}
+      data-ac-date-picker-modal-part="grid"
+    >
+      <thead>
+        <tr data-ac-date-picker-modal-part="weekdays">
+          {Array.from({ length: 7 }, () => (
+            <th
+              class="h-12 p-0 text-base leading-6 font-normal tracking-[0.5px] text-(--theme-color-on-surface)"
+              scope="col"
+            />
+          ))}
+        </tr>
+      </thead>
+      <tbody data-ac-date-picker-modal-part="weeks">
+        {Array.from({ length: 6 }, () => (
+          <tr>
+            {Array.from({ length: 7 }, () => (
+              <td class="group h-12 p-0" />
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {/* Compose's year view: three columns of 72 by 36px years, 16px apart, in the grid's place,
+         scrolling. A listbox, each year an option, the one shown selected. */}
+    <div
+      class="absolute inset-0 grid grid-cols-3 content-start justify-items-center gap-y-4 overflow-y-auto overscroll-contain bg-(--theme-color-surface-container-high) px-3 py-2"
+      id={partId("years")}
+      role="listbox"
+      aria-labelledby={partId("month-year")}
+      hidden
+      data-ac-date-picker-modal-part="years"
+    ></div>
+  </div>
+
+  {/* Compose's dialog buttons: at the end, 6px from it and 8px from the bottom, 8px apart. Cancel
+       uses request-close, so it fires `cancel` as Escape does; confirm closes with the date
+       picked, which the script keeps as its value. */}
+  <div class="flex shrink-0 justify-end gap-2 pe-1.5 pb-2">
+    <Button
+      command="request-close"
+      commandfor={id}
+      size="sm"
+      variant="text"
+      data-ac-date-picker-modal-part="cancel"
+    >
+      {cancelLabel}
+    </Button>
+    <Button
+      command="close"
+      commandfor={id}
+      value={value ?? ""}
+      size="sm"
+      variant="text"
+      data-ac-date-picker-modal-part="confirm"
+    >
+      {confirmLabel}
+    </Button>
+  </div>
+</BaseOverlay>
+
+<script>
+  import {
+    addMonths,
+    allowedRange,
+    clampDate,
+    compareDates,
+    firstDayOfWeekFor,
+    isDateSelectable,
+    isMonthSelectable,
+    isSameDate,
+    keyTarget,
+    monthCells,
+    parseIsoDate,
+    pickerYears,
+    toIsoDate,
+    toUtc,
+    type CalendarDate,
+  } from "../date-picker";
+  import { closeOnScrimClick, springTiming } from "../utils";
+
+  // What a day and a year share: color changes on fast effects, the theme's default transition,
+  // the state layer over the border too, and the focus ring
+  const sharedClasses = [
+    "motion-safe:transition-colors",
+    "before:absolute before:-inset-px before:-z-10 before:rounded-full before:bg-current before:opacity-0 motion-safe:before:transition-opacity",
+    "focus-visible:ring-3 focus-visible:ring-(--theme-color-focus-ring-on-bg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-color-wrapper-bg)",
+  ];
+
+  // A day's 40px circle in its 48px cell, which is its target. Today is outlined in primary; the
+  // date picked is filled in primary, in on-primary, and an allowed day shows M3's state layer, 8%
+  // hovered and 10% focused or pressed. A day outside the allowed range is at
+  // 38%, as Compose's disabled days.
+  const dayClasses = [
+    "relative isolate mx-auto grid size-10 cursor-pointer place-items-center rounded-full border border-transparent text-base leading-6 tracking-[0.5px] text-(--theme-color-on-surface) outline-none",
+    ...sharedClasses,
+    "not-aria-disabled:hover:before:opacity-8 not-aria-disabled:focus-visible:before:opacity-10 not-aria-disabled:active:before:opacity-10",
+    "after:absolute after:-inset-1.25",
+    "group-not-aria-selected:aria-[current=date]:border-(--theme-color-primary) group-not-aria-selected:aria-[current=date]:text-(--theme-color-primary)",
+    "group-aria-selected:border-(--theme-color-primary) group-aria-selected:bg-(--theme-color-primary) group-aria-selected:text-(--theme-color-on-primary)",
+    "aria-disabled:cursor-default aria-disabled:opacity-38",
+  ].join(" ");
+
+  // A year's 72 by 36px pill, in a 48px tall target, in on-surface-variant; this year outlined in
+  // primary, the year shown filled in primary, in on-primary. Every year listed has allowed days,
+  // as the list runs from the first allowed date's year to the last's.
+  const yearClasses = [
+    "relative isolate grid h-9 w-18 cursor-pointer place-items-center rounded-full border border-transparent text-base leading-6 tracking-[0.5px] text-(--theme-color-on-surface-variant) outline-none",
+    ...sharedClasses,
+    "hover:before:opacity-8 focus-visible:before:opacity-10 active:before:opacity-10",
+    "after:absolute after:inset-x-0 after:-inset-y-1.75",
+    "not-aria-selected:aria-[current=date]:border-(--theme-color-primary) not-aria-selected:aria-[current=date]:text-(--theme-color-primary)",
+    "aria-selected:border-(--theme-color-primary) aria-selected:bg-(--theme-color-primary) aria-selected:text-(--theme-color-on-primary)",
+  ].join(" ");
+
+  type Picker = {
+    dialog: HTMLDialogElement;
+    locale: string;
+    firstDayOfWeek: number;
+    min: CalendarDate | null;
+    max: CalendarDate | null;
+    // The last date confirmed, which cancelling puts back
+    committed: CalendarDate | null;
+    selected: CalendarDate | null;
+    // The day that takes focus in the grid; its month is the one shown
+    focused: CalendarDate;
+    isYearsOpen: boolean;
+  };
+
+  const pickers = new WeakMap<HTMLDialogElement, Picker>();
+  const part = <T extends HTMLElement = HTMLElement>(
+    { dialog }: Picker,
+    name: string
+  ) => dialog.querySelector<T>(`[data-ac-date-picker-modal-part="${name}"]`)!;
+
+  const isRtl = ({ dialog }: Picker) =>
+    getComputedStyle(dialog).direction === "rtl";
+
+  // A live region's text is written only when it changes, so moving through a month doesn't
+  // announce the same month or headline again at each key
+  const setText = (element: HTMLElement, text: string) => {
+    if (element.textContent !== text) element.textContent = text;
+  };
+
+  // A day's date, or null for a day outside the allowed range
+  const dateOfDay = (day: HTMLElement) =>
+    day.getAttribute("aria-disabled") === "true"
+      ? null
+      : parseIsoDate(day.dataset.acDatePickerModalDate!);
+
+  // Today, where the page is
+  const today = (): CalendarDate => {
+    const now = new Date();
+    return {
+      year: now.getFullYear(),
+      month: now.getMonth() + 1,
+      day: now.getDate(),
+    };
+  };
+
+  // Formats a date in the picker's locale. At UTC midnight, so the time zone never moves it a day.
+  const format = (
+    { locale }: Picker,
+    date: CalendarDate,
+    options: Intl.DateTimeFormatOptions
+  ) => {
+    return new Intl.DateTimeFormat(locale, {
+      ...options,
+      timeZone: "UTC",
+      // The grid is Gregorian, so its labels are too, in languages whose default calendar isn't,
+      // such as Thai or Persian
+      calendar: "gregory",
+    }).format(toUtc(date));
+  };
+
+  // The date the grid opens on: the date picked, or today, within the allowed range
+  const startingDate = (picker: Picker) => {
+    const { first, last } = allowedRange(picker.min, picker.max);
+    return clampDate(picker.selected ?? today(), first, last);
+  };
+
+  // The weekday labels, once: the locale's narrow names from its first day, each named in full,
+  // which M3 shows as a tooltip on hover
+  const drawWeekdays = (picker: Picker) => {
+    // January 1, 2023 was a Sunday
+    [...part(picker, "weekdays").children].forEach((cell, index) => {
+      const day = {
+        year: 2023,
+        month: 1,
+        day: 1 + ((picker.firstDayOfWeek + index) % 7),
+      };
+      const name = format(picker, day, { weekday: "long" });
+      cell.textContent = format(picker, day, { weekday: "narrow" });
+      cell.setAttribute("aria-label", name);
+      cell.setAttribute("title", name);
+    });
+  };
+
+  // The month shown: its days, the date picked, today and the day that takes focus
+  const drawMonth = (picker: Picker) => {
+    const { focused, selected, min, max } = picker;
+    const now = today();
+    const cells = monthCells(
+      focused.year,
+      focused.month,
+      picker.firstDayOfWeek
+    );
+    const tds = part(picker, "weeks").querySelectorAll("td");
+    cells.forEach((day, index) => {
+      const td = tds[index];
+      td.replaceChildren();
+      td.removeAttribute("aria-selected");
+      if (day === null) return;
+      const date = { year: focused.year, month: focused.month, day };
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = dayClasses;
+      button.dataset.acDatePickerModalDate = toIsoDate(date);
+      button.textContent = format(picker, date, { day: "numeric" });
+      // M3's Accessibility page: each day is named in full, "Monday, August 17, 2023"
+      button.setAttribute(
+        "aria-label",
+        format(picker, date, {
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        })
+      );
+      const isFocused = isSameDate(date, focused);
+      button.tabIndex = isFocused ? 0 : -1;
+      // Focused as the dialog opens, by the platform's own dialog focusing steps
+      button.autofocus = isFocused && !picker.isYearsOpen;
+      if (isSameDate(date, now)) button.setAttribute("aria-current", "date");
+      if (!isDateSelectable(date, min, max))
+        button.setAttribute("aria-disabled", "true");
+      td.setAttribute("aria-selected", String(isSameDate(date, selected)));
+      td.append(button);
+    });
+    setText(
+      part(picker, "month-year"),
+      format(picker, focused, { month: "long", year: "numeric" })
+    );
+    const previous = addMonths(focused, -1);
+    const next = addMonths(focused, 1);
+    setEnabled(
+      picker,
+      part<HTMLButtonElement>(picker, "previous"),
+      isMonthSelectable(previous.year, previous.month, min, max)
+    );
+    setEnabled(
+      picker,
+      part<HTMLButtonElement>(picker, "next"),
+      isMonthSelectable(next.year, next.month, min, max)
+    );
+  };
+
+  // A month button turns off at the allowed range's end; if it had focus, the other one takes it
+  const setEnabled = (
+    picker: Picker,
+    button: HTMLButtonElement,
+    isEnabled: boolean
+  ) => {
+    const hadFocus = document.activeElement === button;
+    button.disabled = !isEnabled;
+    if (hadFocus && !isEnabled) {
+      const other = part<HTMLButtonElement>(
+        picker,
+        button.dataset.acDatePickerModalPart === "previous"
+          ? "next"
+          : "previous"
+      );
+      (other.disabled ? focusedDay(picker) : other)?.focus();
+    }
+  };
+
+  const drawYears = (picker: Picker) => {
+    const years = part(picker, "years");
+    const shown = picker.focused.year;
+    const current = today().year;
+    if (!years.childElementCount) {
+      years.append(
+        ...pickerYears(picker.min, picker.max).map((year) => {
+          const option = document.createElement("div");
+          option.role = "option";
+          option.className = yearClasses;
+          option.dataset.acDatePickerModalYear = String(year);
+          option.textContent = format(
+            picker,
+            { year, month: 1, day: 1 },
+            { year: "numeric" }
+          );
+          return option;
+        })
+      );
+    }
+    for (const option of years.children as HTMLCollectionOf<HTMLElement>) {
+      const year = Number(option.dataset.acDatePickerModalYear);
+      option.setAttribute("aria-selected", String(year === shown));
+      option.tabIndex = year === shown ? 0 : -1;
+      if (year === current) option.setAttribute("aria-current", "date");
+      else option.removeAttribute("aria-current");
+    }
+  };
+
+  const draw = (picker: Picker) => {
+    const { selected } = picker;
+    setText(
+      part(picker, "headline"),
+      selected
+        ? format(picker, selected, {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          })
+        : (picker.dialog.dataset.acDatePickerModalEmptyHeadline ?? "")
+    );
+    part<HTMLButtonElement>(picker, "confirm").value = selected
+      ? toIsoDate(selected)
+      : "";
+    drawMonth(picker);
+    drawYears(picker);
+  };
+
+  const focusedDay = (picker: Picker) =>
+    part(picker, "weeks").querySelector<HTMLButtonElement>(
+      `[data-ac-date-picker-modal-date="${toIsoDate(picker.focused)}"]`
+    );
+
+  // M3's motion: fast spatial for position and size, fast effects for opacity, off with reduced
+  // motion. A new month slides in from the side it comes from as it fades in.
+  const animate = (
+    element: Element,
+    keyframes: Keyframe[],
+    timing: "fast-spatial" | "fast-effects"
+  ) => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    element.animate(keyframes, springTiming(timing));
+  };
+  const slideMonth = (picker: Picker, direction: number) => {
+    const weeks = part(picker, "weeks");
+    const offset = 48 * direction * (isRtl(picker) ? -1 : 1);
+    animate(
+      weeks,
+      [{ translate: `${offset}px 0` }, { translate: "0 0" }],
+      "fast-spatial"
+    );
+    animate(weeks, [{ opacity: 0 }, { opacity: 1 }], "fast-effects");
+  };
+
+  // Moves the grid's focus to a date, drawing its month, sliding in if it's another
+  const moveTo = (picker: Picker, date: CalendarDate, shouldFocus: boolean) => {
+    const from = picker.focused;
+    picker.focused = date;
+    const direction = Math.sign(
+      compareDates({ ...date, day: 1 }, { ...from, day: 1 })
+    );
+    draw(picker);
+    if (direction) slideMonth(picker, direction);
+    if (shouldFocus) focusedDay(picker)?.focus();
+  };
+
+  // A month later or earlier, on the same day, or the month's last, within the allowed range
+  const changeMonth = (picker: Picker, months: number) => {
+    const { min, max } = picker;
+    moveTo(
+      picker,
+      clampDate(addMonths(picker.focused, months), min, max),
+      false
+    );
+  };
+
+  // Drawing the month replaces its days, so a day that had focus hands it to its new self
+  const pick = (picker: Picker, date: CalendarDate) => {
+    const hadFocus = part(picker, "weeks").contains(document.activeElement);
+    picker.selected = date;
+    picker.focused = date;
+    draw(picker);
+    if (hadFocus) focusedDay(picker)?.focus();
+  };
+
+  // The year view and the parts it changes: the grid it covers leaves the tab order and the
+  // accessibility tree, the menu button says it's open, and the month buttons go
+  const setYearsOpen = (picker: Picker, isOpen: boolean) => {
+    picker.isYearsOpen = isOpen;
+    part(picker, "years").hidden = !isOpen;
+    part(picker, "grid").inert = isOpen;
+    part(picker, "year-button").setAttribute("aria-expanded", String(isOpen));
+    part(picker, "month-buttons").style.visibility = isOpen ? "hidden" : "";
+  };
+
+  // The year view takes the grid's place, the year shown focused. It grows down from the menu
+  // button and fades in, as Compose's.
+  const openYears = (picker: Picker) => {
+    setYearsOpen(picker, true);
+    const years = part(picker, "years");
+    draw(picker);
+    const option = years.querySelector<HTMLElement>("[aria-selected=true]");
+    if (option)
+      years.scrollTop =
+        option.offsetTop - years.clientHeight / 2 + option.offsetHeight / 2;
+    option?.focus();
+    animate(
+      years,
+      [{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)" }],
+      "fast-spatial"
+    );
+    animate(years, [{ opacity: 0 }, { opacity: 1 }], "fast-effects");
+  };
+
+  // Closing the year view, the grid shows the year picked, the same month, or the nearest allowed
+  const closeYears = (
+    picker: Picker,
+    year: number | null,
+    shouldFocus: boolean
+  ) => {
+    setYearsOpen(picker, false);
+    const { min, max } = picker;
+    picker.focused = clampDate(
+      year === null
+        ? picker.focused
+        : addMonths(picker.focused, (year - picker.focused.year) * 12),
+      min,
+      max
+    );
+    draw(picker);
+    animate(
+      part(picker, "grid"),
+      [{ opacity: 0 }, { opacity: 1 }],
+      "fast-effects"
+    );
+    if (shouldFocus) focusedDay(picker)?.focus();
+  };
+
+  // Back to the last date confirmed, on the month it's in, ready for the next opening
+  const reset = (picker: Picker) => {
+    picker.selected = picker.committed;
+    picker.focused = startingDate(picker);
+    if (picker.isYearsOpen) closeYears(picker, null, false);
+    draw(picker);
+  };
+
+  const yearTarget = (
+    options: HTMLElement[],
+    index: number,
+    key: string,
+    rightToLeft: boolean
+  ) => {
+    const forward = rightToLeft ? -1 : 1;
+    const step = {
+      ArrowLeft: -forward,
+      ArrowRight: forward,
+      ArrowUp: -3,
+      ArrowDown: 3,
+    }[key];
+    if (step !== undefined) return options[index + step];
+    if (key === "Home") return options[0];
+    if (key === "End") return options.at(-1);
+    return undefined;
+  };
+
+  const setUp = (dialog: HTMLDialogElement) => {
+    const read = (name: string) => {
+      const value = dialog.getAttribute(`data-ac-date-picker-modal-${name}`);
+      return value ? parseIsoDate(value) : null;
+    };
+    const locale =
+      dialog.closest("[lang]")?.getAttribute("lang") || navigator.language;
+    const committed = read("value");
+    const picker: Picker = {
+      dialog,
+      locale,
+      firstDayOfWeek: firstDayOfWeekFor(locale),
+      min: read("min"),
+      max: read("max"),
+      committed,
+      selected: committed,
+      focused: today(),
+      isYearsOpen: false,
+    };
+    picker.focused = startingDate(picker);
+    pickers.set(dialog, picker);
+    drawWeekdays(picker);
+    draw(picker);
+
+    // Escape and the scrim cancel without a returnValue, as Dialog's (see Dialog.astro)
+    dialog.addEventListener("cancel", () => {
+      dialog.returnValue = "";
+    });
+    closeOnScrimClick(dialog);
+
+    // Confirmed, the date picked is kept; cancelled, the last one confirmed comes back
+    dialog.addEventListener("close", () => {
+      if (dialog.returnValue)
+        picker.committed = parseIsoDate(dialog.returnValue);
+      reset(picker);
+    });
+
+    dialog.addEventListener("click", (event) => {
+      const target = event.target as HTMLElement;
+      const day = target.closest<HTMLElement>(
+        "[data-ac-date-picker-modal-date]"
+      );
+      if (day) {
+        const date = dateOfDay(day);
+        if (date) pick(picker, date);
+        return;
+      }
+      const year = target.closest<HTMLElement>(
+        "[data-ac-date-picker-modal-year]"
+      );
+      if (year) {
+        closeYears(picker, Number(year.dataset.acDatePickerModalYear), true);
+        return;
+      }
+      if (target.closest('[data-ac-date-picker-modal-part="year-button"]')) {
+        if (picker.isYearsOpen) closeYears(picker, null, false);
+        else openYears(picker);
+      } else if (
+        target.closest('[data-ac-date-picker-modal-part="previous"]')
+      ) {
+        changeMonth(picker, -1);
+      } else if (target.closest('[data-ac-date-picker-modal-part="next"]')) {
+        changeMonth(picker, 1);
+      }
+    });
+
+    dialog.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target as HTMLElement;
+      const day = target.closest<HTMLElement>(
+        "[data-ac-date-picker-modal-date]"
+      );
+      if (day) {
+        // M3's Accessibility page: Enter picks the day and closes the picker with it
+        if (event.key === "Enter") {
+          event.preventDefault();
+          const date = dateOfDay(day);
+          if (!date) return;
+          pick(picker, date);
+          dialog.close(toIsoDate(date));
+          return;
+        }
+        // and Shift+Y moves to the year selection
+        if (event.shiftKey && event.key.toLowerCase() === "y") {
+          event.preventDefault();
+          openYears(picker);
+          return;
+        }
+        const date = keyTarget(picker.focused, event.key, {
+          shiftKey: event.shiftKey,
+          isRtl: isRtl(picker),
+          min: picker.min,
+          max: picker.max,
+        });
+        if (!date) return;
+        event.preventDefault();
+        moveTo(picker, date, true);
+        return;
+      }
+      const year = target.closest<HTMLElement>(
+        "[data-ac-date-picker-modal-year]"
+      );
+      if (!year || event.shiftKey) return;
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        year.click();
+        return;
+      }
+      const options = [...part(picker, "years").children] as HTMLElement[];
+      const next = yearTarget(
+        options,
+        options.indexOf(year),
+        event.key,
+        isRtl(picker)
+      );
+      if (!next) return;
+      event.preventDefault();
+      year.tabIndex = -1;
+      next.tabIndex = 0;
+      next.focus();
+    });
+  };
+
+  document
+    .querySelectorAll<HTMLDialogElement>("[data-ac-date-picker-modal]")
+    .forEach(setUp);
+</script>

@@ -14,6 +14,9 @@ const expected: Record<string, string | RegExp> = {
   "base-overlay-as": `BaseOverlay: its elements are "dialog" and "div", but this one's \`as\` is "section".`,
   "base-overlay-bg-color": `BaseOverlay: M3's overlay surfaces are "surface", "surface-container-low", "surface-container", "surface-container-high", "inverse-surface" and "tertiary-container", but this one's \`bgColor\` is "primary-container".`,
   "base-overlay-transition": `BaseOverlay: its transitions are "fade", "fade-scale", "fade-down" and "container-transform", but this one's \`transition\` is "slide".`,
+  "date-picker-modal-value": `DatePickerModal: dates are written YYYY-MM-DD, as a date input's value, but this one's \`value\` is "17/08/2023".`,
+  "date-picker-modal-order": `DatePickerModal: its \`min\` must come before its \`max\`, but this one's \`min\` and \`max\` are "2023-09-01" and "2023-08-01".`,
+  "date-picker-modal-range": `DatePickerModal: its \`value\` must be from 2023-08-01 to 2100-12-31, but this one's \`value\` is "2023-07-01".`,
   "base-wrapper-as": `BaseWrapper: its elements are "article", "aside", "div", "figure", "footer", "header", "main" and "section", but this one's \`as\` is "span".`,
   "base-wrapper-bg-color":
     /^BaseWrapper: its backgrounds are "primary-container", .+ and "transparent", but this one's `bgColor` is "primary"\.$/,

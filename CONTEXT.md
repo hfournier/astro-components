@@ -64,6 +64,10 @@ _Avoid_: dropdown, popup, results panel (the results are only part of it)
 M3 Expressive's app bar whose main element is a search bar, `AppBarSearch`: a leading element, a Search's bar without its search icon, icons inside and outside it, its hinted text centered or at its start (ADR-0042). M3 counts it as one of the four app bar variants; Compose calls it `SearchTopAppBar` (formerly `AppBarWithSearch`).
 _Avoid_: search bar (the pill inside it), top app bar with search
 
+**Modal date picker**:
+M3's date picker in a dialog, `DatePickerModal`: a header with the date picked as its headline, a menu button that opens the year view, month buttons and a six-week calendar grid, then Cancel and OK. Its script draws the calendar in the page's language and returns the date confirmed as the dialog's `returnValue`, written `YYYY-MM-DD` (ADR-0043). Compose calls it `DatePicker` in a `DatePickerDialog`.
+_Avoid_: calendar (only the grid inside it), date dialog
+
 **Primitive component**:
 A component meant to be composed inside a pattern component rather than used directly, supplying either structural or interactive behavior (focus handling, open/close state, positioning) or a piece of M3 styling that several pattern components share (a [[Background role]], the button container). It's still an independently meaningful building block — generic enough that more than one [[Pattern component]] can compose it, and worth documenting on its own terms. `BaseOverlay` supplies behavior, composed by both `Dialog` and `Popover`; [[BaseWrapper]], [[BaseButton]] and [[BaseChip]] supply styling, and `BaseTextField` the text field that `TextField` and `TextFieldChips` put their controls in (ADR-0032). Declared on a component's [[Component documentation file]] as `role: primitive`. Contrast with [[Internal component]], which isn't independently reusable at all.
 _Avoid_: base component, headless component

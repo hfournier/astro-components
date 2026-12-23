@@ -27,6 +27,7 @@ import ChipFilter from "../../components/ChipFilter.astro";
 import ChipGroup from "../../components/ChipGroup.astro";
 import ChipInput from "../../components/ChipInput.astro";
 import ChipSuggestion from "../../components/ChipSuggestion.astro";
+import DatePickerModal from "../../components/DatePickerModal.astro";
 import Details from "../../components/Details.astro";
 import Divider from "../../components/Divider.astro";
 import Fab from "../../components/Fab.astro";
@@ -97,6 +98,18 @@ const cases: Record<string, [AstroComponentFactory, Record<string, unknown>]> =
     "base-overlay-transition": [
       BaseOverlay,
       { id: "overlay", transition: "slide" },
+    ],
+    "date-picker-modal-value": [
+      DatePickerModal,
+      { id: "date-picker", value: "17/08/2023" },
+    ],
+    "date-picker-modal-order": [
+      DatePickerModal,
+      { id: "date-picker", min: "2023-09-01", max: "2023-08-01" },
+    ],
+    "date-picker-modal-range": [
+      DatePickerModal,
+      { id: "date-picker", value: "2023-07-01", min: "2023-08-01" },
     ],
     "base-wrapper-as": [BaseWrapper, { as: "span" }],
     "base-wrapper-bg-color": [BaseWrapper, { bgColor: "primary" }],

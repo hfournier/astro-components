@@ -1,0 +1,65 @@
+---
+title: DatePickerModal
+description: Tests for the DatePickerModal component
+---
+
+<Heading level={1}>DatePickerModal Tests</Heading>
+
+<Section data-testid="date-picker-modal-default" class="p-4 space-y-4">
+  <Heading level={2}>No date picked yet</Heading>
+  <Button command="show-modal" commandfor="date-picker-default">Pick a date</Button>
+  <DatePickerModal id="date-picker-default" />
+</Section>
+
+<Section data-testid="date-picker-modal-value" class="p-4 space-y-4">
+  <Heading level={2}>A date picked</Heading>
+  <Button command="show-modal" commandfor="date-picker-value">Change the date</Button>
+  <DatePickerModal id="date-picker-value" value="2023-08-17" />
+</Section>
+
+<Section data-testid="date-picker-modal-range" class="p-4 space-y-4">
+  <Heading level={2}>An allowed range, August 10 to September 20, 2023</Heading>
+  <Button command="show-modal" commandfor="date-picker-range">Pick a date in range</Button>
+  <DatePickerModal
+    id="date-picker-range"
+    value="2023-08-17"
+    min="2023-08-10"
+    max="2023-09-20"
+  />
+</Section>
+
+<Section data-testid="date-picker-modal-years" class="p-4 space-y-4">
+  <Heading level={2}>A range across two years, November 15, 2023 to February 10, 2024, nothing picked</Heading>
+  <Button command="show-modal" commandfor="date-picker-years">Pick a date across the new year</Button>
+  <DatePickerModal id="date-picker-years" min="2023-11-15" max="2024-02-10" />
+</Section>
+
+<Section data-testid="date-picker-modal-locale" class="p-4 space-y-4" lang="fr">
+  <Heading level={2}>En français, la semaine commençant le lundi</Heading>
+  <Button command="show-modal" commandfor="date-picker-locale">Choisir une date</Button>
+  <DatePickerModal
+    id="date-picker-locale"
+    value="2023-08-17"
+    supportingText="Sélectionner une date"
+    emptyHeadline="Date sélectionnée"
+    previousMonthLabel="Mois précédent"
+    nextMonthLabel="Mois suivant"
+    cancelLabel="Annuler"
+    confirmLabel="OK"
+  />
+</Section>
+
+<Section data-testid="date-picker-modal-rtl" class="p-4 space-y-4" lang="he" dir="rtl">
+  <Heading level={2}>מימין לשמאל</Heading>
+  <Button command="show-modal" commandfor="date-picker-rtl">בחירת תאריך</Button>
+  <DatePickerModal
+    id="date-picker-rtl"
+    value="2023-08-17"
+    supportingText="בחירת תאריך"
+    emptyHeadline="התאריך שנבחר"
+    previousMonthLabel="החודש הקודם"
+    nextMonthLabel="החודש הבא"
+    cancelLabel="ביטול"
+    confirmLabel="אישור"
+  />
+</Section>
