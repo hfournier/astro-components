@@ -917,3 +917,30 @@ test.describe("DatePickerModal: the date input", () => {
     expect(target).toBeGreaterThanOrEqual(48);
   });
 });
+
+test.describe("DatePickerModal: a Canadian browser on a page in English", () => {
+  test.use({ locale: "en-CA" });
+
+  test("takes the browser's region: dates are written as Canada does", async ({
+    page,
+  }) => {
+    await open(page, "value");
+    await press(page, part(page, "value", "to-input"));
+    await expect(part(page, "value", "field")).toHaveAttribute(
+      "placeholder",
+      "YYYY-MM-DD"
+    );
+    await expect(part(page, "value", "field")).toHaveValue("2023-08-17");
+  });
+
+  test("a section in French stays French, as the browser has no French", async ({
+    page,
+  }) => {
+    await open(page, "locale");
+    await press(page, part(page, "locale", "to-input"));
+    await expect(part(page, "locale", "field")).toHaveAttribute(
+      "placeholder",
+      "DD/MM/YYYY"
+    );
+  });
+});

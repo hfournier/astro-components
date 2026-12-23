@@ -615,3 +615,33 @@ export const dateInputError = (
     );
   return "";
 };
+
+/**
+ * The locale a picker writes and reads dates in. The page's language says what language its
+ * text is in, but a bare language such as `"en"` says nothing of how its reader writes dates, so
+ * it takes the region of the first of the browser's languages in the same language: a Canadian
+ * browser on a page in `"en"` writes dates as `"en-CA"` does. A page that names a region keeps
+ * it, and a page without a language uses the browser's.
+ *
+ * @param pageLanguage - The `lang` of the nearest element with one, or `null` for none.
+ * @param browserLanguages - The browser's languages, as `navigator.languages`.
+ */
+export const pickerLocale = (
+  pageLanguage: string | null,
+  browserLanguages: readonly string[]
+) => {
+  if (!pageLanguage) return browserLanguages[0] || "en-US";
+  try {
+    const page = new Intl.Locale(pageLanguage);
+    if (page.region) return pageLanguage;
+    const match = browserLanguages
+      .map((tag) => new Intl.Locale(tag))
+      .find(({ language, region }) => language === page.language && region);
+    return match
+      ? new Intl.Locale(pageLanguage, { region: match.region }).toString()
+      : pageLanguage;
+  } catch {
+    // A lang that isn't a language tag is left for Intl to fall back from
+    return pageLanguage;
+  }
+};

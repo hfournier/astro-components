@@ -126,6 +126,8 @@ Dates are read and formatted as in [DatePickerModal](/components/date-picker-mod
 
 The picker writes the months, the headline, the weekdays and each day's name in its page's language, the `lang` of the nearest element that has one, and starts the week on that language's first day. Give it its own `lang` to use another, and its labels for the text it shows. It mirrors right to left under `dir="rtl"`, the band running from the start's circle to its left.
 
+A `lang` that names only a language, such as `en`, says what language the page is in but not how its reader writes dates, so the picker takes the region from the first of the browser's languages in the same language. On a page in `en`, a browser set to English (Canada) writes and reads dates as `en-CA` does, YYYY-MM-DD, and one set to English (United Kingdom) as `en-GB` does, DD/MM/YYYY. A `lang` with a region, such as `en-US`, is used as it is.
+
 ## Motion
 
 The range's band and its ends' fill fade in on M3's fast effects spring as days are picked. Switching modes, the new one slides and fades in on fast spatial and fast effects. The dialog fades in. With reduced motion, nothing moves.

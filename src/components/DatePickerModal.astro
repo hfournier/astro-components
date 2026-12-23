@@ -345,6 +345,7 @@ const partId = (name: string) => `${id}-${name}`;
     keyTarget,
     monthCells,
     parseIsoDate,
+    pickerLocale,
     pickerYears,
     toIsoDate,
     today,
@@ -822,8 +823,11 @@ const partId = (name: string) => `${id}-${name}`;
       const value = dialog.getAttribute(`data-ac-date-picker-modal-${name}`);
       return value ? parseIsoDate(value) : null;
     };
-    const locale =
-      dialog.closest("[lang]")?.getAttribute("lang") || navigator.language;
+    // The page's language, with the browser's region when the page names none
+    const locale = pickerLocale(
+      dialog.closest("[lang]")?.getAttribute("lang") ?? null,
+      navigator.languages
+    );
     const committed = read("value");
     const initialMode =
       dialog.dataset.acDatePickerModalInitialMode === "input"

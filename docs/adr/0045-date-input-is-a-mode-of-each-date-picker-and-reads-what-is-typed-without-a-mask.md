@@ -11,9 +11,11 @@ We decided:
 5. **The checks are Compose's, in its order:** the pattern, then the allowed range (`min` and `max`, or 1900 to 2100), then, for a range, a start after the end or an end before the start, on the field being typed in; the other keeps its date. Compose's separate year-range message is folded into the allowed range's, as `min` and `max` default to those years. A date typed is picked, and the headline shows it, as soon as it passes them. OK with a date typed that doesn't pass shows why and keeps the dialog open, rather than closing without it; the range's Save is off until both dates pass.
 6. **The messages are props,** Compose's words by default, `{pattern}` and `{date}` filled in, as TextField's `overLimitMessage` is. The supporting text and the field's label in the date input are props too; the range's fields take `startLabel` and `endLabel`. The empty headline stays the calendar's ("Selected date"), where Compose's says "Entered date".
 7. **Switching moves as Compose's does:** the new content slides 48px in and fades in, on fast spatial and fast effects, while the dialog's height moves to fit it on fast spatial; nothing moves with reduced motion. The field, or the day, takes focus.
+8. **The locale takes the browser's region when the page names none.** A page's `lang` says what language its text is in; a bare language such as `en` says nothing of how its reader writes dates, and `Intl` reads it as US English, MM/DD/YYYY. So both pickers use the page's language with the region of the first of the browser's languages in the same language (`en` with an `en-CA` browser writes YYYY-MM-DD), keeping a region the page names. It changes the calendar's first day of the week and the headline's dates too, as they follow the same locale.
 
 ## Consequences
 
 - Each picker has seven to eight more label props, for the date input's text in other languages.
 - From medium windows up, the range picker's dialog is only as tall as its fields in the date input, so switching changes its height.
+- The same page can show dates differently to readers in different countries, as each browser's region decides.
 - A two-digit year isn't read, where Compose's mask always wants four digits too.

@@ -117,6 +117,8 @@ As M3's Accessibility page asks, the date isn't formatted as it's typed. It's re
 
 The picker writes the month and year, the headline, the weekdays and each day's name in its page's language, the `lang` of the nearest element that has one, and starts the week on that language's first day: Sunday for `en-US`, Monday for `fr` or `en-GB`. Give it its own `lang` to use another, and its labels for the text it shows. It mirrors right to left under `dir="rtl"`.
 
+A `lang` that names only a language, such as `en`, says what language the page is in but not how its reader writes dates, so the picker takes the region from the first of the browser's languages in the same language. On a page in `en`, a browser set to English (Canada) writes and reads dates as `en-CA` does, YYYY-MM-DD, and one set to English (United Kingdom) as `en-GB` does, DD/MM/YYYY. A `lang` with a region, such as `en-US`, is used as it is.
+
 ## Choosing the date
 
 A click or Space on a day picks it, and the headline shows it. The menu button opens the year view in the calendar's place, its years in three columns; picking one goes back to the calendar on the same month of that year. The month buttons, the grid's keys and the year view stay within `min` and `max`.

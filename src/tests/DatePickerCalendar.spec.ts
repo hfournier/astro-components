@@ -9,6 +9,7 @@ import {
   dateInputFormat,
   formatDateInput,
   parseDateInput,
+  pickerLocale,
   firstDayOfWeekFor,
   formatDate,
   formatRange,
@@ -448,4 +449,26 @@ test("a typed date's error is in the words given, filled in", () => {
       us
     )
   ).toBe("");
+});
+
+test.describe("The picker's locale", () => {
+  test("is the page's language, with the browser's region when the page names none", () => {
+    // A Canadian browser on a page in English writes dates as Canada does
+    expect(pickerLocale("en", ["en-CA", "fr-CA"])).toBe("en-CA");
+    // The first of the browser's languages that matches the page's
+    expect(pickerLocale("fr", ["en-CA", "fr-CA"])).toBe("fr-CA");
+    // The page's script is kept
+    expect(pickerLocale("zh-Hant", ["zh-TW"])).toBe("zh-Hant-TW");
+  });
+
+  test("is the page's language alone when it names a region, or the browser's languages don't match", () => {
+    expect(pickerLocale("en-GB", ["en-CA"])).toBe("en-GB");
+    expect(pickerLocale("fr", ["en-CA"])).toBe("fr");
+    expect(pickerLocale("en", ["en"])).toBe("en");
+  });
+
+  test("is the browser's language on a page without one", () => {
+    expect(pickerLocale(null, ["en-CA", "fr-CA"])).toBe("en-CA");
+    expect(pickerLocale("", [])).toBe("en-US");
+  });
 });

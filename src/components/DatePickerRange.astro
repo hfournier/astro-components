@@ -351,6 +351,7 @@ const confirmProps = {
     monthCells,
     nextRange,
     parseIsoDate,
+    pickerLocale,
     rangePartOf,
     today,
     toIsoDate,
@@ -780,8 +781,11 @@ const confirmProps = {
       const value = dialog.getAttribute(`data-ac-date-picker-range-${name}`);
       return value ? parseIsoDate(value) : null;
     };
-    const locale =
-      dialog.closest("[lang]")?.getAttribute("lang") || navigator.language;
+    // The page's language, with the browser's region when the page names none
+    const locale = pickerLocale(
+      dialog.closest("[lang]")?.getAttribute("lang") ?? null,
+      navigator.languages
+    );
     const committed = { start: readDate("start"), end: readDate("end") };
     const initialMode =
       dialog.dataset.acDatePickerRangeInitialMode === "input"
