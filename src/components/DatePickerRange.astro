@@ -148,6 +148,7 @@ const confirmProps = {
   {id}
   transition="fade"
   aria-labelledby={partId("supporting-text")}
+  aria-describedby={partId("status")}
   closedby="any"
   data-ac-date-picker-range
   data-ac-date-picker-range-start={start}
@@ -236,6 +237,7 @@ const confirmProps = {
        End date: Thursday, August 24, 2023" */}
   <span
     class="sr-only"
+    id={partId("status")}
     role="status"
     data-ac-date-picker-range-part="status"
   ></span>
@@ -373,14 +375,16 @@ const confirmProps = {
       : isSameDate(date, end)
         ? `${picker.labels.end}, `
         : "";
-    button.setAttribute("aria-label", prefix + fullDate(picker, date));
+    const label = prefix + fullDate(picker, date);
+    if (button.getAttribute("aria-label") !== label)
+      button.setAttribute("aria-label", label);
   };
 
   // A month's days, once it scrolls near or takes focus: a grid named by its subhead, one row per
   // week its days fall in
   const fillMonth = (picker: Picker, section: HTMLElement) => {
-    if (section.dataset.acDatePickerRangeFilled !== undefined) return;
-    section.dataset.acDatePickerRangeFilled = "";
+    if (section.dataset.acDatePickerRangeDrawn !== undefined) return;
+    section.dataset.acDatePickerRangeDrawn = "";
     const [year, month] = section.dataset
       .acDatePickerRangeMonth!.split("-")
       .map(Number);
@@ -421,7 +425,7 @@ const confirmProps = {
     section.lastElementChild!.replaceWith(table);
   };
 
-  const filledDays = (picker: Picker) =>
+  const drawnDays = (picker: Picker) =>
     part(picker, "months").querySelectorAll<HTMLButtonElement>(
       "[data-ac-date-picker-range-date]"
     );
@@ -463,10 +467,16 @@ const confirmProps = {
       });
   };
 
-  const draw = (picker: Picker) => {
+  // Restyles the days drawn so far, or only those named, when the range hasn't changed
+  const draw = (picker: Picker, only?: CalendarDate[]) => {
     const section = monthOf(picker, picker.focused);
     if (section) fillMonth(picker, section);
-    filledDays(picker).forEach((button) => styleDay(picker, button));
+    const days = only
+      ? only
+          .map((date) => dayButton(picker, date))
+          .filter((day) => day !== null)
+      : drawnDays(picker);
+    days.forEach((button) => styleDay(picker, button));
     drawRange(picker);
   };
 
@@ -478,8 +488,10 @@ const confirmProps = {
 
   // Moves focus to a day, filling its month and scrolling it into view
   const moveTo = (picker: Picker, date: CalendarDate) => {
+    const previous = picker.focused;
     picker.focused = date;
-    draw(picker);
+    // Only the tab stop moves
+    draw(picker, [previous, date]);
     const button = dayButton(picker, date);
     button?.focus({ preventScroll: true });
     button?.scrollIntoView({ block: "nearest" });
@@ -537,8 +549,9 @@ const confirmProps = {
     const observer = new IntersectionObserver(
       (entries) =>
         entries.forEach((entry) => {
-          if (entry.isIntersecting)
-            fillMonth(picker, entry.target as HTMLElement);
+          if (!entry.isIntersecting) return;
+          fillMonth(picker, entry.target as HTMLElement);
+          observer.unobserve(entry.target);
         }),
       { root: months, rootMargin: "100% 0px" }
     );
@@ -605,12 +618,17 @@ const confirmProps = {
         "[data-ac-date-picker-range-date]"
       );
       if (!day) return;
-      const date = keyTarget(picker.focused, event.key, {
-        shiftKey: event.shiftKey,
-        isRtl: getComputedStyle(dialog).direction === "rtl",
-        min: picker.min,
-        max: picker.max,
-      });
+      // From the day with focus, which a click on a day outside the allowed range also focuses
+      const date = keyTarget(
+        parseIsoDate(day.dataset.acDatePickerRangeDate!)!,
+        event.key,
+        {
+          shiftKey: event.shiftKey,
+          isRtl: getComputedStyle(dialog).direction === "rtl",
+          min: picker.min,
+          max: picker.max,
+        }
+      );
       if (!date) return;
       event.preventDefault();
       moveTo(picker, date);

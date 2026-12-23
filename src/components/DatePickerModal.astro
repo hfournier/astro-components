@@ -705,12 +705,17 @@ const partId = (name: string) => `${id}-${name}`;
           openYears(picker);
           return;
         }
-        const date = keyTarget(picker.focused, event.key, {
-          shiftKey: event.shiftKey,
-          isRtl: isRtl(picker),
-          min: picker.min,
-          max: picker.max,
-        });
+        // From the day with focus, which a click on a day outside the allowed range also focuses
+        const date = keyTarget(
+          parseIsoDate(day.dataset.acDatePickerModalDate!)!,
+          event.key,
+          {
+            shiftKey: event.shiftKey,
+            isRtl: isRtl(picker),
+            min: picker.min,
+            max: picker.max,
+          }
+        );
         if (!date) return;
         event.preventDefault();
         moveTo(picker, date, true);

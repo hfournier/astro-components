@@ -148,6 +148,15 @@ test.describe("DatePickerRange: picking a range", () => {
     await expect(visiblePart(page, "default", "confirm")).toBeEnabled();
   });
 
+  test("as it opens, the range picked describes the dialog", async ({
+    page,
+  }) => {
+    await open(page, "value");
+    await expect(dialog(page, "value")).toHaveAccessibleDescription(
+      "Start date: Thursday, August 17, 2023, End date: Tuesday, September 5, 2023"
+    );
+  });
+
   test("the range is heard: its ends in the status, and in their days' names", async ({
     page,
   }) => {
@@ -263,6 +272,16 @@ test.describe("DatePickerRange: the list of months", () => {
       "aria-disabled",
       "true"
     );
+  });
+
+  test("the keys move from the day with focus, also a disabled one a click focused", async ({
+    page,
+  }) => {
+    await open(page, "allowed");
+    // A click focuses a button in Chromium and Firefox, but not WebKit, so focus it directly
+    await day(page, "allowed", "2023-11-14").focus();
+    await page.keyboard.press("ArrowRight");
+    expect(await focusedDate(page)).toBe("2023-11-15");
   });
 
   test("a month takes only the rows its weeks need", async ({ page }) => {
