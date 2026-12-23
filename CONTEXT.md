@@ -72,6 +72,10 @@ _Avoid_: calendar (only the grid inside it), date dialog
 M3's full-screen modal date picker for a start and an end date, `DatePickerRange`: a header with both dates as its headline, the weekdays, then a scrolling list of months whose days between the two ends sit on a band. Full-screen in a compact window, a dialog from medium up. Its script lists the allowed months and fills each as it scrolls near, and returns the range saved as the dialog's `returnValue`, written `YYYY-MM-DD/YYYY-MM-DD` (ADR-0044). Compose calls it `DateRangePicker`.
 _Avoid_: range calendar, date span picker
 
+**Date input**:
+M3's modal date input: a mode of the [[Modal date picker]] and the [[Date range picker]] in which the date, or the start and end dates, are typed in outlined text fields instead of picked, switched to and from with the mode toggle at the headline's end. What's typed is read in the page's language's order without a mask and formatted after Enter or on leaving the field (ADR-0045). Compose calls it `DisplayMode.Input`.
+_Avoid_: text date picker, manual entry mode
+
 **Primitive component**:
 A component meant to be composed inside a pattern component rather than used directly, supplying either structural or interactive behavior (focus handling, open/close state, positioning) or a piece of M3 styling that several pattern components share (a [[Background role]], the button container). It's still an independently meaningful building block — generic enough that more than one [[Pattern component]] can compose it, and worth documenting on its own terms. `BaseOverlay` supplies behavior, composed by both `Dialog` and `Popover`; [[BaseWrapper]], [[BaseButton]] and [[BaseChip]] supply styling, and `BaseTextField` the text field that `TextField` and `TextFieldChips` put their controls in (ADR-0032). Declared on a component's [[Component documentation file]] as `role: primitive`. Contrast with [[Internal component]], which isn't independently reusable at all.
 _Avoid_: base component, headless component

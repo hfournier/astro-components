@@ -56,6 +56,41 @@ props:
     required: false
     default: '"Save"'
     description: The save button's text. Set it on pages in other languages.
+  - name: mode
+    type: '"calendar" | "input"'
+    required: false
+    default: '"calendar"'
+    description: The mode it opens in. `"input"` opens it in M3's date input, where the dates are typed, as M3 suggests for dates that don't need a calendar; its mode toggle switches either way. Any other value fails the build.
+  - name: inputSupportingText
+    type: string
+    required: false
+    default: '"Enter dates"'
+    description: The header's supporting text in the date input, Compose's words by default, which also names the dialog there. Set it on pages in other languages.
+  - name: inputModeLabel
+    type: string
+    required: false
+    default: '"Switch to text input mode"'
+    description: The mode toggle's accessible name and tooltip in the calendar, Compose's words by default. Set it on pages in other languages.
+  - name: calendarModeLabel
+    type: string
+    required: false
+    default: '"Switch to calendar input mode"'
+    description: The mode toggle's accessible name and tooltip in the date input. Set it on pages in other languages.
+  - name: invalidFormatMessage
+    type: string
+    required: false
+    default: '"Date does not match expected pattern: {pattern}"'
+    description: The error for a date typed that can't be read, `{pattern}` replaced with the hint, such as "MM/DD/YYYY". Set it on pages in other languages.
+  - name: notAllowedMessage
+    type: string
+    required: false
+    default: '"Date not allowed: {date}"'
+    description: The error for a date typed outside `min` and `max`, `{date}` replaced with it, such as "Aug 1, 2023". Set it on pages in other languages.
+  - name: invalidRangeMessage
+    type: string
+    required: false
+    default: '"Invalid date range input"'
+    description: The error for a start typed after the end, or an end before the start. Set it on pages in other languages.
 ---
 
 ## Getting the range
@@ -81,10 +116,16 @@ The first day clicked starts the range and the next one on or after it ends it, 
 
 The months scroll, each under its month and year, the weekdays fixed above them. The list runs through every month `min` and `max` allow, and opens on the month the range starts in, or today's. Its script fills each month's days as it scrolls near, so a long list costs little until it's used.
 
+## The date input
+
+The mode toggle, the edit icon at the end of the headline, switches to M3's date range input: start and end outlined text fields side by side, named by `startLabel` and `endLabel`, their hint the page's language's pattern, such as MM/DD/YYYY. The calendar icon in its place switches back. The range picked or typed carries across, and is picked as soon as both dates can be; from medium windows up, the dialog is only as tall as its fields.
+
+Dates are read and formatted as in [DatePickerModal](/components/date-picker-modal)'s date input. A start after the end, or an end before the start, is an error too, on the field being typed in, as are a date that can't be read and one outside `min` and `max`. Cancelling puts back the mode it opens in.
+
 ## Language
 
 The picker writes the months, the headline, the weekdays and each day's name in its page's language, the `lang` of the nearest element that has one, and starts the week on that language's first day. Give it its own `lang` to use another, and its labels for the text it shows. It mirrors right to left under `dir="rtl"`, the band running from the start's circle to its left.
 
 ## Motion
 
-The range's band and its ends' fill fade in on M3's fast effects spring as days are picked. The dialog fades in. With reduced motion, nothing moves.
+The range's band and its ends' fill fade in on M3's fast effects spring as days are picked. Switching modes, the new one slides and fades in on fast spatial and fast effects. The dialog fades in. With reduced motion, nothing moves.

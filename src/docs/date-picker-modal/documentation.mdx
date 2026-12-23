@@ -57,6 +57,41 @@ props:
     required: false
     default: '"OK"'
     description: The confirm button's text. Set it on pages in other languages.
+  - name: mode
+    type: '"calendar" | "input"'
+    required: false
+    default: '"calendar"'
+    description: The mode it opens in. `"input"` opens it in M3's date input, where the date is typed, as M3 suggests for dates that don't need a calendar; its mode toggle switches either way. Any other value fails the build.
+  - name: inputSupportingText
+    type: string
+    required: false
+    default: '"Enter date"'
+    description: The header's supporting text in the date input, Compose's words by default, which also names the dialog there. Set it on pages in other languages.
+  - name: inputLabel
+    type: string
+    required: false
+    default: '"Date"'
+    description: The date input's label, and its accessible name. Set it on pages in other languages, or to say what the date is for.
+  - name: inputModeLabel
+    type: string
+    required: false
+    default: '"Switch to text input mode"'
+    description: The mode toggle's accessible name and tooltip in the calendar, Compose's words by default. Set it on pages in other languages.
+  - name: calendarModeLabel
+    type: string
+    required: false
+    default: '"Switch to calendar input mode"'
+    description: The mode toggle's accessible name and tooltip in the date input. Set it on pages in other languages.
+  - name: invalidFormatMessage
+    type: string
+    required: false
+    default: '"Date does not match expected pattern: {pattern}"'
+    description: The error for a date typed that can't be read, `{pattern}` replaced with the hint, such as "MM/DD/YYYY". Set it on pages in other languages.
+  - name: notAllowedMessage
+    type: string
+    required: false
+    default: '"Date not allowed: {date}"'
+    description: The error for a date typed outside `min` and `max`, `{date}` replaced with it, such as "Aug 1, 2023". Set it on pages in other languages.
 ---
 
 ## Getting the date
@@ -72,6 +107,12 @@ picker.addEventListener("close", () => {
 
 Cancel, Escape and a click on the scrim close it with an empty `returnValue`, and the date confirmed last comes back the next time it opens. With nothing picked, OK closes it with an empty one too.
 
+## The date input
+
+The mode toggle, the edit icon at the end of the headline, switches to M3's modal date input: an outlined text field, its hint the page's language's pattern, such as MM/DD/YYYY in `en-US` and DD/MM/YYYY in `fr`. The calendar icon in its place switches back. The date picked or typed carries across, and a date typed is picked, and shown in the headline, as soon as it's one that can be.
+
+As M3's Accessibility page asks, the date isn't formatted as it's typed. It's read with dashes, spaces, slashes or dots, with or without leading zeros, as eight digits, or as `YYYY-MM-DD`, then formatted to the pattern after Enter or on leaving the field. A date that can't be read, or that's outside `min` and `max`, is an error in the field's supporting text, and OK with one shows it rather than closing. Cancelling puts back the mode it opens in.
+
 ## Language
 
 The picker writes the month and year, the headline, the weekdays and each day's name in its page's language, the `lang` of the nearest element that has one, and starts the week on that language's first day: Sunday for `en-US`, Monday for `fr` or `en-GB`. Give it its own `lang` to use another, and its labels for the text it shows. It mirrors right to left under `dir="rtl"`.
@@ -82,4 +123,4 @@ A click or Space on a day picks it, and the headline shows it. The menu button o
 
 ## Motion
 
-A new month slides in from the side it comes from on M3's fast spatial spring as it fades in on fast effects. The year view grows down and fades in, and the menu button's arrow turns on fast spatial. The dialog fades and drops in as a Dialog does. With reduced motion, nothing moves.
+A new month slides in from the side it comes from on M3's fast spatial spring as it fades in on fast effects. The year view grows down and fades in, and the menu button's arrow turns on fast spatial. Switching modes, the new one slides and fades in as the dialog's height moves to fit it, on fast spatial and fast effects. The dialog fades and drops in as a Dialog does. With reduced motion, nothing moves.

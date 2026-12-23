@@ -4,6 +4,11 @@ import {
   addMonths,
   compareDates,
   allowedMonths,
+  checkDateInput,
+  dateInputError,
+  dateInputFormat,
+  formatDateInput,
+  parseDateInput,
   firstDayOfWeekFor,
   formatDate,
   formatRange,
@@ -316,4 +321,131 @@ test.describe("Formatting", () => {
     const fr = weekdayNames("fr", 1);
     expect(fr[0]).toEqual({ narrow: "L", long: "lundi" });
   });
+});
+
+test.describe("A typed date", () => {
+  test("is written in the locale's order of day, month and year, with its separator, as its hint says", () => {
+    expect(dateInputFormat("en-US")).toEqual({
+      order: ["month", "day", "year"],
+      separator: "/",
+      pattern: "MM/DD/YYYY",
+    });
+    expect(dateInputFormat("fr").pattern).toBe("DD/MM/YYYY");
+    expect(dateInputFormat("de").pattern).toBe("DD.MM.YYYY");
+    expect(dateInputFormat("ja").pattern).toBe("YYYY/MM/DD");
+    expect(dateInputFormat("ko").pattern).toBe("YYYY.MM.DD");
+  });
+
+  test("is read in that order, with dashes, spaces, slashes or dots, and with or without leading zeros", () => {
+    const us = dateInputFormat("en-US");
+    const august17 = date("2023-08-17");
+    for (const text of [
+      "08/17/2023",
+      "8/17/2023",
+      "8-17-2023",
+      "8.17.2023",
+      " 8 17 2023 ",
+      "08172023",
+    ])
+      expect(parseDateInput(text, us), text).toEqual(august17);
+    expect(parseDateInput("17/8/2023", dateInputFormat("fr"))).toEqual(
+      august17
+    );
+    // Korean's separator after the day, and direction marks, are dropped
+    expect(parseDateInput("2023. 8. 17.", dateInputFormat("ko"))).toEqual(
+      august17
+    );
+    const ar = dateInputFormat("ar-EG");
+    expect(ar.separator).not.toMatch(/\p{Cf}/u);
+    expect(parseDateInput(formatDateInput(august17, ar), ar)).toEqual(august17);
+    // A date written YYYY-MM-DD, as ISO 8601 and a date input's value, reads in any locale
+    expect(parseDateInput("2023-08-17", us)).toEqual(august17);
+  });
+
+  test("isn't a date if it isn't one", () => {
+    const us = dateInputFormat("en-US");
+    for (const text of [
+      "",
+      "08/17",
+      "08/17/23",
+      "13/01/2023",
+      "02/30/2023",
+      "aa/bb/cccc",
+      "08/17/2023/1",
+      "0817202",
+    ])
+      expect(parseDateInput(text, us), text).toBeNull();
+  });
+
+  test("is formatted to the hint once it's read", () => {
+    expect(formatDateInput(date("2023-08-07"), dateInputFormat("en-US"))).toBe(
+      "08/07/2023"
+    );
+    expect(formatDateInput(date("2023-08-07"), dateInputFormat("de"))).toBe(
+      "07.08.2023"
+    );
+    expect(formatDateInput(date("0987-08-07"), dateInputFormat("ja"))).toBe(
+      "0987/08/07"
+    );
+  });
+});
+
+test("a typed date is checked against the pattern, then the allowed range", () => {
+  const us = dateInputFormat("en-US");
+  const min = date("2023-08-10");
+  const max = date("2023-09-20");
+  expect(checkDateInput("  ", us, min, max)).toEqual({
+    date: null,
+    error: null,
+  });
+  expect(checkDateInput("15/08/2023", us, min, max)).toEqual({
+    date: null,
+    error: "format",
+  });
+  expect(checkDateInput("08/01/2023", us, min, max)).toEqual({
+    date: null,
+    error: "not-allowed",
+    typed: date("2023-08-01"),
+  });
+  expect(checkDateInput("08/17/2023", us, min, max)).toEqual({
+    date: date("2023-08-17"),
+    error: null,
+  });
+  // Without min and max, the years the picker offers
+  expect(checkDateInput("01/01/1899", us, null, null).error).toBe(
+    "not-allowed"
+  );
+});
+
+test("a typed date's error is in the words given, filled in", () => {
+  const us = dateInputFormat("en-US");
+  const messages = {
+    invalidFormat: "Use {pattern}",
+    notAllowed: "{date} isn't open",
+  };
+  const min = date("2023-08-10");
+  expect(
+    dateInputError(
+      checkDateInput("15/08/2023", us, min, null),
+      messages,
+      "en-US",
+      us
+    )
+  ).toBe("Use MM/DD/YYYY");
+  expect(
+    dateInputError(
+      checkDateInput("08/01/2023", us, min, null),
+      messages,
+      "en-US",
+      us
+    )
+  ).toBe("Aug 1, 2023 isn't open");
+  expect(
+    dateInputError(
+      checkDateInput("08/11/2023", us, min, null),
+      messages,
+      "en-US",
+      us
+    )
+  ).toBe("");
 });

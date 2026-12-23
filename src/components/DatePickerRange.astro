@@ -11,6 +11,7 @@ import {
 import BaseOverlay from "./BaseOverlay.astro";
 import Button from "./Button.astro";
 import ButtonIcon from "./ButtonIcon.astro";
+import TextField from "./TextField.astro";
 
 type BaseOverlayProps = ComponentProps<typeof BaseOverlay>;
 
@@ -27,6 +28,10 @@ type BaseOverlayProps = ComponentProps<typeof BaseOverlay>;
 // locale, filling each as it scrolls near. Saving closes the dialog with the range as its
 // returnValue, written `YYYY-MM-DD/YYYY-MM-DD`; cancelling closes it with an empty one and puts
 // the last range saved back.
+//
+// Its mode toggle, the icon button at the headline's end, switches to M3's date range input,
+// where the dates are typed in two outlined text fields instead, and back; the range picked or
+// typed carries across.
 //
 // No bgColor: M3 fixes the picker at Surface Container High (BaseOverlay's default).
 type Props = Omit<
@@ -54,6 +59,20 @@ type Props = Omit<
   closeLabel?: string;
   // The save button's text, for pages in other languages
   confirmLabel?: string;
+  // Which mode it opens in: the calendar, or the date input, where the dates are typed, as M3
+  // suggests for dates that don't need a calendar
+  mode?: "calendar" | "input";
+  // The supporting text in the date input, for pages in other languages
+  inputSupportingText?: string;
+  // The mode toggle's accessible name and tooltip in the calendar, and in the date input, for
+  // pages in other languages
+  inputModeLabel?: string;
+  calendarModeLabel?: string;
+  // The date input's errors, `{pattern}` replaced with its hint ("MM/DD/YYYY") and `{date}` with
+  // the date typed, for pages in other languages; the last for a start after the end
+  invalidFormatMessage?: string;
+  notAllowedMessage?: string;
+  invalidRangeMessage?: string;
 };
 
 const {
@@ -67,6 +86,13 @@ const {
   endLabel = "End date",
   closeLabel = "Cancel",
   confirmLabel = "Save",
+  mode = "calendar",
+  inputSupportingText = "Enter dates",
+  inputModeLabel = "Switch to text input mode",
+  calendarModeLabel = "Switch to calendar input mode",
+  invalidFormatMessage = "Date does not match expected pattern: {pattern}",
+  notAllowedMessage = "Date not allowed: {date}",
+  invalidRangeMessage = "Invalid date range input",
   class: classList,
   overlayClass,
   ...attrs
@@ -74,6 +100,12 @@ const {
 
 // Values outside these fail the build, rather than drawing something other than was asked for
 // (ADR-0021)
+if (!["calendar", "input"].includes(mode)) {
+  throw new Error(
+    `DatePickerRange: its modes are "calendar" and "input", but this one's \`mode\` is "${mode}".`
+  );
+}
+const isInput = mode === "input";
 const [startDate, endDate, minDate, maxDate] = Object.entries({
   start,
   end,
@@ -138,6 +170,8 @@ const confirmProps = {
     "max-medium:size-full",
     // Medium and up: a 360px dialog with 28px corners at elevation 3, as the modal date picker
     "medium:h-[min(37.5rem,100dvh-3rem)] medium:w-90 medium:rounded-[28px] medium:shadow-theme-elevation-3",
+    // In the date input, as tall as its fields
+    "medium:in-data-[ac-date-picker-range-mode=input]:h-auto",
     classList
   )}
   overlayClass={twMerge(
@@ -157,13 +191,21 @@ const confirmProps = {
   data-ac-date-picker-range-max={max}
   data-ac-date-picker-range-start-label={startLabel}
   data-ac-date-picker-range-end-label={endLabel}
+  data-ac-date-picker-range-mode={mode}
+  data-ac-date-picker-range-initial-mode={mode}
+  data-ac-date-picker-range-supporting-text={supportingText}
+  data-ac-date-picker-range-input-supporting-text={inputSupportingText}
+  data-ac-date-picker-range-invalid-format-message={invalidFormatMessage}
+  data-ac-date-picker-range-not-allowed-message={notAllowedMessage}
+  data-ac-date-picker-range-invalid-range-message={invalidRangeMessage}
   {...attrs}
 >
   {/* M3's Specs: a 128px header. Compact, its top row holds the close icon button and Save; the
        supporting text (Label Large) and headline (Title Large), both on-surface-variant, line
        up after the close button, 64px from the start, as Compose's. From medium up, without the
        top row, they're 24px from it, as the modal date picker's. The headline is hidden from
-       screen readers, which hear the range in full from the status below. */}
+       screen readers, which hear the range in full from the status below. The mode toggle ends
+       its row, two icon buttons, one shown in each mode, each named by what it switches to. */}
   <div class="shrink-0 text-(--theme-color-on-surface-variant)">
     <div class="flex h-15 items-center ps-1 pe-3 medium:hidden">
       <ButtonIcon
@@ -183,40 +225,87 @@ const confirmProps = {
       id={partId("supporting-text")}
       data-ac-date-picker-range-part="supporting-text"
     >
-      {supportingText}
+      {isInput ? inputSupportingText : supportingText}
     </p>
-    <p
-      class="truncate ps-16 pe-3 pt-1 pb-4 text-[1.375rem] leading-7 medium:ps-6 medium:pt-12"
-      aria-hidden="true"
-      data-ac-date-picker-range-part="headline"
-    >
-      {startLabel} – {endLabel}
-    </p>
+    <div class="flex items-center gap-1 pe-3 pt-1 pb-1 medium:pt-12">
+      <p
+        class="min-w-0 flex-1 truncate ps-16 text-[1.375rem] leading-7 medium:ps-6"
+        aria-hidden="true"
+        data-ac-date-picker-range-part="headline"
+      >
+        {startLabel} – {endLabel}
+      </p>
+      <ButtonIcon
+        class="text-(--theme-color-on-surface-variant)"
+        icon="edit"
+        label={inputModeLabel}
+        hidden={isInput}
+        data-ac-date-picker-range-part="to-input"
+      />
+      <ButtonIcon
+        class="text-(--theme-color-on-surface-variant)"
+        icon="calendar_month"
+        label={calendarModeLabel}
+        hidden={!isInput}
+        data-ac-date-picker-range-part="to-calendar"
+      />
+    </div>
   </div>
   <div
     class="h-px shrink-0 bg-(--theme-color-outline-variant)"
     aria-hidden="true"
   ></div>
 
-  {/* The weekdays, once above the months: a 48px row of the locale's narrow names, 12px from the
+  <div
+    class="flex min-h-0 flex-1 flex-col"
+    hidden={isInput}
+    data-ac-date-picker-range-part="calendar"
+  >
+    {/* The weekdays, once above the months: a 48px row of the locale's narrow names, 12px from the
        sides, each named in full as a tooltip on hover. Each day is named in full, so screen
        readers needn't hear them. */}
-  <div
-    class="grid shrink-0 grid-cols-7 px-3 text-center text-base leading-12 tracking-[0.5px] text-(--theme-color-on-surface)"
-    aria-hidden="true"
-    data-ac-date-picker-range-part="weekdays"
-  >
-    {Array.from({ length: 7 }, () => (
-      <span />
-    ))}
+    <div
+      class="grid shrink-0 grid-cols-7 px-3 text-center text-base leading-12 tracking-[0.5px] text-(--theme-color-on-surface)"
+      aria-hidden="true"
+      data-ac-date-picker-range-part="weekdays"
+    >
+      {Array.from({ length: 7 }, () => (
+        <span />
+      ))}
+    </div>
+
+    {/* The months, scrolling, each under its subhead, as M3's range picker lists them. The script
+       lists every allowed month, and fills each with its days as it scrolls near. */}
+    <div
+      class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4"
+      data-ac-date-picker-range-part="months"
+    ></div>
   </div>
 
-  {/* The months, scrolling, each under its subhead, as M3's range picker lists them. The script
-       lists every allowed month, and fills each with its days as it scrolls near. */}
+  {/* M3's date range input: start and end outlined text fields side by side, 8px apart, 24px
+       from the sides and 10px below the divider, as Compose's, with 16px under them. Their hint,
+       the locale's pattern, is set by the script, and their errors go in their supporting text. */}
   <div
-    class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4"
-    data-ac-date-picker-range-part="months"
-  ></div>
+    class="grid shrink-0 grid-cols-2 items-start gap-2 px-6 pt-2.5 pb-4"
+    hidden={!isInput}
+    data-ac-date-picker-range-part="input"
+  >
+    {(["start", "end"] as const).map((which) => (
+      <TextField
+        variant="outlined"
+        inputmode="numeric"
+        autocomplete="off"
+        spellcheck="false"
+        data-ac-date-picker-range-part={`${which}-field`}
+      >
+        {which === "start" ? startLabel : endLabel}
+        <span
+          slot="supporting-text"
+          data-ac-date-picker-range-part={`${which}-error`}
+        />
+      </TextField>
+    ))}
+  </div>
 
   {/* Medium and up: Cancel and Save, as the modal date picker's. Cancel uses request-close, so it
        fires `cancel` as Escape does. */}
@@ -247,9 +336,14 @@ const confirmProps = {
   import {
     allowedMonths,
     allowedRange,
+    checkDateInput,
     clampDate,
+    compareDates,
+    dateInputError,
+    dateInputFormat,
     firstDayOfWeekFor,
     formatDate,
+    formatDateInput,
     formatRange,
     isDateSelectable,
     isSameDate,
@@ -263,9 +357,10 @@ const confirmProps = {
     weekdayNames,
     weeksInMonth,
     type CalendarDate,
+    type DateInputFormat,
     type DateRange,
   } from "../date-picker";
-  import { closeOnScrimClick } from "../utils";
+  import { closeOnScrimClick, springTiming } from "../utils";
 
   // Colors and opacity change on fast effects, the theme's default transition, and not at all
   // under reduced motion.
@@ -320,7 +415,16 @@ const confirmProps = {
     focused: CalendarDate;
     // Scroll the focused day's month to the top when the dialog next takes focus
     shouldScroll: boolean;
+    // The calendar or the date input, and the one it opens in
+    mode: Mode;
+    initialMode: Mode;
+    // How the page's language writes a date as numbers, which the date input reads
+    format: DateInputFormat;
+    // The date input's field last typed in, which a range's order is an error on
+    edited: RangeEnd | null;
   };
+  type Mode = "calendar" | "input";
+  type RangeEnd = "start" | "end";
 
   const part = <T extends HTMLElement = HTMLElement>(
     { dialog }: Picker,
@@ -368,7 +472,7 @@ const confirmProps = {
     const isFocused = isSameDate(date, picker.focused);
     button.tabIndex = isFocused ? 0 : -1;
     // Focused as the dialog opens, by the platform's own dialog focusing steps
-    button.autofocus = isFocused;
+    button.autofocus = isFocused && picker.mode === "calendar";
     const { start, end } = picker.range;
     const prefix = isSameDate(date, start)
       ? `${picker.labels.start}, `
@@ -503,11 +607,171 @@ const confirmProps = {
     draw(picker);
   };
 
-  // Back to the last range saved, on the month it starts in, ready for the next opening
+  // The date input's two text fields, and their errors, in their supporting text's place
+  const field = (picker: Picker, which: RangeEnd) =>
+    part<HTMLInputElement>(picker, `${which}-field`);
+  const message = ({ dialog }: Picker, name: string) =>
+    dialog.getAttribute(`data-ac-date-picker-range-${name}-message`) ?? "";
+
+  // What a field holds, as Compose's checks: its pattern, then the allowed range, then, for the
+  // field being edited, the range's order, a start after the end or an end before the start
+  // being an error. The other field keeps its date, as it isn't the one that's wrong.
+  const readField = (picker: Picker, which: RangeEnd) => {
+    const check = checkDateInput(
+      field(picker, which).value,
+      picker.format,
+      picker.min,
+      picker.max
+    );
+    const error = dateInputError(
+      check,
+      {
+        invalidFormat: message(picker, "invalid-format"),
+        notAllowed: message(picker, "not-allowed"),
+      },
+      picker.locale,
+      picker.format
+    );
+    if (error || !check.date || which !== picker.edited)
+      return { date: check.date, error };
+    const other = checkDateInput(
+      field(picker, which === "start" ? "end" : "start").value,
+      picker.format,
+      picker.min,
+      picker.max
+    ).date;
+    const order = other ? compareDates(check.date, other) : 0;
+    if ((which === "start" && order > 0) || (which === "end" && order < 0))
+      return { date: null, error: message(picker, "invalid-range") };
+    return { date: check.date, error: "" };
+  };
+
+  // M3's error state: the field turns error and its supporting text says why. TextField makes the
+  // supporting text an alert once the field is invalid, so the words go in after, a task later,
+  // to be announced as they appear.
+  const showError = (picker: Picker, which: RangeEnd, error: string) => {
+    const input = field(picker, which);
+    const supporting = part(picker, `${which}-error`);
+    if (!error) {
+      input.removeAttribute("aria-invalid");
+      setText(supporting, "");
+      return;
+    }
+    input.setAttribute("aria-invalid", "true");
+    setTimeout(() => setText(supporting, error));
+  };
+  const isInError = (picker: Picker, which: RangeEnd) =>
+    field(picker, which).getAttribute("aria-invalid") === "true";
+
+  // The range from the fields: a start, and an end on or after it
+  const rangeFromFields = (picker: Picker): DateRange => {
+    const start = readField(picker, "start").date;
+    const end = readField(picker, "end").date;
+    const isInOrder = start && end && compareDates(start, end) <= 0;
+    return { start, end: isInOrder ? end : null };
+  };
+
+  // M3's Accessibility page: a date is formatted once it's typed, after Enter or on leaving the
+  // field, not while it's being typed. The other field's error follows, as it may have been the
+  // range's order.
+  const settleField = (picker: Picker, which: RangeEnd) => {
+    picker.edited = which;
+    const { date, error } = readField(picker, which);
+    showError(picker, which, error);
+    if (date) field(picker, which).value = formatDateInput(date, picker.format);
+    const other = which === "start" ? "end" : "start";
+    if (isInError(picker, other))
+      showError(picker, other, readField(picker, other).error);
+  };
+
+  // Shows one mode's parts: its content, its toggle and its supporting text, which names the
+  // dialog. The start field takes focus as the dialog opens in the date input.
+  const showMode = (picker: Picker) => {
+    const { dialog, mode } = picker;
+    const isInput = mode === "input";
+    dialog.dataset.acDatePickerRangeMode = mode;
+    part(picker, "calendar").hidden = isInput;
+    part(picker, "input").hidden = !isInput;
+    part(picker, "to-input").hidden = isInput;
+    part(picker, "to-calendar").hidden = !isInput;
+    field(picker, "start").autofocus = isInput;
+    setText(
+      part(picker, "supporting-text"),
+      dialog.getAttribute(
+        isInput
+          ? "data-ac-date-picker-range-input-supporting-text"
+          : "data-ac-date-picker-range-supporting-text"
+      ) ?? ""
+    );
+    if (isInput) {
+      picker.edited = null;
+      for (const which of ["start", "end"] as const) {
+        const date = picker.range[which];
+        field(picker, which).value = date
+          ? formatDateInput(date, picker.format)
+          : "";
+        showError(picker, which, "");
+      }
+    }
+  };
+
+  // Scrolls the focused day's month to the top of the list
+  const scrollToFocused = (picker: Picker) => {
+    const months = part(picker, "months");
+    const section = monthOf(picker, picker.focused);
+    if (section) months.scrollTop = section.offsetTop - months.offsetTop;
+  };
+
+  const animate = (
+    element: Element,
+    keyframes: Keyframe[],
+    timing: "fast-spatial" | "fast-effects"
+  ) => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    element.animate(keyframes, springTiming(timing));
+  };
+
+  // Switches mode, keeping the range picked or typed: the calendar opens on the month it starts
+  // in. As Compose's, the new content slides in and fades in, as the dialog's height moves to fit
+  // it (fast spatial and fast effects, off with reduced motion). Focus goes to the start field,
+  // or the day.
+  const switchMode = (picker: Picker, mode: Mode) => {
+    const panel = picker.dialog.firstElementChild as HTMLElement;
+    const from = panel.getBoundingClientRect().height;
+    picker.mode = mode;
+    picker.focused = startingDate(picker);
+    showMode(picker);
+    draw(picker);
+    if (mode === "calendar") scrollToFocused(picker);
+    const to = panel.getBoundingClientRect().height;
+    const content = part(picker, mode);
+    if (from !== to)
+      animate(
+        panel,
+        [{ height: `${from}px` }, { height: `${to}px` }],
+        "fast-spatial"
+      );
+    animate(
+      content,
+      [
+        { translate: `0 ${mode === "input" ? 48 : -48}px` },
+        { translate: "0 0" },
+      ],
+      "fast-spatial"
+    );
+    animate(content, [{ opacity: 0 }, { opacity: 1 }], "fast-effects");
+    if (mode === "input") field(picker, "start").focus();
+    else dayButton(picker, picker.focused)?.focus({ preventScroll: true });
+  };
+
+  // Back to the last range saved, on the month it starts in, in the mode it opens in, ready for
+  // the next opening
   const reset = (picker: Picker) => {
     picker.range = { ...picker.committed };
     picker.focused = startingDate(picker);
     picker.shouldScroll = true;
+    picker.mode = picker.initialMode;
+    showMode(picker);
     draw(picker);
   };
 
@@ -519,6 +783,10 @@ const confirmProps = {
     const locale =
       dialog.closest("[lang]")?.getAttribute("lang") || navigator.language;
     const committed = { start: readDate("start"), end: readDate("end") };
+    const initialMode =
+      dialog.dataset.acDatePickerRangeInitialMode === "input"
+        ? "input"
+        : "calendar";
     const picker: Picker = {
       dialog,
       locale,
@@ -533,6 +801,10 @@ const confirmProps = {
       range: { ...committed },
       focused: today(),
       shouldScroll: true,
+      mode: initialMode,
+      initialMode,
+      format: dateInputFormat(locale),
+      edited: null,
     };
     picker.focused = startingDate(picker);
 
@@ -579,14 +851,38 @@ const confirmProps = {
         return section;
       })
     );
+    for (const which of ["start", "end"] as const) {
+      const input = field(picker, which);
+      // M3's Accessibility page: each field's name says what it's for and, as Compose's, its
+      // pattern, which its placeholder shows once it's focused
+      input.placeholder = picker.format.pattern;
+      input.setAttribute(
+        "aria-label",
+        `${input.labels?.[0]?.textContent?.trim()}, ${picker.format.pattern}`
+      );
+      // The range typed is picked as soon as it's one that can be; an error already shown
+      // follows the text, so it goes as soon as it's put right
+      input.addEventListener("input", () => {
+        picker.edited = which;
+        picker.range = rangeFromFields(picker);
+        for (const each of ["start", "end"] as const)
+          if (isInError(picker, each))
+            showError(picker, each, readField(picker, each).error);
+        draw(picker);
+      });
+      input.addEventListener("change", () => settleField(picker, which));
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") settleField(picker, which);
+      });
+    }
+    showMode(picker);
     draw(picker);
 
     // As it opens, the month the range starts in, or today's, scrolls to the top
     dialog.addEventListener("focusin", () => {
       if (!picker.shouldScroll) return;
       picker.shouldScroll = false;
-      const section = monthOf(picker, picker.focused);
-      if (section) months.scrollTop = section.offsetTop - months.offsetTop;
+      scrollToFocused(picker);
     });
 
     // Escape and the scrim cancel without a returnValue, as Dialog's (see Dialog.astro)
@@ -602,9 +898,15 @@ const confirmProps = {
       reset(picker);
     });
 
-    // A click, Enter or Space on a day picks it, unless it's outside the allowed range
+    // A click, Enter or Space on a day picks it, unless it's outside the allowed range; the mode
+    // toggle switches mode
     dialog.addEventListener("click", (event) => {
-      const day = (event.target as HTMLElement).closest<HTMLElement>(
+      const target = event.target as HTMLElement;
+      if (target.closest('[data-ac-date-picker-range-part="to-input"]'))
+        return switchMode(picker, "input");
+      if (target.closest('[data-ac-date-picker-range-part="to-calendar"]'))
+        return switchMode(picker, "calendar");
+      const day = target.closest<HTMLElement>(
         "[data-ac-date-picker-range-date]"
       );
       if (!day || day.getAttribute("aria-disabled") === "true") return;

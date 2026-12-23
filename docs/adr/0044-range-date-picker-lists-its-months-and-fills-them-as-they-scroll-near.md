@@ -11,7 +11,7 @@ We decided:
 5. **The range is the dialog's `returnValue`, written `YYYY-MM-DD/YYYY-MM-DD`,** ISO 8601's form for an interval, so the page splits it at the slash. Save is off until both ends are picked, as in Compose's samples, so a saved range always has both.
 6. **The band is each cell's `::before`:** 40px tall, across the whole cell between the ends and across the inner half of each end, so it runs to the grid's sides across weeks and into each end's circle, as Compose's `drawRangeBackground`. Logical insets mirror it right to left.
 
-We left out the mode toggle (the edit icon that switches to the date input), which is #220's.
+The mode toggle (the edit icon that switches to the date input) came with #220 (ADR-0045).
 
 ## Consequences
 
