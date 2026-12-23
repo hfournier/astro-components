@@ -724,7 +724,7 @@ test.describe("DatePickerModal: the date input", () => {
     await page.keyboard.type("08/01/2023");
     await press(page, part(page, "input", "confirm"));
     expect(await isOpen(dialog(page, "input"))).toBe(true);
-    await expect(part(page, "input", "error")).toHaveText(
+    await expect(part(page, "input", "helper")).toHaveText(
       "Date not allowed: Aug 1, 2023"
     );
     await expect(part(page, "input", "field")).toBeFocused();
@@ -778,7 +778,7 @@ test.describe("DatePickerModal: the date input", () => {
   });
 
   const field = (page: Page, caseId: CaseId) => part(page, caseId, "field");
-  const error = (page: Page, caseId: CaseId) => part(page, caseId, "error");
+  const error = (page: Page, caseId: CaseId) => part(page, caseId, "helper");
 
   test("the edit icon switches to an outlined text field with the locale's pattern as its hint, keeping the date", async ({
     page,
@@ -790,7 +790,13 @@ test.describe("DatePickerModal: the date input", () => {
     await expect(part(page, "value", "calendar")).toBeHidden();
     await expect(field(page, "value")).toBeFocused();
     // Its name says what it's for and its pattern, as Compose's
-    await expect(field(page, "value")).toHaveAccessibleName("Date, MM/DD/YYYY");
+    await expect(field(page, "value")).toHaveAccessibleName("Date");
+    // M3's Accessibility page: the helper text, its supporting text, gives the pattern and
+    // describes the field
+    await expect(error(page, "value")).toHaveText("MM/DD/YYYY");
+    await expect(field(page, "value")).toHaveAccessibleDescription(
+      "MM/DD/YYYY"
+    );
     await expect(field(page, "value")).toHaveValue("08/17/2023");
     await expect(field(page, "value")).toHaveAttribute(
       "placeholder",
@@ -861,7 +867,7 @@ test.describe("DatePickerModal: the date input", () => {
     // Put right, the error goes as it's typed
     await field(page, "input").fill("08/11/2023");
     await expect(field(page, "input")).not.toHaveAttribute("aria-invalid");
-    await expect(error(page, "input")).toHaveText("");
+    await expect(error(page, "input")).toHaveText("MM/DD/YYYY");
   });
 
   test("no error while typing, before Enter or leaving the field", async ({

@@ -504,7 +504,7 @@ test.describe("DatePickerRange: the date input", () => {
   const field = (page: Page, caseId: CaseId, which: "start" | "end") =>
     part(page, caseId, `${which}-field`);
   const error = (page: Page, caseId: CaseId, which: "start" | "end") =>
-    part(page, caseId, `${which}-error`);
+    part(page, caseId, `${which}-helper`);
 
   test("the edit icon switches to start and end fields, keeping the range", async ({
     page,
@@ -516,11 +516,9 @@ test.describe("DatePickerRange: the date input", () => {
     await expect(part(page, "value", "calendar")).toBeHidden();
     await expect(field(page, "value", "start")).toBeFocused();
     await expect(field(page, "value", "start")).toHaveAccessibleName(
-      "Start date, MM/DD/YYYY"
+      "Start date"
     );
-    await expect(field(page, "value", "end")).toHaveAccessibleName(
-      "End date, MM/DD/YYYY"
-    );
+    await expect(field(page, "value", "end")).toHaveAccessibleName("End date");
     await expect(field(page, "value", "start")).toHaveValue("08/17/2023");
     await expect(field(page, "value", "end")).toHaveValue("09/05/2023");
     await expect(field(page, "value", "end")).toHaveAttribute(
@@ -594,7 +592,7 @@ test.describe("DatePickerRange: the date input", () => {
     await expect(visiblePart(page, "input", "confirm")).toBeDisabled();
     // Put right, the error goes
     await field(page, "input", "start").fill("08/11/2023");
-    await expect(error(page, "input", "start")).toHaveText("");
+    await expect(error(page, "input", "start")).toHaveText("MM/DD/YYYY");
     await field(page, "input", "end").fill("10/01/2023");
     await page.keyboard.press("Enter");
     await expect(error(page, "input", "end")).toHaveText(
@@ -621,6 +619,37 @@ test.describe("DatePickerRange: the date input", () => {
       "aria-invalid"
     );
     expect(await headline(page, "input")).toBe("Aug 20, 2023 – End date");
+  });
+
+  test("its fields' colors, in light and dark, and the toggle's 48px target", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    const input = field(page, "input", "start");
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await settled(page);
+      const color = (token: string) =>
+        resolvedColor(page, `var(--theme-color-${token})`);
+      expect(await css(input, "caret-color")).toBe(await color("primary"));
+      expect(await css(input, "color")).toBe(await color("on-surface"));
+      expect(await css(error(page, "input", "end"), "color")).toBe(
+        await color("on-surface-variant")
+      );
+      expect(await css(part(page, "input", "to-calendar"), "color")).toBe(
+        await color("on-surface-variant")
+      );
+    }
+    const toggle = part(page, "input", "to-calendar");
+    const target = await toggle.evaluate((el) =>
+      Math.max(
+        el.getBoundingClientRect().width,
+        parseFloat(getComputedStyle(el, "::after").width) || 0
+      )
+    );
+    expect(target).toBeGreaterThanOrEqual(48);
+    await toggle.focus();
+    await expectFocusRing(toggle);
   });
 
   test("right to left, the start field is on the right", async ({ page }) => {

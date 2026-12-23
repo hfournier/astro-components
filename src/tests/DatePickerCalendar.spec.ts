@@ -359,6 +359,10 @@ test.describe("A typed date", () => {
     const ar = dateInputFormat("ar-EG");
     expect(ar.separator).not.toMatch(/\p{Cf}/u);
     expect(parseDateInput(formatDateInput(august17, ar), ar)).toEqual(august17);
+    // Digits a keyboard types in another numbering system, Arabic-Indic here
+    expect(parseDateInput("١٧/٠٨/٢٠٢٣", dateInputFormat("fr"))).toEqual(
+      august17
+    );
     // A date written YYYY-MM-DD, as ISO 8601 and a date input's value, reads in any locale
     expect(parseDateInput("2023-08-17", us)).toEqual(august17);
   });
@@ -465,6 +469,8 @@ test.describe("The picker's locale", () => {
     expect(pickerLocale("en-GB", ["en-CA"])).toBe("en-GB");
     expect(pickerLocale("fr", ["en-CA"])).toBe("fr");
     expect(pickerLocale("en", ["en"])).toBe("en");
+    // A browser language that isn't a tag is passed over
+    expect(pickerLocale("en", ["not a tag", "en-CA"])).toBe("en-CA");
   });
 
   test("is the browser's language on a page without one", () => {

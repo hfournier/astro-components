@@ -494,6 +494,35 @@ export const dateInputFormat = (locale: string): DateInputFormat => {
   };
 };
 
+// The digits of the numbering systems a keyboard may type, each mapped to its Latin digit
+const NUMBERING_SYSTEMS = [
+  "arab",
+  "arabext",
+  "beng",
+  "deva",
+  "fullwide",
+  "khmr",
+  "laoo",
+  "mymr",
+  "thai",
+  "tibt",
+];
+let latinDigits: Map<string, string> | undefined;
+const toLatinDigits = (text: string) => {
+  latinDigits ??= new Map(
+    NUMBERING_SYSTEMS.flatMap((system) => {
+      const format = new Intl.NumberFormat(`en-u-nu-${system}`, {
+        useGrouping: false,
+      });
+      return Array.from({ length: 10 }, (_, digit) => [
+        format.format(digit),
+        String(digit),
+      ]);
+    })
+  );
+  return text.replace(/\p{Nd}/gu, (digit) => latinDigits!.get(digit) ?? digit);
+};
+
 /**
  * Reads a typed date, as M3's Accessibility page asks: in the locale's order, its parts
  * separated by dashes, spaces, slashes or dots, with or without leading zeros, or as eight digits
@@ -508,8 +537,9 @@ export const parseDateInput = (
   text: string,
   { order }: DateInputFormat
 ): CalendarDate | null => {
-  // Without direction marks, which a page may copy in with a date
-  const trimmed = text.replace(/\p{Cf}/gu, "").trim();
+  // Without direction marks, which a page may copy in with a date, and in Latin digits, as a
+  // phone's keyboard may type Arabic-Indic or other digits
+  const trimmed = toLatinDigits(text.replace(/\p{Cf}/gu, "")).trim();
   let numbers: string[];
   let partOrder = order;
   if (/^\d{8}$/.test(trimmed)) {
@@ -634,11 +664,18 @@ export const pickerLocale = (
   try {
     const page = new Intl.Locale(pageLanguage);
     if (page.region) return pageLanguage;
+    // A browser language that isn't a tag is passed over
     const match = browserLanguages
-      .map((tag) => new Intl.Locale(tag))
-      .find(({ language, region }) => language === page.language && region);
+      .map((tag) => {
+        try {
+          return new Intl.Locale(tag);
+        } catch {
+          return null;
+        }
+      })
+      .find((tag) => tag?.language === page.language && tag.region);
     return match
-      ? new Intl.Locale(pageLanguage, { region: match.region }).toString()
+      ? new Intl.Locale(pageLanguage, { region: match!.region }).toString()
       : pageLanguage;
   } catch {
     // A lang that isn't a language tag is left for Intl to fall back from

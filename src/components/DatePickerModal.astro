@@ -296,7 +296,7 @@ const partId = (name: string) => `${id}-${name}`;
       {inputLabel}
       <span
         slot="supporting-text"
-        data-ac-date-picker-modal-part="error"
+        data-ac-date-picker-modal-part="helper"
       ></span>
     </TextField>
   </div>
@@ -720,19 +720,22 @@ const partId = (name: string) => `${id}-${name}`;
     return { date: check.date, error };
   };
 
-  // M3's error state: the field turns error and its supporting text says why. TextField makes the
-  // supporting text an alert once the field is invalid, so the words go in after, a task later,
-  // to be announced as they appear.
+  // M3's supporting text, its helper text: the date's pattern, as M3's Accessibility page asks,
+  // which describes the field, or, in the error state, why the date can't be picked. TextField
+  // makes it an alert once the field is invalid, so an error's words go in after, a task later,
+  // to be announced as they appear, unless the error has gone by then.
   const showError = (picker: Picker, error: string) => {
     const input = field(picker);
-    const supporting = part(picker, "error");
+    const helper = part(picker, "helper");
     if (!error) {
       input.removeAttribute("aria-invalid");
-      setText(supporting, "");
+      setText(helper, picker.format.pattern);
       return;
     }
     input.setAttribute("aria-invalid", "true");
-    setTimeout(() => setText(supporting, error));
+    setTimeout(() => {
+      if (input.getAttribute("aria-invalid") === "true") setText(helper, error);
+    });
   };
 
   // M3's Accessibility page: the date is formatted once it's typed, after Enter or on leaving
@@ -850,14 +853,10 @@ const partId = (name: string) => `${id}-${name}`;
     picker.focused = startingDate(picker);
     pickers.set(dialog, picker);
     drawWeekdays(picker);
-    // M3's Accessibility page: the field's name says what it's for and, as Compose's, its
-    // pattern, which its placeholder shows once it's focused
+    // The pattern is the field's placeholder once it's focused, as Compose's, and its helper text
     const input = field(picker);
     input.placeholder = picker.format.pattern;
-    input.setAttribute(
-      "aria-label",
-      `${input.labels?.[0]?.textContent?.trim()}, ${picker.format.pattern}`
-    );
+    showError(picker, "");
     showMode(picker);
     draw(picker);
 

@@ -109,9 +109,9 @@ Cancel, Escape and a click on the scrim close it with an empty `returnValue`, an
 
 ## The date input
 
-The mode toggle, the edit icon at the end of the headline, switches to M3's modal date input: an outlined text field, its hint the page's language's pattern, such as MM/DD/YYYY in `en-US` and DD/MM/YYYY in `fr`. The calendar icon in its place switches back. The date picked or typed carries across, and a date typed is picked, and shown in the headline, as soon as it's one that can be.
+The mode toggle, the edit icon at the end of the headline, switches to M3's modal date input: an outlined text field, its placeholder and helper text the page's language's pattern, such as MM/DD/YYYY in `en-US` and DD/MM/YYYY in `fr`. The calendar icon in its place switches back. The date picked or typed carries across, and a date typed is picked, and shown in the headline, as soon as it's one that can be.
 
-As M3's Accessibility page asks, the date isn't formatted as it's typed. It's read with dashes, spaces, slashes or dots, with or without leading zeros, as eight digits, or as `YYYY-MM-DD`, then formatted to the pattern after Enter or on leaving the field. A date that can't be read, or that's outside `min` and `max`, is an error in the field's supporting text, and OK with one shows it rather than closing. Cancelling puts back the mode it opens in.
+As M3's Accessibility page asks, the date isn't formatted as it's typed. It's read with dashes, spaces, slashes or dots, with or without leading zeros, as eight digits, or as `YYYY-MM-DD`, then formatted to the pattern after Enter or on leaving the field. A date that can't be read, or that's outside `min` and `max`, is an error in the field's supporting text, and OK with one shows it rather than closing. Each field's helper text, below it, gives the pattern until an error takes its place. With the field empty, OK closes as Cancel does, keeping the date confirmed last. Cancelling puts back the mode it opens in.
 
 ## Language
 
