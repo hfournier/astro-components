@@ -684,6 +684,31 @@ test.describe("DatePickerModal: locale", () => {
     );
     await expect(part(page, "locale", "cancel")).toHaveText("Annuler");
   });
+
+  test("its words are its page's language's, from its translation, though built in English", async ({
+    page,
+  }) => {
+    await open(page, "locale");
+    await expect(part(page, "locale", "previous")).toHaveAccessibleName(
+      "Passer au mois précédent"
+    );
+    const toInput = part(page, "locale", "to-input");
+    await expect(toInput).toHaveAccessibleName(
+      "Passer au mode de saisie Texte"
+    );
+    await expect(toInput.locator("[data-ac-tooltip]")).toHaveText(
+      "Passer au mode de saisie Texte"
+    );
+    await expect(part(page, "locale", "confirm")).toHaveText("OK");
+    await press(page, toInput);
+    await expect(part(page, "locale", "supporting-text")).toHaveText(
+      "Saisir une date"
+    );
+    await expect(part(page, "locale", "field")).toHaveAccessibleName("Date");
+    await expect(part(page, "locale", "to-calendar")).toHaveAccessibleName(
+      "Passer au mode de saisie Agenda"
+    );
+  });
 });
 
 test.describe("DatePickerModal: right to left", () => {

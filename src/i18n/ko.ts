@@ -1,0 +1,29 @@
+// Korean: Compose's Material 3 words where Compose has them; those it doesn't are marked. Compose's
+// errors say 데이터 (data) where they mean 날짜 (date), so these say 날짜.
+import type { Strings } from "./en";
+
+export default {
+  datePicker: {
+    selectDate: "날짜 선택",
+    selectedDate: "선택한 날짜",
+    enterDate: "날짜 입력", // not in Compose
+    selectDates: "날짜 선택",
+    enterDates: "날짜 입력",
+    startDate: "시작일",
+    endDate: "종료일",
+    date: "날짜",
+    previousMonth: "이전 달로 변경",
+    nextMonth: "다음 달로 변경",
+    previousYear: "이전 연도로 변경", // not in Compose
+    nextYear: "다음 연도로 변경", // not in Compose
+    openCalendar: "캘린더 열기", // not in Compose
+    inputMode: "텍스트 입력 모드로 전환",
+    calendarMode: "캘린더 입력 모드로 전환",
+    cancel: "취소", // not in Compose
+    ok: "확인", // not in Compose
+    save: "저장", // not in Compose
+    invalidFormat: "날짜가 예상 패턴과 일치하지 않음: {pattern}",
+    notAllowed: "날짜 허용 안 됨: {date}",
+    invalidRange: "잘못된 기간 입력",
+  },
+} satisfies Strings;

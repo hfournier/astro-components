@@ -158,6 +158,50 @@ export const springTiming = (
 };
 
 /**
+ * Runs one of M3's spring animations on an element (fast spatial for position and size, fast
+ * effects for color and opacity), or nothing with reduced motion.
+ *
+ * @param element - The element to animate.
+ * @param keyframes - Its keyframes, as `element.animate` takes them.
+ * @param timing - The spring, e.g. `"fast-spatial"`.
+ */
+export const animateMotion = (
+  element: Element,
+  keyframes: Keyframe[],
+  timing: Parameters<typeof springTiming>[0]
+) => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  element.animate(keyframes, springTiming(timing));
+};
+
+/**
+ * Writes an element's text only when it changes, so a live region isn't announced again for
+ * nothing, as a month's name at each key that moves within it.
+ *
+ * @param element - The element, often a live region.
+ * @param text - Its text.
+ */
+export const setText = (element: Element, text: string) => {
+  if (element.textContent !== text) element.textContent = text;
+};
+
+/**
+ * A finder for a component's parts, each marked `data-ac-<component>-part="<name>"`, in what
+ * holds it, e.g. a picker's dialog. Each part is there, as the component renders it.
+ *
+ * @param component - The component's attribute name, e.g. `"date-picker-modal"`.
+ * @param rootOf - The element its parts are in, from what the script keeps for it.
+ * @returns `part(owner, name)`, the part named `name`.
+ */
+export const partFinder =
+  <Owner, Name extends string = string>(
+    component: string,
+    rootOf: (owner: Owner) => ParentNode
+  ) =>
+  <T extends HTMLElement = HTMLElement>(owner: Owner, name: Name) =>
+    rootOf(owner).querySelector<T>(`[data-ac-${component}-part="${name}"]`)!;
+
+/**
  * Makes the rest of the page inert under a modal that isn't a `<dialog>`, such as a navigation
  * rail or drawer opened over it: every child of `<body>` except scripts, the scrim and those
  * holding one of `keep`. Only what it made inert is restored, so what the page made inert stays

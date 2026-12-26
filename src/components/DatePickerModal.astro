@@ -8,6 +8,7 @@ import {
   parseIsoDate,
   toIsoDate,
 } from "../date-picker";
+import { labelOf, stringsFor, textKey } from "../i18n";
 import BaseOverlay from "./BaseOverlay.astro";
 import Button from "./Button.astro";
 import ButtonIcon from "./ButtonIcon.astro";
@@ -30,6 +31,10 @@ type BaseOverlayProps = ComponentProps<typeof BaseOverlay>;
 // where the date is typed in an outlined text field instead, and back; the date picked or typed
 // carries across.
 //
+// Its words are the page's language's, from `src/i18n/` (ADR-0047): Astro's current locale's as
+// it's built, then, in the browser, those of the language its dates are written in. Its
+// supporting texts, empty headline and date input's label are content, which a page can set.
+//
 // No bgColor: M3 fixes the picker at Surface Container High (BaseOverlay's default).
 type Props = Omit<
   BaseOverlayProps,
@@ -41,33 +46,18 @@ type Props = Omit<
   min?: string;
   // The last date people can pick, as `YYYY-MM-DD`
   max?: string;
-  // The header's supporting text, which also names the dialog, for pages in other languages
+  // The header's supporting text, which also names the dialog; "Select date" in the page's
+  // language without one
   supportingText?: string;
-  // The headline before a date is picked, for pages in other languages
+  // The headline before a date is picked; "Selected date" in the page's language without one
   emptyHeadline?: string;
-  // The previous month button's accessible name and tooltip, for pages in other languages
-  previousMonthLabel?: string;
-  // The next month button's accessible name and tooltip, for pages in other languages
-  nextMonthLabel?: string;
-  // The cancel button's text, for pages in other languages
-  cancelLabel?: string;
-  // The confirm button's text, for pages in other languages
-  confirmLabel?: string;
   // Which mode it opens in: the calendar, or the date input, where the date is typed, as M3
   // suggests for dates that don't need a calendar
   mode?: "calendar" | "input";
-  // The supporting text in the date input, for pages in other languages
+  // The supporting text in the date input; "Enter date" in the page's language without one
   inputSupportingText?: string;
-  // The date input's label, for pages in other languages
+  // The date input's label; "Date" in the page's language without one
   inputLabel?: string;
-  // The mode toggle's accessible name and tooltip in the calendar, and in the date input, for
-  // pages in other languages
-  inputModeLabel?: string;
-  calendarModeLabel?: string;
-  // The date input's errors, `{pattern}` replaced with its hint ("MM/DD/YYYY") and `{date}` with
-  // the date typed, for pages in other languages
-  invalidFormatMessage?: string;
-  notAllowedMessage?: string;
 };
 
 const {
@@ -75,19 +65,11 @@ const {
   value,
   min,
   max,
-  supportingText = "Select date",
-  emptyHeadline = "Selected date",
-  previousMonthLabel = "Change to previous month",
-  nextMonthLabel = "Change to next month",
-  cancelLabel = "Cancel",
-  confirmLabel = "OK",
+  supportingText,
+  emptyHeadline,
   mode = "calendar",
-  inputSupportingText = "Enter date",
-  inputLabel = "Date",
-  inputModeLabel = "Switch to text input mode",
-  calendarModeLabel = "Switch to calendar input mode",
-  invalidFormatMessage = "Date does not match expected pattern: {pattern}",
-  notAllowedMessage = "Date not allowed: {date}",
+  inputSupportingText,
+  inputLabel,
   class: classList,
   ...attrs
 } = Astro.props;
@@ -127,6 +109,7 @@ if (valueDate && !isDateSelectable(valueDate, minDate, maxDate)) {
 
 // An id for one of the picker's parts, unique on the page
 const partId = (name: string) => `${id}-${name}`;
+const strings = stringsFor(Astro.currentLocale);
 ---
 
 <BaseOverlay
@@ -146,8 +129,6 @@ const partId = (name: string) => `${id}-${name}`;
   data-ac-date-picker-modal-initial-mode={mode}
   data-ac-date-picker-modal-supporting-text={supportingText}
   data-ac-date-picker-modal-input-supporting-text={inputSupportingText}
-  data-ac-date-picker-modal-invalid-format-message={invalidFormatMessage}
-  data-ac-date-picker-modal-not-allowed-message={notAllowedMessage}
   {...attrs}
 >
   {/* M3's Specs: the header is 120px, its supporting text Label Large and its headline Headline
@@ -161,7 +142,9 @@ const partId = (name: string) => `${id}-${name}`;
       id={partId("supporting-text")}
       data-ac-date-picker-modal-part="supporting-text"
     >
-      {isInput ? inputSupportingText : supportingText}
+      {isInput
+        ? (inputSupportingText ?? strings.datePicker.enterDate)
+        : (supportingText ?? strings.datePicker.selectDate)}
     </p>
     <div class="flex items-center gap-1 pe-3 pb-3">
       <p
@@ -169,19 +152,19 @@ const partId = (name: string) => `${id}-${name}`;
         aria-live="polite"
         data-ac-date-picker-modal-part="headline"
       >
-        {emptyHeadline}
+        {emptyHeadline ?? strings.datePicker.selectedDate}
       </p>
       <ButtonIcon
         class="text-(--theme-color-on-surface-variant)"
         icon="edit"
-        label={inputModeLabel}
+        {...labelOf(strings, "datePicker.inputMode")}
         hidden={isInput}
         data-ac-date-picker-modal-part="to-input"
       />
       <ButtonIcon
         class="text-(--theme-color-on-surface-variant)"
         icon="calendar_month"
-        label={calendarModeLabel}
+        {...labelOf(strings, "datePicker.calendarMode")}
         hidden={!isInput}
         data-ac-date-picker-modal-part="to-calendar"
       />
@@ -222,14 +205,14 @@ const partId = (name: string) => `${id}-${name}`;
         <ButtonIcon
           class="rtl:[&>svg]:-scale-x-100"
           icon="chevron_left"
-          label={previousMonthLabel}
+          {...labelOf(strings, "datePicker.previousMonth")}
           aria-keyshortcuts="PageUp"
           data-ac-date-picker-modal-part="previous"
         />
         <ButtonIcon
           class="rtl:[&>svg]:-scale-x-100"
           icon="chevron_right"
-          label={nextMonthLabel}
+          {...labelOf(strings, "datePicker.nextMonth")}
           aria-keyshortcuts="PageDown"
           data-ac-date-picker-modal-part="next"
         />
@@ -293,7 +276,9 @@ const partId = (name: string) => `${id}-${name}`;
       spellcheck="false"
       data-ac-date-picker-modal-part="field"
     >
-      {inputLabel}
+      {inputLabel ?? (
+        <span {...textKey("datePicker.date")}>{strings.datePicker.date}</span>
+      )}
       <span
         slot="supporting-text"
         data-ac-date-picker-modal-part="helper"
@@ -312,7 +297,7 @@ const partId = (name: string) => `${id}-${name}`;
       variant="text"
       data-ac-date-picker-modal-part="cancel"
     >
-      {cancelLabel}
+      <span {...textKey("datePicker.cancel")}>{strings.datePicker.cancel}</span>
     </Button>
     <Button
       command="close"
@@ -322,7 +307,7 @@ const partId = (name: string) => `${id}-${name}`;
       variant="text"
       data-ac-date-picker-modal-part="confirm"
     >
-      {confirmLabel}
+      <span {...textKey("datePicker.ok")}>{strings.datePicker.ok}</span>
     </Button>
   </div>
 </BaseOverlay>
@@ -350,39 +335,30 @@ const partId = (name: string) => `${id}-${name}`;
     toIsoDate,
     today,
     weekdayNames,
+    dayClasses,
+    pickerStateClasses,
+    singleDayClasses,
+    slideMonth,
     type CalendarDate,
     type DateInputFormat,
   } from "../date-picker";
-  import { closeOnScrimClick, springTiming } from "../utils";
+  import { stringsFor, translate, type Strings } from "../i18n";
+  import {
+    animateMotion,
+    closeOnScrimClick,
+    partFinder,
+    setText,
+  } from "../utils";
 
-  // What a day and a year share: color changes on fast effects, the theme's default transition,
-  // the state layer over the border too, and the focus ring
-  const sharedClasses = [
-    "motion-safe:transition-colors",
-    "before:absolute before:-inset-px before:-z-10 before:rounded-full before:bg-current before:opacity-0 motion-safe:before:transition-opacity",
-    "focus-visible:ring-3 focus-visible:ring-(--theme-color-focus-ring-on-bg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-color-wrapper-bg)",
-  ];
-
-  // A day's 40px circle in its 48px cell, which is its target. Today is outlined in primary; the
-  // date picked is filled in primary, in on-primary, and an allowed day shows M3's state layer, 8%
-  // hovered and 10% focused or pressed. A day outside the allowed range is at
-  // 38%, as Compose's disabled days.
-  const dayClasses = [
-    "relative isolate mx-auto grid size-10 cursor-pointer place-items-center rounded-full border border-transparent text-base leading-6 tracking-[0.5px] text-(--theme-color-on-surface) outline-none",
-    ...sharedClasses,
-    "not-aria-disabled:hover:before:opacity-8 not-aria-disabled:focus-visible:before:opacity-10 not-aria-disabled:active:before:opacity-10",
-    "after:absolute after:-inset-1.25",
-    "group-not-aria-selected:aria-[current=date]:border-(--theme-color-primary) group-not-aria-selected:aria-[current=date]:text-(--theme-color-primary)",
-    "group-aria-selected:border-(--theme-color-primary) group-aria-selected:bg-(--theme-color-primary) group-aria-selected:text-(--theme-color-on-primary)",
-    "aria-disabled:cursor-default aria-disabled:opacity-38",
-  ].join(" ");
+  // A day's 40px circle in its 48px cell, today outlined and the date picked filled in primary
+  const dayButtonClasses = [...dayClasses, ...singleDayClasses].join(" ");
 
   // A year's 72 by 36px pill, in a 48px tall target, in on-surface-variant; this year outlined in
   // primary, the year shown filled in primary, in on-primary. Every year listed has allowed days,
   // as the list runs from the first allowed date's year to the last's.
   const yearClasses = [
     "relative isolate grid h-9 w-18 cursor-pointer place-items-center rounded-full border border-transparent text-base leading-6 tracking-[0.5px] text-(--theme-color-on-surface-variant) outline-none",
-    ...sharedClasses,
+    ...pickerStateClasses,
     "hover:before:opacity-8 focus-visible:before:opacity-10 active:before:opacity-10",
     "after:absolute after:inset-x-0 after:-inset-y-1.75",
     "not-aria-selected:aria-[current=date]:border-(--theme-color-primary) not-aria-selected:aria-[current=date]:text-(--theme-color-primary)",
@@ -392,6 +368,13 @@ const partId = (name: string) => `${id}-${name}`;
   type Picker = {
     dialog: HTMLDialogElement;
     locale: string;
+    // The words of the language the dates are written in, and the page's own for its content
+    strings: Strings;
+    texts: {
+      supporting: string;
+      inputSupporting: string;
+      emptyHeadline: string;
+    };
     firstDayOfWeek: number;
     min: CalendarDate | null;
     max: CalendarDate | null;
@@ -410,19 +393,10 @@ const partId = (name: string) => `${id}-${name}`;
   type Mode = "calendar" | "input";
 
   const pickers = new WeakMap<HTMLDialogElement, Picker>();
-  const part = <T extends HTMLElement = HTMLElement>(
-    { dialog }: Picker,
-    name: string
-  ) => dialog.querySelector<T>(`[data-ac-date-picker-modal-part="${name}"]`)!;
+  const part = partFinder<Picker>("date-picker-modal", ({ dialog }) => dialog);
 
   const isRtl = ({ dialog }: Picker) =>
     getComputedStyle(dialog).direction === "rtl";
-
-  // A live region's text is written only when it changes, so moving through a month doesn't
-  // announce the same month or headline again at each key
-  const setText = (element: HTMLElement, text: string) => {
-    if (element.textContent !== text) element.textContent = text;
-  };
 
   // A day's date, or null for a day outside the allowed range
   const dateOfDay = (day: HTMLElement) =>
@@ -465,7 +439,7 @@ const partId = (name: string) => `${id}-${name}`;
       const date = { year: focused.year, month: focused.month, day };
       const button = document.createElement("button");
       button.type = "button";
-      button.className = dayClasses;
+      button.className = dayButtonClasses;
       button.dataset.acDatePickerModalDate = toIsoDate(date);
       button.textContent = formatDate(picker.locale, date, { day: "numeric" });
       // M3's Accessibility page: each day is named in full, "Monday, August 17, 2023"
@@ -565,7 +539,7 @@ const partId = (name: string) => `${id}-${name}`;
             day: "numeric",
             year: "numeric",
           })
-        : (picker.dialog.dataset.acDatePickerModalEmptyHeadline ?? "")
+        : picker.texts.emptyHeadline
     );
     part<HTMLButtonElement>(picker, "confirm").value = selected
       ? toIsoDate(selected)
@@ -579,27 +553,6 @@ const partId = (name: string) => `${id}-${name}`;
       `[data-ac-date-picker-modal-date="${toIsoDate(picker.focused)}"]`
     );
 
-  // M3's motion: fast spatial for position and size, fast effects for opacity, off with reduced
-  // motion. A new month slides in from the side it comes from as it fades in.
-  const animate = (
-    element: Element,
-    keyframes: Keyframe[],
-    timing: "fast-spatial" | "fast-effects"
-  ) => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    element.animate(keyframes, springTiming(timing));
-  };
-  const slideMonth = (picker: Picker, direction: number) => {
-    const weeks = part(picker, "weeks");
-    const offset = 48 * direction * (isRtl(picker) ? -1 : 1);
-    animate(
-      weeks,
-      [{ translate: `${offset}px 0` }, { translate: "0 0" }],
-      "fast-spatial"
-    );
-    animate(weeks, [{ opacity: 0 }, { opacity: 1 }], "fast-effects");
-  };
-
   // Moves the grid's focus to a date, drawing its month, sliding in if it's another
   const moveTo = (picker: Picker, date: CalendarDate, shouldFocus: boolean) => {
     const from = picker.focused;
@@ -608,7 +561,7 @@ const partId = (name: string) => `${id}-${name}`;
       compareDates({ ...date, day: 1 }, { ...from, day: 1 })
     );
     draw(picker);
-    if (direction) slideMonth(picker, direction);
+    if (direction) slideMonth(part(picker, "weeks"), direction);
     if (shouldFocus) focusedDay(picker)?.focus();
   };
 
@@ -652,12 +605,12 @@ const partId = (name: string) => `${id}-${name}`;
       years.scrollTop =
         option.offsetTop - years.clientHeight / 2 + option.offsetHeight / 2;
     option?.focus();
-    animate(
+    animateMotion(
       years,
       [{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)" }],
       "fast-spatial"
     );
-    animate(years, [{ opacity: 0 }, { opacity: 1 }], "fast-effects");
+    animateMotion(years, [{ opacity: 0 }, { opacity: 1 }], "fast-effects");
   };
 
   // Closing the year view, the grid shows the year picked, the same month, or the nearest allowed
@@ -676,7 +629,7 @@ const partId = (name: string) => `${id}-${name}`;
       max
     );
     draw(picker);
-    animate(
+    animateMotion(
       part(picker, "grid"),
       [{ opacity: 0 }, { opacity: 1 }],
       "fast-effects"
@@ -696,11 +649,9 @@ const partId = (name: string) => `${id}-${name}`;
 
   // The date input's text field, and its error, in its supporting text's place
   const field = (picker: Picker) => part<HTMLInputElement>(picker, "field");
-  const message = ({ dialog }: Picker, name: string) =>
-    dialog.getAttribute(`data-ac-date-picker-modal-${name}-message`) ?? "";
 
   // What the date input holds: a date, nothing, or why it isn't one that can be picked, in the
-  // words of the error props
+  // page's language
   const readInput = (picker: Picker) => {
     const check = checkDateInput(
       field(picker).value,
@@ -708,12 +659,10 @@ const partId = (name: string) => `${id}-${name}`;
       picker.min,
       picker.max
     );
+    const { invalidFormat, notAllowed } = picker.strings.datePicker;
     const error = dateInputError(
       check,
-      {
-        invalidFormat: message(picker, "invalid-format"),
-        notAllowed: message(picker, "not-allowed"),
-      },
+      { invalidFormat, notAllowed },
       picker.locale,
       picker.format
     );
@@ -749,7 +698,7 @@ const partId = (name: string) => `${id}-${name}`;
   // Shows one mode's parts: its content, its toggle and its supporting text, which names the
   // dialog. The field takes focus as the dialog opens in the date input.
   const showMode = (picker: Picker) => {
-    const { dialog, mode } = picker;
+    const { mode } = picker;
     const isInput = mode === "input";
     part(picker, "calendar").hidden = isInput;
     part(picker, "input").hidden = !isInput;
@@ -758,11 +707,7 @@ const partId = (name: string) => `${id}-${name}`;
     field(picker).autofocus = isInput;
     setText(
       part(picker, "supporting-text"),
-      dialog.getAttribute(
-        isInput
-          ? "data-ac-date-picker-modal-input-supporting-text"
-          : "data-ac-date-picker-modal-supporting-text"
-      ) ?? ""
+      isInput ? picker.texts.inputSupporting : picker.texts.supporting
     );
     if (isInput) {
       field(picker).value = picker.selected
@@ -785,12 +730,12 @@ const partId = (name: string) => `${id}-${name}`;
     draw(picker);
     const to = panel.getBoundingClientRect().height;
     const content = part(picker, mode);
-    animate(
+    animateMotion(
       panel,
       [{ height: `${from}px` }, { height: `${to}px` }],
       "fast-spatial"
     );
-    animate(
+    animateMotion(
       content,
       [
         { translate: `0 ${mode === "input" ? 48 : -48}px` },
@@ -798,7 +743,7 @@ const partId = (name: string) => `${id}-${name}`;
       ],
       "fast-spatial"
     );
-    animate(content, [{ opacity: 0 }, { opacity: 1 }], "fast-effects");
+    animateMotion(content, [{ opacity: 0 }, { opacity: 1 }], "fast-effects");
     (mode === "input" ? field(picker) : focusedDay(picker))?.focus();
   };
 
@@ -826,11 +771,15 @@ const partId = (name: string) => `${id}-${name}`;
       const value = dialog.getAttribute(`data-ac-date-picker-modal-${name}`);
       return value ? parseIsoDate(value) : null;
     };
-    // The page's language, with the browser's region when the page names none
+    // The page's language, with the browser's region when the page names none; its words are
+    // the picker's too, but for the content the page gave
     const locale = pickerLocale(
       dialog.closest("[lang]")?.getAttribute("lang") ?? null,
       navigator.languages
     );
+    const strings = stringsFor(locale);
+    translate(dialog, strings);
+    const { dataset } = dialog;
     const committed = read("value");
     const initialMode =
       dialog.dataset.acDatePickerModalInitialMode === "input"
@@ -839,6 +788,18 @@ const partId = (name: string) => `${id}-${name}`;
     const picker: Picker = {
       dialog,
       locale,
+      strings,
+      texts: {
+        supporting:
+          dataset.acDatePickerModalSupportingText ??
+          strings.datePicker.selectDate,
+        inputSupporting:
+          dataset.acDatePickerModalInputSupportingText ??
+          strings.datePicker.enterDate,
+        emptyHeadline:
+          dataset.acDatePickerModalEmptyHeadline ??
+          strings.datePicker.selectedDate,
+      },
       firstDayOfWeek: firstDayOfWeekFor(locale),
       min: read("min"),
       max: read("max"),

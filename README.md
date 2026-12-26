@@ -97,6 +97,7 @@ component color roles that background roles re-point) is hand-written in
 │   ├── components/        # the components, flat, as they're copied into a project
 │   ├── docs/              # one folder per component: documentation, usage, examples (specs are moving to tests/, see ADR-0015)
 │   ├── internal/          # docs-site rendering helpers (table of contents, code preview, MDX renderers, ...)
+│   ├── i18n/              # the components' words, one file per language (en.ts, fr.ts, ...), and the lookup (index.ts)
 │   ├── layouts/           # BaseLayout.astro - header, nav rail and drawer, footer
 │   ├── pages/             # routes: home, /components/[id], /colors (theme generator), /tests/[id]
 │   ├── styles/            # global.css (entry point), colors.css (generated M3 colors), theme.css (hand-written tokens)

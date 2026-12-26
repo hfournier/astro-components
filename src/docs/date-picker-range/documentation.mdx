@@ -30,32 +30,22 @@ props:
   - name: max
     type: string
     required: false
-    description: The last date people can pick, written `YYYY-MM-DD`. Days after it are disabled, and the list ends at its month. A date written any other way fails the build. Without `min` and `max`, the list runs from January 1900 to December 2100, as Compose's; with only one of them, beyond those years, it runs 200 years from it.
+    description: The last date people can pick, written `YYYY-MM-DD`. Days after it are disabled, and the list ends at its month. A date written any other way, or one before `min`, fails the build. Without `min` and `max`, the list runs from January 1900 to December 2100, as Compose's; with only one of them, beyond those years, it runs 200 years from it.
   - name: supportingText
     type: string
     required: false
-    default: '"Select dates"'
-    description: The header's supporting text, which also names the dialog for screen readers. Set it on pages in other languages, or to say what the dates are for, such as "Select your stay".
+    default: '"Select dates", in the page''s language'
+    description: The header's supporting text, which also names the dialog for screen readers. Set it to say what the dates are for, such as "Select your stay".
   - name: startLabel
     type: string
     required: false
-    default: '"Start date"'
-    description: The headline's words for a start date not yet picked, and what screen readers hear before the start date, Compose's words by default. Set it on pages in other languages.
+    default: '"Start date", in the page''s language'
+    description: The headline's words for a start date not yet picked, what screen readers hear before the start date, and the start field's label in the date input, Compose's words by default. Set it to say what the date is, such as "Check-in".
   - name: endLabel
     type: string
     required: false
-    default: '"End date"'
-    description: The headline's words for an end date not yet picked, and what screen readers hear before the end date. Set it on pages in other languages.
-  - name: closeLabel
-    type: string
-    required: false
-    default: '"Cancel"'
-    description: The cancel button's text, and the close icon button's accessible name and tooltip in a compact window. Set it on pages in other languages.
-  - name: confirmLabel
-    type: string
-    required: false
-    default: '"Save"'
-    description: The save button's text. Set it on pages in other languages.
+    default: '"End date", in the page''s language'
+    description: The same for the end date, such as "Check-out".
   - name: mode
     type: '"calendar" | "input"'
     required: false
@@ -64,33 +54,8 @@ props:
   - name: inputSupportingText
     type: string
     required: false
-    default: '"Enter dates"'
-    description: The header's supporting text in the date input, Compose's words by default, which also names the dialog there. Set it on pages in other languages.
-  - name: inputModeLabel
-    type: string
-    required: false
-    default: '"Switch to text input mode"'
-    description: The mode toggle's accessible name and tooltip in the calendar, Compose's words by default. Set it on pages in other languages.
-  - name: calendarModeLabel
-    type: string
-    required: false
-    default: '"Switch to calendar input mode"'
-    description: The mode toggle's accessible name and tooltip in the date input. Set it on pages in other languages.
-  - name: invalidFormatMessage
-    type: string
-    required: false
-    default: '"Date does not match expected pattern: {pattern}"'
-    description: The error for a date typed that can't be read, `{pattern}` replaced with the hint, such as "MM/DD/YYYY". Set it on pages in other languages.
-  - name: notAllowedMessage
-    type: string
-    required: false
-    default: '"Date not allowed: {date}"'
-    description: The error for a date typed outside `min` and `max`, `{date}` replaced with it, such as "Aug 1, 2023". Set it on pages in other languages.
-  - name: invalidRangeMessage
-    type: string
-    required: false
-    default: '"Invalid date range input"'
-    description: The error for a start typed after the end, or an end before the start. Set it on pages in other languages.
+    default: '"Enter dates", in the page''s language'
+    description: The header's supporting text in the date input, which also names the dialog there. Set it to say what the dates are for.
 ---
 
 ## Getting the range
@@ -124,7 +89,9 @@ Dates are read and formatted as in [DatePickerModal](/components/date-picker-mod
 
 ## Language
 
-The picker writes the months, the headline, the weekdays and each day's name in its page's language, the `lang` of the nearest element that has one, and starts the week on that language's first day. Give it its own `lang` to use another, and its labels for the text it shows. It mirrors right to left under `dir="rtl"`, the band running from the start's circle to its left.
+The picker writes the months, the headline, the weekdays and each day's name in its page's language, the `lang` of the nearest element that has one, and starts the week on that language's first day. Give it its own `lang` to use another. It mirrors right to left under `dir="rtl"`, the band running from the start's circle to its left.
+
+Its words, the buttons' names and text, the supporting texts and the ends' names unless the page sets them, and the errors, are in the same language, from the translation files in `src/i18n/`: English, French, German, Spanish, Italian, Portuguese, Japanese, Chinese, Korean, Arabic and Hebrew, in Compose's own Material 3 words where Compose has them. A language without a file takes its base language's, so `fr-CA` takes `fr`'s, and then English. Copy `src/i18n/` with the component, change any words in its files, and add a language with a file of its own, listed in `src/i18n/index.ts`.
 
 A `lang` that names only a language, such as `en`, says what language the page is in but not how its reader writes dates, so the picker takes the region from the first of the browser's languages in the same language. On a page in `en`, a browser set to English (Canada) writes and reads dates as `en-CA` does, YYYY-MM-DD, and one set to English (United Kingdom) as `en-GB` does, DD/MM/YYYY. A `lang` with a region, such as `en-US`, is used as it is.
 

@@ -1,0 +1,1058 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { twMerge } from "tailwind-merge";
+import {
+  allowedRange,
+  compareDates,
+  isDateSelectable,
+  parseIsoDate,
+  toIsoDate,
+} from "../date-picker";
+import { labelOf, stringsFor, textKey } from "../i18n";
+import BaseOverlay from "./BaseOverlay.astro";
+import Button from "./Button.astro";
+import ButtonIcon from "./ButtonIcon.astro";
+import Icon from "./Icon.astro";
+import TextField from "./TextField.astro";
+
+// M3's docked date picker, for medium windows and up: an outlined text field the date is typed
+// in, and a calendar icon button at its end that opens the docked calendar beneath it. The
+// calendar's header has a menu button for the month and one for the year, each between icon
+// buttons that move a month or a year back or forward; each menu button shows its list of months
+// or years in the calendar's place. Picking a day and confirming writes it into the field, and a
+// date typed is the one the calendar opens on, so the two stay in step (ADR-0046).
+//
+// The script draws the calendar in the browser, as only it knows today's date and the page's
+// locale, and writes the field's date in that locale. A form gets the date as `YYYY-MM-DD`, from
+// a hidden input with the picker's `name`.
+//
+// Its words are the page's language's, from `src/i18n/` (ADR-0047): Astro's current locale's as
+// it's built, then, in the browser, those of the language its dates are written in.
+//
+// The default slot is the field's label, "Date" without one. Every attribute but those below,
+// `id` and `class` goes on the field's input (`required`, `disabled`, `aria-*`).
+type Props = Omit<
+  HTMLAttributes<"input">,
+  "value" | "min" | "max" | "type" | "maxlength"
+> & {
+  // The picker's id, which its parts' ids start from
+  id: string;
+  // The date in the field when the page loads, as `YYYY-MM-DD`
+  value?: string;
+  // The first date people can pick, as `YYYY-MM-DD`
+  min?: string;
+  // The last date people can pick, as `YYYY-MM-DD`
+  max?: string;
+};
+
+const { id, value, min, max, name, class: classList, ...attrs } = Astro.props;
+
+// Values outside these fail the build, rather than drawing something other than was asked for
+// (ADR-0021)
+const [valueDate, minDate, maxDate] = Object.entries({ value, min, max }).map(
+  ([prop, date]) => {
+    if (date === undefined) return null;
+    const parsed = parseIsoDate(date);
+    if (!parsed) {
+      throw new Error(
+        `DatePickerDocked: dates are written YYYY-MM-DD, as a date input's value, but this one's \`${prop}\` is "${date}".`
+      );
+    }
+    return parsed;
+  }
+);
+if (minDate && maxDate && compareDates(minDate, maxDate) > 0) {
+  throw new Error(
+    `DatePickerDocked: its \`min\` must be on or before its \`max\`, but this one's \`min\` and \`max\` are "${min}" and "${max}".`
+  );
+}
+// Within min and max, or the years the picker offers without them
+if (valueDate && !isDateSelectable(valueDate, minDate, maxDate)) {
+  const { first, last } = allowedRange(minDate, maxDate);
+  throw new Error(
+    `DatePickerDocked: its \`value\` must be from ${toIsoDate(first)} to ${toIsoDate(last)}, but this one's \`value\` is "${value}".`
+  );
+}
+
+// An id for one of the picker's parts, unique on the page
+const partId = (part: string) => `${id}-${part}`;
+const fieldId = partId("field");
+const calendarId = partId("calendar");
+// The field's label, which TextField gives this id, names the calendar too
+const labelId = `${fieldId}-label`;
+const isDisabled = Boolean(attrs.disabled);
+const strings = stringsFor(Astro.currentLocale);
+
+// The menu buttons: Compose's 40px text buttons in on-surface-variant, Label Large, with an 18px
+// arrow that turns as its list opens. The month or year shown is set by the script.
+const menuButtonClass =
+  "px-2 text-(--theme-color-on-surface-variant) disabled:text-(--theme-color-on-surface-variant)/38";
+const arrowClass =
+  "size-4.5 motion-safe:transition-[rotate] motion-safe:duration-(--theme-duration-spring-fast-spatial) motion-safe:ease-spring-fast-spatial in-aria-expanded:rotate-180";
+// The month and year lists: M3's menu list items, 48px, Body Large in on-surface, a 24px check
+// 16px in before the one shown, whose item is filled in surface variant. Above them, a divider
+// in outline variant, 14px below the header; they scroll in 336px, seven items, with 20px under.
+const listClass =
+  "mb-5 h-84 overflow-y-auto overscroll-contain border-t border-(--theme-color-outline-variant)";
+---
+
+<div
+  class:list={twMerge("inline-block w-70 max-w-full align-top", classList)}
+  {id}
+  data-ac-date-picker-docked
+  data-ac-date-picker-docked-value={value}
+  data-ac-date-picker-docked-min={min}
+  data-ac-date-picker-docked-max={max}
+>
+  {/* The field, the calendar's anchor. M3's Accessibility page: its helper text gives the date's
+       pattern and describes it, and the calendar icon button is a tab stop of its own, the only
+       way into the calendar. The script sets the pattern as the hint and the helper text. */}
+  <div style={`anchor-name: --ac-date-picker-docked-${id}`}>
+    <TextField
+      class="w-full"
+      variant="outlined"
+      id={fieldId}
+      inputmode="numeric"
+      autocomplete="off"
+      spellcheck="false"
+      data-ac-date-picker-docked-part="field"
+      {...attrs}
+    >
+      {Astro.slots.has("default") ? (
+        <slot />
+      ) : (
+        <span {...textKey("datePicker.date")}>{strings.datePicker.date}</span>
+      )}
+      <ButtonIcon
+        slot="trailing-icon"
+        icon="calendar_month"
+        {...labelOf(strings, "datePicker.openCalendar")}
+        commandfor={calendarId}
+        command="toggle-popover"
+        aria-haspopup="dialog"
+        aria-expanded="false"
+        aria-controls={calendarId}
+        disabled={isDisabled}
+        data-ac-date-picker-docked-part="opener"
+      />
+      <span
+        slot="supporting-text"
+        data-ac-date-picker-docked-part="helper"
+      ></span>
+    </TextField>
+  </div>
+  {/* Off with the field, so a disabled picker's date isn't submitted, as a disabled field's isn't */}
+  <input
+    type="hidden"
+    name={name}
+    value={value ?? ""}
+    disabled={isDisabled}
+    data-ac-date-picker-docked-part="value"
+  />
+
+  {/* The docked calendar: a non-modal dialog named by the field's label, 8px below the field's
+       supporting text, lined up with its start edge, or above it when there isn't room. M3's
+       Specs: 360px wide, 16px corners, surface container high at elevation 3. An auto popover,
+       so Escape or a click outside closes it, as Cancel does. It's lined up by physical sides,
+       as Menu is: its containing block is the window, whose start is the root's, so in a
+       right-to-left part of a left-to-right page, anchor(start) would be the field's left edge,
+       set as the popover's right one. */}
+  <BaseOverlay
+    as="div"
+    class="flex w-90 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl shadow-theme-elevation-3"
+    overlayClass="inset-auto m-0 overflow-visible p-0 top-[calc(anchor(bottom)+8px)] left-[anchor(left)] rtl:right-[anchor(right)] rtl:left-auto [position-try-fallbacks:flip-block]"
+    showBackdrop={false}
+    id={calendarId}
+    popover="auto"
+    role="dialog"
+    aria-labelledby={labelId}
+    style={`position-anchor: --ac-date-picker-docked-${id}`}
+    data-ac-date-picker-docked-part="calendar"
+  >
+    {/* M3's header: 64px from the top to the weekdays, the month's menu button between its
+         buttons at the start, the year's at the end, 12px from the sides. While a list is open,
+         the other menu button is off and the month and year buttons go. */}
+    <div class="flex h-14 shrink-0 items-center justify-between px-3 mt-1">
+      <span class="flex items-center text-(--theme-color-on-surface-variant)">
+        <ButtonIcon
+          class="rtl:[&>svg]:-scale-x-100"
+          icon="chevron_left"
+          {...labelOf(strings, "datePicker.previousMonth")}
+          aria-keyshortcuts="PageUp"
+          data-ac-date-picker-docked-part="previous-month"
+          data-ac-date-picker-docked-step={-1}
+        />
+        <Button
+          class={menuButtonClass}
+          variant="text"
+          size="sm"
+          aria-haspopup="listbox"
+          aria-expanded="false"
+          id={partId("month-button")}
+          aria-controls={partId("months")}
+          aria-keyshortcuts="Shift+M"
+          data-ac-date-picker-docked-part="month-button"
+          data-ac-date-picker-docked-list="months"
+        >
+          <span data-ac-date-picker-docked-part="month"></span>
+          <Icon class={arrowClass} name="arrow_drop_down" />
+        </Button>
+        <ButtonIcon
+          class="rtl:[&>svg]:-scale-x-100"
+          icon="chevron_right"
+          {...labelOf(strings, "datePicker.nextMonth")}
+          aria-keyshortcuts="PageDown"
+          data-ac-date-picker-docked-part="next-month"
+          data-ac-date-picker-docked-step={1}
+        />
+      </span>
+      <span class="flex items-center text-(--theme-color-on-surface-variant)">
+        <ButtonIcon
+          class="rtl:[&>svg]:-scale-x-100"
+          icon="chevron_left"
+          {...labelOf(strings, "datePicker.previousYear")}
+          aria-keyshortcuts="Shift+PageUp"
+          data-ac-date-picker-docked-part="previous-year"
+          data-ac-date-picker-docked-step={-12}
+        />
+        <Button
+          class={menuButtonClass}
+          variant="text"
+          size="sm"
+          aria-haspopup="listbox"
+          aria-expanded="false"
+          id={partId("year-button")}
+          aria-controls={partId("years")}
+          aria-keyshortcuts="Shift+Y"
+          data-ac-date-picker-docked-part="year-button"
+          data-ac-date-picker-docked-list="years"
+        >
+          <span data-ac-date-picker-docked-part="year"></span>
+          <Icon class={arrowClass} name="arrow_drop_down" />
+        </Button>
+        <ButtonIcon
+          class="rtl:[&>svg]:-scale-x-100"
+          icon="chevron_right"
+          {...labelOf(strings, "datePicker.nextYear")}
+          aria-keyshortcuts="Shift+PageDown"
+          data-ac-date-picker-docked-part="next-year"
+          data-ac-date-picker-docked-step={12}
+        />
+      </span>
+    </div>
+
+    {/* The month: its weekdays, 24px tall, 16px above the days, then six weeks of 48px days, each
+         a 40px circle in a 48px target, the days of the months around it at 38%. The grid is
+         named by the month and year in full, a polite live region, so a new month is heard. */}
+    <div data-ac-date-picker-docked-part="days">
+      <span
+        class="sr-only"
+        id={partId("month-year")}
+        aria-live="polite"
+        data-ac-date-picker-docked-part="month-year"
+      ></span>
+      <div class="mt-1.5 overflow-hidden px-3">
+        <table
+          class="w-full table-fixed border-collapse"
+          role="grid"
+          aria-labelledby={partId("month-year")}
+          data-ac-date-picker-docked-part="grid"
+        >
+          <thead>
+            <tr data-ac-date-picker-docked-part="weekdays">
+              {Array.from({ length: 7 }, () => (
+                <th
+                  class="h-12 p-0 pt-2 align-top text-base leading-6 font-normal tracking-[0.5px] text-(--theme-color-on-surface)"
+                  scope="col"
+                />
+              ))}
+            </tr>
+          </thead>
+          <tbody data-ac-date-picker-docked-part="weeks">
+            {Array.from({ length: 6 }, () => (
+              <tr>
+                {Array.from({ length: 7 }, () => (
+                  <td class="group h-12 p-0" />
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* M3's text buttons, 12px from the end, 16px apart, in the Specs' 36px row 8px below the
+           days and 12px above the bottom; the buttons are 40px, so 6px and 10px keep them
+           centred in it. Cancel closes without a change; OK writes the date picked into the
+           field. */}
+      <div class="flex shrink-0 justify-end gap-4 pe-3 pt-1.5 pb-2.5">
+        <Button
+          size="sm"
+          variant="text"
+          data-ac-date-picker-docked-part="cancel"
+        >
+          <span {...textKey("datePicker.cancel")}>
+            {strings.datePicker.cancel}
+          </span>
+        </Button>
+        <Button
+          size="sm"
+          variant="text"
+          data-ac-date-picker-docked-part="confirm"
+        >
+          <span {...textKey("datePicker.ok")}>{strings.datePicker.ok}</span>
+        </Button>
+      </div>
+    </div>
+
+    {/* The month and year lists, each a listbox named by its menu button, filled by the script,
+         which puts the check in the option shown */}
+    <template data-ac-date-picker-docked-part="check">
+      <Icon class="size-6" name="check" />
+    </template>
+    <div
+      class={listClass}
+      id={partId("months")}
+      role="listbox"
+      aria-labelledby={partId("month-button")}
+      hidden
+      data-ac-date-picker-docked-part="months"
+    ></div>
+    <div
+      class={listClass}
+      id={partId("years")}
+      role="listbox"
+      aria-labelledby={partId("year-button")}
+      hidden
+      data-ac-date-picker-docked-part="years"
+    ></div>
+  </BaseOverlay>
+</div>
+
+<script>
+  import {
+    addMonths,
+    allowedRange,
+    checkDateInput,
+    clampDate,
+    compareDates,
+    dateInputError,
+    dateInputFormat,
+    dayClasses,
+    daysInMonth,
+    firstDayOfWeekFor,
+    formatDate,
+    formatDateInput,
+    isDateSelectable,
+    isMonthSelectable,
+    isSameDate,
+    keyTarget,
+    monthGridDates,
+    monthNames,
+    parseIsoDate,
+    pickerLocale,
+    pickerYears,
+    singleDayClasses,
+    slideMonth,
+    toIsoDate,
+    today,
+    weekdayNames,
+    type CalendarDate,
+    type DateInputFormat,
+  } from "../date-picker";
+  import { stringsFor, translate, type Strings } from "../i18n";
+  import { animateMotion, partFinder, setText } from "../utils";
+
+  // A day's circle, as the modal picker's
+  const dayButtonClasses = [...dayClasses, ...singleDayClasses].join(" ");
+
+  // A day of the months around the one shown, in on-surface-variant at 38%, as M3's outside
+  // month date; not a button, as the keys and the month buttons reach its month
+  const outsideClasses =
+    "mx-auto grid size-10 place-items-center text-base leading-6 tracking-[0.5px] text-(--theme-color-on-surface-variant) opacity-38";
+
+  // A month or a year in a list: M3's menu list item, the one shown with a check and filled in
+  // surface variant (surface container highest), with M3's state layer and an inset focus ring
+  const optionClasses = [
+    "relative isolate flex h-12 cursor-pointer items-center gap-4 px-4 text-base leading-6 tracking-[0.5px] text-(--theme-color-on-surface) outline-none select-none",
+    "aria-selected:bg-(--theme-color-surface-container-highest)",
+    "before:absolute before:inset-0 before:-z-10 before:bg-current before:opacity-0 motion-safe:before:transition-opacity",
+    "not-aria-disabled:hover:before:opacity-8 focus-visible:before:opacity-10 not-aria-disabled:active:before:opacity-10",
+    "focus-visible:ring-3 focus-visible:ring-(--theme-color-focus-ring-on-bg) focus-visible:ring-inset",
+    "aria-disabled:cursor-default aria-disabled:opacity-38",
+  ].join(" ");
+
+  type Picker = {
+    root: HTMLElement;
+    calendar: HTMLElement;
+    locale: string;
+    // The words of the language the dates are written in
+    strings: Strings;
+    firstDayOfWeek: number;
+    min: CalendarDate | null;
+    max: CalendarDate | null;
+    // The first and last dates that can be picked, from min and max, or the years offered
+    range: { first: CalendarDate; last: CalendarDate };
+    // The date in the field, which the calendar opens on and the form gets
+    committed: CalendarDate | null;
+    // The day picked in the calendar, written into the field once it's confirmed
+    selected: CalendarDate | null;
+    // The day that takes focus in the grid; its month is the one shown
+    focused: CalendarDate;
+    // The list open in the calendar's place, if any
+    list: List | null;
+    // How the page's language writes a date as numbers, which the field reads
+    format: DateInputFormat;
+  };
+
+  type Part =
+    | "field"
+    | "opener"
+    | "helper"
+    | "value"
+    | "calendar"
+    | "previous-month"
+    | "month-button"
+    | "month"
+    | "next-month"
+    | "previous-year"
+    | "year-button"
+    | "year"
+    | "next-year"
+    | "days"
+    | "month-year"
+    | "weekdays"
+    | "weeks"
+    | "cancel"
+    | "confirm"
+    | "check"
+    | List;
+  const part = partFinder<Pick<Picker, "root">, Part>(
+    "date-picker-docked",
+    ({ root }) => root
+  );
+
+  // The month and year lists: each one's menu button, the month or year of a date it shows,
+  // its options, whether one can be picked from the date shown, and the date one moves to
+  type List = "months" | "years";
+  type Option = { text: string; value: number };
+  const LISTS: Record<
+    List,
+    {
+      button: Part;
+      shown: (date: CalendarDate) => number;
+      options: (picker: Picker) => Option[];
+      isEnabled: (picker: Picker, value: number) => boolean;
+      target: (date: CalendarDate, value: number) => Omit<CalendarDate, "day">;
+    }
+  > = {
+    months: {
+      button: "month-button",
+      shown: ({ month }) => month,
+      options: ({ locale }) =>
+        monthNames(locale).map(({ long }, index) => ({
+          text: long,
+          value: index + 1,
+        })),
+      // A month with no allowed day in the year shown is off
+      isEnabled: ({ focused, min, max }, month) =>
+        isMonthSelectable(focused.year, month, min, max),
+      target: ({ year }, month) => ({ year, month }),
+    },
+    years: {
+      button: "year-button",
+      shown: ({ year }) => year,
+      options: ({ locale, min, max }) =>
+        pickerYears(min, max).map((year) => ({
+          text: formatDate(
+            locale,
+            { year, month: 1, day: 1 },
+            { year: "numeric" }
+          ),
+          value: year,
+        })),
+      // Every year listed has allowed days
+      isEnabled: () => true,
+      target: ({ month }, year) => ({ year, month }),
+    },
+  };
+
+  // Shift+M and Shift+Y: the month and year lists
+  const LIST_KEYS: Record<string, List> = { m: "months", y: "years" };
+  const listOfKey = (event: KeyboardEvent) =>
+    event.shiftKey ? LIST_KEYS[event.key.toLowerCase()] : undefined;
+
+  const isRtl = ({ root }: Picker) =>
+    getComputedStyle(root).direction === "rtl";
+
+  // A day's date, or null for a day outside the allowed range
+  const dateOfDay = (day: HTMLElement) =>
+    day.getAttribute("aria-disabled") === "true"
+      ? null
+      : parseIsoDate(day.dataset.acDatePickerDockedDate!);
+
+  // The date the grid opens on: the date picked, or today, within the allowed range
+  const startingDate = ({ selected, range }: Picker) =>
+    clampDate(selected ?? today(), range.first, range.last);
+
+  const isOpen = ({ calendar }: Picker) => calendar.matches(":popover-open");
+
+  // The weekday labels, once: the locale's narrow names from its first day, each named in full,
+  // which M3 shows as a tooltip on hover
+  const drawWeekdays = (picker: Picker) => {
+    const names = weekdayNames(picker.locale, picker.firstDayOfWeek);
+    [...part(picker, "weekdays").children].forEach((cell, index) => {
+      cell.textContent = names[index].narrow;
+      cell.setAttribute("aria-label", names[index].long);
+      cell.setAttribute("title", names[index].long);
+    });
+  };
+
+  // The month shown: its days, the date picked, today and the day that takes focus, with the days
+  // of the months around it
+  const drawMonth = (picker: Picker) => {
+    const { focused, selected, min, max } = picker;
+    const now = today();
+    const tds = part(picker, "weeks").querySelectorAll("td");
+    monthGridDates(focused.year, focused.month, picker.firstDayOfWeek).forEach(
+      (date, index) => {
+        const td = tds[index];
+        td.replaceChildren();
+        td.removeAttribute("aria-selected");
+        const label = formatDate(picker.locale, date, { day: "numeric" });
+        if (date.month !== focused.month) {
+          const span = document.createElement("span");
+          span.className = outsideClasses;
+          span.ariaHidden = "true";
+          // Inactive, as WCAG exempts an inactive part from text contrast
+          span.ariaDisabled = "true";
+          span.textContent = label;
+          td.append(span);
+          return;
+        }
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = dayButtonClasses;
+        button.dataset.acDatePickerDockedDate = toIsoDate(date);
+        button.textContent = label;
+        // M3's Accessibility page: each day is named in full, "Monday, August 17, 2023"
+        button.setAttribute(
+          "aria-label",
+          formatDate(picker.locale, date, {
+            weekday: "long",
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+          })
+        );
+        button.tabIndex = isSameDate(date, focused) ? 0 : -1;
+        if (isSameDate(date, now)) button.setAttribute("aria-current", "date");
+        if (!isDateSelectable(date, min, max))
+          button.setAttribute("aria-disabled", "true");
+        td.setAttribute("aria-selected", String(isSameDate(date, selected)));
+        td.append(button);
+      }
+    );
+  };
+
+  // The header: the month and year in the menu buttons, short, and in full in the grid's name;
+  // each month and year button turns off where there's no allowed day that way
+  const drawHeader = (picker: Picker) => {
+    const { focused, min, max, range } = picker;
+    const monthName = monthNames(picker.locale)[focused.month - 1];
+    setText(part(picker, "month"), monthName.short);
+    part(picker, "month-button").setAttribute("aria-label", monthName.long);
+    setText(
+      part(picker, "year"),
+      formatDate(picker.locale, focused, { year: "numeric" })
+    );
+    setText(
+      part(picker, "month-year"),
+      formatDate(picker.locale, focused, { month: "long", year: "numeric" })
+    );
+    const previous = addMonths(focused, -1);
+    const next = addMonths(focused, 1);
+    setEnabled(
+      picker,
+      "previous-month",
+      isMonthSelectable(previous.year, previous.month, min, max)
+    );
+    setEnabled(
+      picker,
+      "next-month",
+      isMonthSelectable(next.year, next.month, min, max)
+    );
+    setEnabled(picker, "previous-year", focused.year > range.first.year);
+    setEnabled(picker, "next-year", focused.year < range.last.year);
+  };
+
+  // A button turns off at the allowed range's end; if it had focus, the day takes it
+  const setEnabled = (picker: Picker, name: Part, isEnabled: boolean) => {
+    const button = part<HTMLButtonElement>(picker, name);
+    const hadFocus = document.activeElement === button;
+    button.disabled = !isEnabled;
+    if (hadFocus && !isEnabled) focusedDay(picker)?.focus();
+  };
+
+  // An option in a list, a month or a year, with its check
+  const makeOption = ({ text, value }: Option) => {
+    const option = document.createElement("div");
+    option.role = "option";
+    option.className = optionClasses;
+    option.dataset.acDatePickerDockedOption = String(value);
+    const check = document.createElement("span");
+    check.className = "grid size-6 shrink-0 place-items-center";
+    check.ariaHidden = "true";
+    const label = document.createElement("span");
+    label.textContent = text;
+    option.append(check, label);
+    return option;
+  };
+
+  // A list's options, made once, the one shown checked
+  const drawList = (picker: Picker, list: List) => {
+    const element = part(picker, list);
+    const kind = LISTS[list];
+    if (!element.childElementCount)
+      element.append(...kind.options(picker).map(makeOption));
+    const shown = kind.shown(picker.focused);
+    for (const option of element.children as HTMLCollectionOf<HTMLElement>) {
+      const value = Number(option.dataset.acDatePickerDockedOption);
+      const isShown = value === shown;
+      option.setAttribute("aria-selected", String(isShown));
+      option.tabIndex = isShown ? 0 : -1;
+      option.firstElementChild!.replaceChildren(
+        ...(isShown
+          ? [part<HTMLTemplateElement>(picker, "check").content.cloneNode(true)]
+          : [])
+      );
+      if (kind.isEnabled(picker, value))
+        option.removeAttribute("aria-disabled");
+      else option.setAttribute("aria-disabled", "true");
+    }
+  };
+
+  const draw = (picker: Picker) => {
+    drawHeader(picker);
+    drawMonth(picker);
+  };
+
+  const focusedDay = (picker: Picker) =>
+    part(picker, "weeks").querySelector<HTMLButtonElement>(
+      `[data-ac-date-picker-docked-date="${toIsoDate(picker.focused)}"]`
+    );
+
+  // Moves the grid's focus to a date, drawing its month, sliding in if it's another
+  const moveTo = (picker: Picker, date: CalendarDate, shouldFocus: boolean) => {
+    const from = picker.focused;
+    picker.focused = date;
+    const direction = Math.sign(
+      compareDates({ ...date, day: 1 }, { ...from, day: 1 })
+    );
+    draw(picker);
+    if (direction) slideMonth(part(picker, "weeks"), direction);
+    if (shouldFocus) focusedDay(picker)?.focus();
+  };
+
+  // Months later or earlier, on the same day, or the month's last, within the allowed range
+  const changeMonths = (picker: Picker, months: number) => {
+    const { first, last } = picker.range;
+    moveTo(
+      picker,
+      clampDate(addMonths(picker.focused, months), first, last),
+      false
+    );
+  };
+
+  // Drawing the month replaces its days, so a day that had focus hands it to its new self
+  const pick = (picker: Picker, date: CalendarDate) => {
+    const hadFocus = part(picker, "weeks").contains(document.activeElement);
+    picker.selected = date;
+    picker.focused = date;
+    draw(picker);
+    if (hadFocus) focusedDay(picker)?.focus();
+  };
+
+  // Shows the month or year list in the days' place, or the days again. The calendar's height
+  // moves to fit on fast spatial, as M3's docked picker adjusts its size, and the new content
+  // fades in on fast effects. The other menu button is off, and the month and year buttons go,
+  // while a list is open.
+  const showList = (picker: Picker, list: List | null) => {
+    const panel = picker.calendar.firstElementChild as HTMLElement;
+    const from = panel.getBoundingClientRect().height;
+    picker.list = list;
+    part(picker, "days").hidden = list !== null;
+    for (const name of Object.keys(LISTS) as List[]) {
+      part(picker, name).hidden = list !== name;
+      const button = part<HTMLButtonElement>(picker, LISTS[name].button);
+      button.setAttribute("aria-expanded", String(list === name));
+      button.disabled = list !== null && list !== name;
+    }
+    for (const button of picker.calendar.querySelectorAll<HTMLElement>(
+      "[data-ac-date-picker-docked-step]"
+    ))
+      button.style.visibility = list ? "hidden" : "";
+    if (list) drawList(picker, list);
+    const to = panel.getBoundingClientRect().height;
+    if (from !== to)
+      animateMotion(
+        panel,
+        [{ height: `${from}px` }, { height: `${to}px` }],
+        "fast-spatial"
+      );
+    animateMotion(
+      part(picker, list ?? "days"),
+      [{ opacity: 0 }, { opacity: 1 }],
+      "fast-effects"
+    );
+  };
+
+  // Opens a list, the month or year shown in its middle and focused
+  const openList = (picker: Picker, list: List) => {
+    showList(picker, list);
+    const element = part(picker, list);
+    const option = element.querySelector<HTMLElement>("[aria-selected=true]");
+    if (!option) return;
+    element.scrollTop =
+      option.offsetTop - element.clientHeight / 2 + option.offsetHeight / 2;
+    option.focus({ preventScroll: true });
+  };
+
+  // Closes the list, showing the month or year picked, the same day or the nearest allowed, or
+  // the month shown without one. Focus goes to that day, or back to the menu button.
+  const closeList = (
+    picker: Picker,
+    value: number | null,
+    focus: "day" | "button" | null
+  ) => {
+    const list = picker.list;
+    if (!list) return;
+    if (value !== null) {
+      const { first, last } = picker.range;
+      const target = LISTS[list].target(picker.focused, value);
+      picker.focused = clampDate(
+        {
+          ...target,
+          day: Math.min(
+            picker.focused.day,
+            daysInMonth(target.year, target.month)
+          ),
+        },
+        first,
+        last
+      );
+    }
+    showList(picker, null);
+    draw(picker);
+    if (focus === "day") focusedDay(picker)?.focus();
+    if (focus === "button") part(picker, LISTS[list].button).focus();
+  };
+
+  // The field, and its error in its supporting text's place
+  const field = (picker: Picker) => part<HTMLInputElement>(picker, "field");
+
+  // What the field holds: a date, nothing, or why it isn't one that can be picked, in the page's
+  // language
+  const readInput = (picker: Picker) => {
+    const check = checkDateInput(
+      field(picker).value,
+      picker.format,
+      picker.min,
+      picker.max
+    );
+    const { invalidFormat, notAllowed } = picker.strings.datePicker;
+    const error = dateInputError(
+      check,
+      { invalidFormat, notAllowed },
+      picker.locale,
+      picker.format
+    );
+    return { date: check.date, error };
+  };
+
+  // M3's helper text: the date's pattern, which describes the field, or, in the error state, why
+  // the date can't be picked, as the modal picker's date input (ADR-0045). TextField makes it an
+  // alert once the field is invalid, so an error's words go in a task later, to be announced.
+  const showError = (picker: Picker, error: string) => {
+    const input = field(picker);
+    const helper = part(picker, "helper");
+    if (!error) {
+      input.removeAttribute("aria-invalid");
+      setText(helper, picker.format.pattern);
+      return;
+    }
+    input.setAttribute("aria-invalid", "true");
+    setTimeout(() => {
+      if (input.getAttribute("aria-invalid") === "true") setText(helper, error);
+    });
+  };
+
+  // The date the form gets, as YYYY-MM-DD, or nothing while the field holds no date
+  const commit = (picker: Picker, date: CalendarDate | null) => {
+    picker.committed = date;
+    part<HTMLInputElement>(picker, "value").value = date ? toIsoDate(date) : "";
+  };
+
+  // M3's Accessibility page: the date is formatted once it's typed, after Enter or on leaving
+  // the field, not while it's being typed
+  const settleInput = (picker: Picker) => {
+    const { date, error } = readInput(picker);
+    showError(picker, error);
+    if (date) field(picker).value = formatDateInput(date, picker.format);
+  };
+
+  // Escape, Cancel and OK close the calendar with focus in it, so focus goes back to the calendar
+  // icon button, first: the browser would otherwise put it there while hiding the popover, when
+  // the button's tooltip can't show, as no popover shows while another hides. A click outside
+  // has already sent focus where it went.
+  const close = (picker: Picker) => {
+    part(picker, "opener").focus();
+    picker.calendar.hidePopover();
+  };
+
+  // OK, or Enter on a day: the calendar closes, and the date picked goes into the field, which
+  // says it changed, as if it had been typed. Closed first, so the field's input doesn't redraw
+  // the calendar under the day with focus.
+  const confirm = (picker: Picker) => {
+    const { selected } = picker;
+    close(picker);
+    if (!selected) return;
+    const input = field(picker);
+    input.value = formatDateInput(selected, picker.format);
+    commit(picker, selected);
+    showError(picker, "");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  const optionTarget = (options: HTMLElement[], index: number, key: string) => {
+    const enabled = (step: number, from: number) => {
+      for (let at = from; at >= 0 && at < options.length; at += step)
+        if (options[at].getAttribute("aria-disabled") !== "true")
+          return options[at];
+      return undefined;
+    };
+    if (key === "ArrowDown") return enabled(1, index + 1);
+    if (key === "ArrowUp") return enabled(-1, index - 1);
+    if (key === "Home") return enabled(1, 0);
+    if (key === "End") return enabled(-1, options.length - 1);
+    return undefined;
+  };
+
+  // A key in a list: Escape closes the list, not the calendar, and focus goes back to its menu
+  // button; Enter and Space pick the option; the arrows, Home and End move to an allowed one
+  const optionKeydown = (
+    picker: Picker,
+    option: HTMLElement,
+    event: KeyboardEvent
+  ) => {
+    if (event.shiftKey) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeList(picker, null, "button");
+      return;
+    }
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      option.click();
+      return;
+    }
+    const options = [...option.parentElement!.children] as HTMLElement[];
+    const next = optionTarget(options, options.indexOf(option), event.key);
+    if (!next) return;
+    event.preventDefault();
+    option.tabIndex = -1;
+    next.tabIndex = 0;
+    next.focus();
+  };
+
+  // A key on a day: Enter picks it, closes the calendar and saves it (M3's Accessibility page),
+  // Shift+M and Shift+Y open the month and year lists, and M3's keys move from it, as from a day
+  // outside the allowed range that a click focused
+  const dayKeydown = (
+    picker: Picker,
+    day: HTMLElement,
+    event: KeyboardEvent
+  ) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      const date = dateOfDay(day);
+      if (!date) return;
+      pick(picker, date);
+      confirm(picker);
+      return;
+    }
+    const list = listOfKey(event);
+    if (list) {
+      event.preventDefault();
+      openList(picker, list);
+      return;
+    }
+    const date = keyTarget(
+      parseIsoDate(day.dataset.acDatePickerDockedDate!)!,
+      event.key,
+      {
+        shiftKey: event.shiftKey,
+        isRtl: isRtl(picker),
+        min: picker.min,
+        max: picker.max,
+      }
+    );
+    if (!date) return;
+    event.preventDefault();
+    moveTo(picker, date, true);
+  };
+
+  // A key on the header's buttons: the shortcuts they say they have (aria-keyshortcuts), Page Up
+  // and Down a month, with Shift a year, and Shift+M and Shift+Y the lists
+  const headerKeydown = (picker: Picker, event: KeyboardEvent) => {
+    if (picker.list) return;
+    const direction = ({ PageUp: -1, PageDown: 1 } as Record<string, number>)[
+      event.key
+    ];
+    const list = listOfKey(event);
+    if (direction) changeMonths(picker, direction * (event.shiftKey ? 12 : 1));
+    else if (list) openList(picker, list);
+    else return;
+    event.preventDefault();
+  };
+
+  const setUp = (root: HTMLElement) => {
+    const read = (name: string) => {
+      const value = root.getAttribute(`data-ac-date-picker-docked-${name}`);
+      return value ? parseIsoDate(value) : null;
+    };
+    // The page's language, with the browser's region when the page names none; its words are
+    // the picker's too
+    const locale = pickerLocale(
+      root.closest("[lang]")?.getAttribute("lang") ?? null,
+      navigator.languages
+    );
+    const strings = stringsFor(locale);
+    translate(root, strings);
+    const min = read("min");
+    const max = read("max");
+    const committed = read("value");
+    const picker: Picker = {
+      root,
+      calendar: part({ root }, "calendar"),
+      locale,
+      strings,
+      firstDayOfWeek: firstDayOfWeekFor(locale),
+      min,
+      max,
+      range: allowedRange(min, max),
+      committed,
+      selected: committed,
+      focused: today(),
+      list: null,
+      format: dateInputFormat(locale),
+    };
+    picker.focused = startingDate(picker);
+    drawWeekdays(picker);
+    draw(picker);
+
+    // The pattern is the field's placeholder once it's focused, and its helper text; the date
+    // given is written in the page's language
+    const input = field(picker);
+    input.placeholder = picker.format.pattern;
+    if (committed) input.value = formatDateInput(committed, picker.format);
+    showError(picker, "");
+
+    // The date typed is the field's as soon as it's one that can be picked, and the calendar's
+    // if it's open, so a field emptied or put wrong leaves no day picked there either; an error
+    // already shown follows the text, so it goes as soon as it's put right
+    input.addEventListener("input", () => {
+      const { date, error } = readInput(picker);
+      commit(picker, date);
+      if (input.getAttribute("aria-invalid") === "true")
+        showError(picker, error);
+      if (!isOpen(picker)) return;
+      picker.selected = date;
+      if (date) moveTo(picker, date, false);
+      else draw(picker);
+    });
+    input.addEventListener("change", () => settleInput(picker));
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") settleInput(picker);
+    });
+
+    const opener = part(picker, "opener");
+    const { calendar } = picker;
+    // Opening, the calendar shows the date in the field, or today, focused
+    calendar.addEventListener("beforetoggle", (event) => {
+      if ((event as ToggleEvent).newState !== "open") return;
+      picker.selected = picker.committed;
+      picker.focused = startingDate(picker);
+      if (picker.list) showList(picker, null);
+      draw(picker);
+    });
+    calendar.addEventListener("toggle", (event) => {
+      const isOpening = (event as ToggleEvent).newState === "open";
+      opener.setAttribute("aria-expanded", String(isOpening));
+      if (isOpening) focusedDay(picker)?.focus();
+    });
+
+    part(picker, "confirm").addEventListener("click", () => confirm(picker));
+    part(picker, "cancel").addEventListener("click", () => close(picker));
+
+    calendar.addEventListener("click", (event) => {
+      const target = event.target as HTMLElement;
+      const day = target.closest<HTMLElement>(
+        "[data-ac-date-picker-docked-date]"
+      );
+      if (day) {
+        const date = dateOfDay(day);
+        if (date) pick(picker, date);
+        return;
+      }
+      const option = target.closest<HTMLElement>(
+        "[data-ac-date-picker-docked-option]"
+      );
+      if (option) {
+        if (option.getAttribute("aria-disabled") === "true") return;
+        closeList(
+          picker,
+          Number(option.dataset.acDatePickerDockedOption),
+          "day"
+        );
+        return;
+      }
+      const list = target.closest<HTMLElement>(
+        "[data-ac-date-picker-docked-list]"
+      )?.dataset.acDatePickerDockedList as List | undefined;
+      if (list) {
+        if (picker.list === list) closeList(picker, null, null);
+        else openList(picker, list);
+        return;
+      }
+      const step = target.closest<HTMLElement>(
+        "[data-ac-date-picker-docked-step]"
+      )?.dataset.acDatePickerDockedStep;
+      if (step) changeMonths(picker, Number(step));
+    });
+
+    calendar.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target as HTMLElement;
+      const option = target.closest<HTMLElement>(
+        "[data-ac-date-picker-docked-option]"
+      );
+      if (option) return optionKeydown(picker, option, event);
+      // Escape cancels, as the auto popover's own Escape would, but by close
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close(picker);
+        return;
+      }
+      const day = target.closest<HTMLElement>(
+        "[data-ac-date-picker-docked-date]"
+      );
+      if (day) dayKeydown(picker, day, event);
+      else headerKeydown(picker, event);
+    });
+  };
+
+  document
+    .querySelectorAll<HTMLElement>("[data-ac-date-picker-docked]")
+    .forEach(setUp);
+</script>

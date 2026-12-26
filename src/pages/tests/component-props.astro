@@ -27,6 +27,7 @@ import ChipFilter from "../../components/ChipFilter.astro";
 import ChipGroup from "../../components/ChipGroup.astro";
 import ChipInput from "../../components/ChipInput.astro";
 import ChipSuggestion from "../../components/ChipSuggestion.astro";
+import DatePickerDocked from "../../components/DatePickerDocked.astro";
 import DatePickerModal from "../../components/DatePickerModal.astro";
 import DatePickerRange from "../../components/DatePickerRange.astro";
 import Details from "../../components/Details.astro";
@@ -115,6 +116,18 @@ const cases: Record<string, [AstroComponentFactory, Record<string, unknown>]> =
     "date-picker-modal-mode": [
       DatePickerModal,
       { id: "date-picker", mode: "text" },
+    ],
+    "date-picker-docked-value": [
+      DatePickerDocked,
+      { id: "date-docked", value: "08/17/2023" },
+    ],
+    "date-picker-docked-order": [
+      DatePickerDocked,
+      { id: "date-docked", min: "2023-09-01", max: "2023-08-01" },
+    ],
+    "date-picker-docked-range": [
+      DatePickerDocked,
+      { id: "date-docked", value: "2023-09-05", max: "2023-08-31" },
     ],
     "date-picker-range-mode": [
       DatePickerRange,

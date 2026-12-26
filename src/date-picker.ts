@@ -1,8 +1,11 @@
 /**
  * The date pickers' calendar: plain dates, with no time or time zone, as `<input type="date">`
  * gives them, the days of a month laid out from a locale's first day of the week, and where each
- * of M3's keys moves focus. Used by DatePickerModal's build-time checks and by its script.
+ * of M3's keys moves focus, and what the pickers' scripts draw alike. Used by the pickers'
+ * build-time checks and by their scripts.
  */
+
+import { animateMotion } from "./utils";
 
 /** A day on the calendar: its year, its month from 1 to 12 and its day of the month. */
 export type CalendarDate = { year: number; month: number; day: number };
@@ -217,6 +220,28 @@ export const monthCells = (
     const day = index - blanks + 1;
     return day >= 1 && day <= days ? day : null;
   });
+};
+
+/**
+ * A month's dates, as M3's docked date picker lays them out: six weeks from the locale's first day
+ * of the week, the blanks before the month's first day and after its last filled with the days of
+ * the months around it.
+ *
+ * @param year - The year.
+ * @param month - The month, from 1 to 12.
+ * @param firstDayOfWeek - The week's first day, 0 for Sunday to 6 for Saturday.
+ * @returns 42 dates, a week per seven.
+ */
+export const monthGridDates = (
+  year: number,
+  month: number,
+  firstDayOfWeek: number
+) => {
+  const first = { year, month, day: 1 };
+  const blanks = (toUtc(first).getUTCDay() - firstDayOfWeek + 7) % 7;
+  return Array.from({ length: 42 }, (_, index) =>
+    addDays(first, index - blanks)
+  );
 };
 
 // CLDR's regions whose weeks start on a Sunday or a Saturday; the rest start on a Monday. Only
@@ -437,6 +462,22 @@ export const weekdayNames = (locale: string, firstDayOfWeek: number) =>
     return {
       narrow: formatDate(locale, day, { weekday: "narrow" }),
       long: formatDate(locale, day, { weekday: "long" }),
+    };
+  });
+
+/**
+ * The months' names in a locale, short, as a docked picker's month menu button shows them, and in
+ * full, as its month menu lists them. Each is the form a month takes alone, not the one a date
+ * gives it (Russian's "август", not "августа").
+ *
+ * @param locale - A BCP 47 language tag, e.g. `"fr"`.
+ */
+export const monthNames = (locale: string) =>
+  Array.from({ length: 12 }, (_, index) => {
+    const month = { year: 2023, month: index + 1, day: 1 };
+    return {
+      short: formatDate(locale, month, { month: "short" }),
+      long: formatDate(locale, month, { month: "long" }),
     };
   });
 
@@ -681,4 +722,57 @@ export const pickerLocale = (
     // A lang that isn't a language tag is left for Intl to fall back from
     return pageLanguage;
   }
+};
+
+// What the pickers' scripts draw alike
+
+/**
+ * What a picker's 40px day circle, or the modal picker's year pill, does in every state: color
+ * changes on fast effects, M3's state layer over the border too, and the focus ring, offset in
+ * the picker's surface.
+ */
+export const pickerStateClasses = [
+  "motion-safe:transition-colors",
+  "before:absolute before:-inset-px before:-z-10 before:rounded-full before:bg-current before:opacity-0 motion-safe:before:transition-opacity",
+  "focus-visible:ring-3 focus-visible:ring-(--theme-color-focus-ring-on-bg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-color-wrapper-bg)",
+];
+
+/**
+ * A day's 40px circle in its 48px cell, which is its target, in every picker. An allowed day
+ * shows M3's state layer, 8% hovered and 10% focused or pressed; a day outside the allowed range
+ * is at 38%, as Compose's disabled days. Each picker adds how today and its dates picked look.
+ */
+export const dayClasses = [
+  "relative isolate mx-auto grid size-10 cursor-pointer place-items-center rounded-full border border-transparent text-base leading-6 tracking-[0.5px] text-(--theme-color-on-surface) outline-none",
+  ...pickerStateClasses,
+  "not-aria-disabled:hover:before:opacity-8 not-aria-disabled:focus-visible:before:opacity-10 not-aria-disabled:active:before:opacity-10",
+  "after:absolute after:-inset-1.25",
+  "aria-disabled:cursor-default aria-disabled:opacity-38",
+];
+
+/**
+ * How the modal and docked pickers show today and the date picked, in the day's cell: today
+ * outlined in primary, the date picked filled in primary, in on-primary.
+ */
+export const singleDayClasses = [
+  "group-not-aria-selected:aria-[current=date]:border-(--theme-color-primary) group-not-aria-selected:aria-[current=date]:text-(--theme-color-primary)",
+  "group-aria-selected:border-(--theme-color-primary) group-aria-selected:bg-(--theme-color-primary) group-aria-selected:text-(--theme-color-on-primary)",
+];
+
+/**
+ * Slides a new month's weeks in from the side it comes from, a day's width, on fast spatial, as
+ * they fade in on fast effects; nothing with reduced motion.
+ *
+ * @param weeks - The month's weeks.
+ * @param direction - `1` for a later month, `-1` for an earlier one.
+ */
+export const slideMonth = (weeks: HTMLElement, direction: number) => {
+  const isRtl = getComputedStyle(weeks).direction === "rtl";
+  const offset = 48 * direction * (isRtl ? -1 : 1);
+  animateMotion(
+    weeks,
+    [{ translate: `${offset}px 0` }, { translate: "0 0" }],
+    "fast-spatial"
+  );
+  animateMotion(weeks, [{ opacity: 0 }, { opacity: 1 }], "fast-effects");
 };

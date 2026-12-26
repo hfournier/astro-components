@@ -20,6 +20,8 @@ import {
   weeksInMonth,
   keyTarget,
   monthCells,
+  monthGridDates,
+  monthNames,
   parseIsoDate,
   pickerYears,
   toIsoDate,
@@ -104,6 +106,25 @@ test.describe("A month's cells", () => {
     expect(monthCells(2023, 10, 1).indexOf(1)).toBe(6);
     // and the first of a Saturday-first one but one
     expect(monthCells(2023, 10, 6).indexOf(1)).toBe(1);
+  });
+});
+
+test.describe("A docked picker's month", () => {
+  test("is six weeks of dates, the days of the months around it filling the blanks", () => {
+    // August 2023 starts on a Tuesday and ends on a Thursday
+    const dates = monthGridDates(2023, 8, 0).map(toIsoDate);
+    expect(dates).toHaveLength(42);
+    expect(dates.slice(0, 3)).toEqual([
+      "2023-07-30",
+      "2023-07-31",
+      "2023-08-01",
+    ]);
+    expect(dates[32]).toBe("2023-08-31");
+    expect(dates.at(-1)).toBe("2023-09-09");
+    // Monday first, and across a year's end: January 2024 starts on a Monday
+    expect(toIsoDate(monthGridDates(2023, 8, 1)[0])).toBe("2023-07-31");
+    expect(toIsoDate(monthGridDates(2024, 1, 1)[0])).toBe("2024-01-01");
+    expect(toIsoDate(monthGridDates(2024, 1, 0)[0])).toBe("2023-12-31");
   });
 });
 
@@ -313,6 +334,15 @@ test.describe("Formatting", () => {
     expect(
       formatRange("en-US", date("2023-08-17"), date("2023-08-17"), options)
     ).toBe("Aug 17, 2023");
+  });
+
+  test("names the months, short and in full, as they stand alone", () => {
+    const en = monthNames("en-US");
+    expect(en).toHaveLength(12);
+    expect(en[0]).toEqual({ short: "Jan", long: "January" });
+    expect(en[7]).toEqual({ short: "Aug", long: "August" });
+    // Russian's standalone month, not the genitive a date takes ("августа")
+    expect(monthNames("ru")[7].long).toBe("август");
   });
 
   test("names the weekdays from the locale's first day, short and in full", () => {

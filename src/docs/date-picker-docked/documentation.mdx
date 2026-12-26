@@ -1,0 +1,72 @@
+---
+name: DatePickerDocked
+description: Material 3's docked date picker, for medium windows and up. An outlined text field holds the date, typed in the page's language, and a calendar icon button at its end opens the docked calendar beneath it. Its header has a menu button for the month and one for the year, each between buttons that move a month or a year, and each shows its list of months or years in the calendar's place. Picking a day and confirming writes it into the field, and a form gets the date as `YYYY-MM-DD`.
+category: Forms
+role: pattern
+meta:
+  title: DatePickerDocked | astro-components HenriFournier.dev
+  description: Material 3's docked date picker, a text field with a calendar beneath it, with month and year menus, for medium windows and up.
+extends:
+  kind: component
+  name: TextField
+mdn: https://developer.mozilla.org/en-US/docs/Web/API/Popover_API
+props:
+  - name: id
+    type: string
+    required: true
+    description: The picker's id, which the ids of its parts start from.
+  - name: name
+    type: string
+    required: false
+    description: The name its form gets the date under, written `YYYY-MM-DD`, from a hidden input; empty while the field holds no date.
+  - name: value
+    type: string
+    required: false
+    description: The date in the field when the page loads, written `YYYY-MM-DD`, as a date input's value; the field shows it in the page's language. A date written any other way, or outside `min` and `max` (1900 to 2100 without them), fails the build.
+  - name: min
+    type: string
+    required: false
+    description: The first date people can pick or type, written `YYYY-MM-DD`. Days before it are disabled, the previous month and year buttons turn off at it, and the year list starts at its year. A date written any other way, or one after `max`, fails the build.
+  - name: max
+    type: string
+    required: false
+    description: The last date people can pick or type, written `YYYY-MM-DD`. Days after it are disabled, the next month and year buttons turn off at it, and the year list ends at its year. A date written any other way, or one before `min`, fails the build.
+slots:
+  - name: default
+    description: The field's label, which also names the calendar; "Date" in the page's language without one.
+    kind: text
+---
+
+## Getting the date
+
+The field holds the date, written in the page's language. With `name`, its form gets the date as `YYYY-MM-DD` under that name. To follow it from script, listen for `change` on the field, which fires as a date typed is settled and as OK writes one in, and read the hidden input's value:
+
+```js
+const picker = document.getElementById("departure");
+picker.addEventListener("change", () => {
+  const date = picker.querySelector("input[type=hidden]").value;
+  if (date) showDate(date);
+});
+```
+
+Every attribute but its own props, `id` and `class` goes on the field's input, so `required`, `disabled` and `aria-describedby` work as on a [TextField](/components/text-field). Disabled, the calendar icon button is too, and its form doesn't get its date, as it wouldn't a disabled field's.
+
+## Typing the date
+
+As M3's Accessibility page asks, the date isn't formatted as it's typed. It's read in the page's language's order, such as MM/DD/YYYY in `en-US` and DD/MM/YYYY in `fr`, with dashes, spaces, slashes or dots, with or without leading zeros, as eight digits, or as `YYYY-MM-DD`, then formatted to the pattern after Enter or on leaving the field. The helper text gives the pattern until an error takes its place: a date that can't be read, or that's outside `min` and `max`. A date typed that can be picked is the one the calendar opens on.
+
+## The calendar
+
+The calendar icon button opens the calendar beneath the field, lined up with its start, or above it when there isn't room below. A click or Space on a day picks it, and OK writes it into the field; Enter on a day does both and closes the calendar. Cancel, Escape and a click outside close it without a change.
+
+The month's menu button shows the months in the calendar's place, and the year's the years, the one shown checked; picking one goes back to the calendar on the same day of it. The buttons on either side of each menu button move a month or a year. The days of the months around the one shown fill its six weeks, faded.
+
+## Language
+
+The picker writes the field's date, its pattern, the month and year, the weekdays and each day's name in its page's language, the `lang` of the nearest element that has one, and starts the week on that language's first day. A `lang` that names only a language, such as `en`, takes the region of the first of the browser's languages in the same language, as the other date pickers do. It mirrors right to left under `dir="rtl"`.
+
+Its words, the buttons' names and text, the default label and the errors, are in the same language, from the translation files in `src/i18n/`: English, French, German, Spanish, Italian, Portuguese, Japanese, Chinese, Korean, Arabic and Hebrew, in Compose's own Material 3 words where Compose has them. A language without a file takes its base language's, so `fr-CA` takes `fr`'s, and then English. Copy `src/i18n/` with the component, change any words in its files, and add a language with a file of its own, listed in `src/i18n/index.ts`.
+
+## Motion
+
+The calendar fades in and out as a Menu does. A new month slides in from the side it comes from on M3's fast spatial spring as it fades in on fast effects. Opening a list, the calendar's height moves to fit it on fast spatial, and the list fades in on fast effects; the menu button's arrow turns on fast spatial. With reduced motion, nothing moves.

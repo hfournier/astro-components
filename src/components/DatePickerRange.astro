@@ -8,6 +8,7 @@ import {
   parseIsoDate,
   toIsoDate,
 } from "../date-picker";
+import { labelOf, stringOf, stringsFor, textKey } from "../i18n";
 import BaseOverlay from "./BaseOverlay.astro";
 import Button from "./Button.astro";
 import ButtonIcon from "./ButtonIcon.astro";
@@ -33,6 +34,10 @@ type BaseOverlayProps = ComponentProps<typeof BaseOverlay>;
 // where the dates are typed in two outlined text fields instead, and back; the range picked or
 // typed carries across.
 //
+// Its words are the page's language's, from `src/i18n/` (ADR-0047): Astro's current locale's as
+// it's built, then, in the browser, those of the language its dates are written in. Its
+// supporting texts and its ends' names are content, which a page can set.
+//
 // No bgColor: M3 fixes the picker at Surface Container High (BaseOverlay's default).
 type Props = Omit<
   BaseOverlayProps,
@@ -46,33 +51,19 @@ type Props = Omit<
   min?: string;
   // The last date people can pick, as `YYYY-MM-DD`
   max?: string;
-  // The header's supporting text, which also names the dialog, for pages in other languages
+  // The header's supporting text, which also names the dialog; "Select dates" in the page's
+  // language without one
   supportingText?: string;
-  // The headline's words for a start date not yet picked, and what screen readers hear before
-  // it, for pages in other languages
+  // The headline's words for a start date not yet picked, what screen readers hear before it,
+  // and the start field's label; "Start date" in the page's language without one
   startLabel?: string;
-  // The headline's words for an end date not yet picked, and what screen readers hear before it,
-  // for pages in other languages
+  // The same for the end date; "End date" in the page's language without one
   endLabel?: string;
-  // The cancel button's text and the close icon button's accessible name and tooltip, for pages
-  // in other languages
-  closeLabel?: string;
-  // The save button's text, for pages in other languages
-  confirmLabel?: string;
   // Which mode it opens in: the calendar, or the date input, where the dates are typed, as M3
   // suggests for dates that don't need a calendar
   mode?: "calendar" | "input";
-  // The supporting text in the date input, for pages in other languages
+  // The supporting text in the date input; "Enter dates" in the page's language without one
   inputSupportingText?: string;
-  // The mode toggle's accessible name and tooltip in the calendar, and in the date input, for
-  // pages in other languages
-  inputModeLabel?: string;
-  calendarModeLabel?: string;
-  // The date input's errors, `{pattern}` replaced with its hint ("MM/DD/YYYY") and `{date}` with
-  // the date typed, for pages in other languages; the last for a start after the end
-  invalidFormatMessage?: string;
-  notAllowedMessage?: string;
-  invalidRangeMessage?: string;
 };
 
 const {
@@ -81,18 +72,11 @@ const {
   end,
   min,
   max,
-  supportingText = "Select dates",
-  startLabel = "Start date",
-  endLabel = "End date",
-  closeLabel = "Cancel",
-  confirmLabel = "Save",
+  supportingText,
+  startLabel,
+  endLabel,
   mode = "calendar",
-  inputSupportingText = "Enter dates",
-  inputModeLabel = "Switch to text input mode",
-  calendarModeLabel = "Switch to calendar input mode",
-  invalidFormatMessage = "Date does not match expected pattern: {pattern}",
-  notAllowedMessage = "Date not allowed: {date}",
-  invalidRangeMessage = "Invalid date range input",
+  inputSupportingText,
   class: classList,
   overlayClass,
   ...attrs
@@ -151,6 +135,13 @@ for (const [name, date] of [
 
 // An id for one of the picker's parts, unique on the page
 const partId = (name: string) => `${id}-${name}`;
+const strings = stringsFor(Astro.currentLocale);
+// The range's ends' names: the page's, or else the page's language's, marked to be translated
+const endNames = { start: startLabel, end: endLabel };
+const endKeys = {
+  start: "datePicker.startDate",
+  end: "datePicker.endDate",
+} as const;
 // The save button's two copies, in the compact header and the action row, differ only in class
 const confirmProps = {
   command: "close",
@@ -195,9 +186,6 @@ const confirmProps = {
   data-ac-date-picker-range-initial-mode={mode}
   data-ac-date-picker-range-supporting-text={supportingText}
   data-ac-date-picker-range-input-supporting-text={inputSupportingText}
-  data-ac-date-picker-range-invalid-format-message={invalidFormatMessage}
-  data-ac-date-picker-range-not-allowed-message={notAllowedMessage}
-  data-ac-date-picker-range-invalid-range-message={invalidRangeMessage}
   {...attrs}
 >
   {/* M3's Specs: a 128px header. Compact, its top row holds the close icon button and Save; the
@@ -211,13 +199,13 @@ const confirmProps = {
       <ButtonIcon
         class="text-(--theme-color-on-surface)"
         icon="close"
-        label={closeLabel}
+        {...labelOf(strings, "datePicker.cancel")}
         command="request-close"
         commandfor={id}
         data-ac-date-picker-range-part="close"
       />
       <Button class="ms-auto" {...confirmProps}>
-        {confirmLabel}
+        <span {...textKey("datePicker.save")}>{strings.datePicker.save}</span>
       </Button>
     </div>
     <p
@@ -225,7 +213,9 @@ const confirmProps = {
       id={partId("supporting-text")}
       data-ac-date-picker-range-part="supporting-text"
     >
-      {isInput ? inputSupportingText : supportingText}
+      {isInput
+        ? (inputSupportingText ?? strings.datePicker.enterDates)
+        : (supportingText ?? strings.datePicker.selectDates)}
     </p>
     <div class="flex items-center gap-1 pe-3 pt-1 pb-1 medium:pt-12">
       <p
@@ -233,19 +223,29 @@ const confirmProps = {
         aria-hidden="true"
         data-ac-date-picker-range-part="headline"
       >
-        {startLabel} – {endLabel}
+        {endNames.start ?? (
+          <span {...textKey(endKeys.start)}>
+            {stringOf(strings, endKeys.start)}
+          </span>
+        )}{" "}
+        –{" "}
+        {endNames.end ?? (
+          <span {...textKey(endKeys.end)}>
+            {stringOf(strings, endKeys.end)}
+          </span>
+        )}
       </p>
       <ButtonIcon
         class="text-(--theme-color-on-surface-variant)"
         icon="edit"
-        label={inputModeLabel}
+        {...labelOf(strings, "datePicker.inputMode")}
         hidden={isInput}
         data-ac-date-picker-range-part="to-input"
       />
       <ButtonIcon
         class="text-(--theme-color-on-surface-variant)"
         icon="calendar_month"
-        label={calendarModeLabel}
+        {...labelOf(strings, "datePicker.calendarMode")}
         hidden={!isInput}
         data-ac-date-picker-range-part="to-calendar"
       />
@@ -298,7 +298,11 @@ const confirmProps = {
         spellcheck="false"
         data-ac-date-picker-range-part={`${which}-field`}
       >
-        {which === "start" ? startLabel : endLabel}
+        {endNames[which] ?? (
+          <span {...textKey(endKeys[which])}>
+            {stringOf(strings, endKeys[which])}
+          </span>
+        )}
         <span
           slot="supporting-text"
           data-ac-date-picker-range-part={`${which}-helper`}
@@ -317,9 +321,11 @@ const confirmProps = {
       variant="text"
       data-ac-date-picker-range-part="cancel"
     >
-      {closeLabel}
+      <span {...textKey("datePicker.cancel")}>{strings.datePicker.cancel}</span>
     </Button>
-    <Button {...confirmProps}>{confirmLabel}</Button>
+    <Button {...confirmProps}>
+      <span {...textKey("datePicker.save")}>{strings.datePicker.save}</span>
+    </Button>
   </div>
 
   {/* The range as picked, in full, for screen readers: "Start date: Thursday, August 17, 2023,
@@ -360,8 +366,15 @@ const confirmProps = {
     type CalendarDate,
     type DateInputFormat,
     type DateRange,
+    dayClasses,
   } from "../date-picker";
-  import { closeOnScrimClick, springTiming } from "../utils";
+  import { stringsFor, translate, type Strings } from "../i18n";
+  import {
+    animateMotion,
+    closeOnScrimClick,
+    partFinder,
+    setText,
+  } from "../utils";
 
   // Colors and opacity change on fast effects, the theme's default transition, and not at all
   // under reduced motion.
@@ -370,18 +383,12 @@ const confirmProps = {
   // range's ends are filled in primary, in on-primary, and the days between are in
   // on-secondary-container over the band. An allowed day shows M3's state layer, 8% hovered and
   // 10% focused or pressed. A day outside the allowed range is at 38%, as Compose's disabled days.
-  const dayClasses = [
-    "relative isolate mx-auto grid size-10 cursor-pointer place-items-center rounded-full border border-transparent text-base leading-6 tracking-[0.5px] text-(--theme-color-on-surface) outline-none",
-    "motion-safe:transition-colors",
-    "before:absolute before:-inset-px before:-z-10 before:rounded-full before:bg-current before:opacity-0 motion-safe:before:transition-opacity",
-    "focus-visible:ring-3 focus-visible:ring-(--theme-color-focus-ring-on-bg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-color-wrapper-bg)",
-    "not-aria-disabled:hover:before:opacity-8 not-aria-disabled:focus-visible:before:opacity-10 not-aria-disabled:active:before:opacity-10",
-    "after:absolute after:-inset-1.25",
+  const dayButtonClasses = [
+    ...dayClasses,
     // Today keeps its outline in the band, as Compose's, where only the ends count as selected
     "aria-[current=date]:border-(--theme-color-primary) group-not-aria-selected:aria-[current=date]:text-(--theme-color-primary)",
     "group-data-[ac-date-picker-range-day=middle]:text-(--theme-color-on-secondary-container)",
     "group-data-ac-date-picker-range-filled:bg-(--theme-color-primary) group-data-ac-date-picker-range-filled:text-(--theme-color-on-primary)",
-    "aria-disabled:cursor-default aria-disabled:opacity-38",
   ].join(" ");
 
   // A day's cell. M3's in-range active indicator: a 40px band in secondary-container behind the
@@ -408,6 +415,9 @@ const confirmProps = {
     firstDayOfWeek: number;
     min: CalendarDate | null;
     max: CalendarDate | null;
+    // The words of the language the dates are written in, and the page's own for its content
+    strings: Strings;
+    texts: { supporting: string; inputSupporting: string };
     labels: { start: string; end: string };
     // The last range saved, which cancelling puts back
     committed: DateRange;
@@ -427,15 +437,7 @@ const confirmProps = {
   type Mode = "calendar" | "input";
   type RangeEnd = "start" | "end";
 
-  const part = <T extends HTMLElement = HTMLElement>(
-    { dialog }: Picker,
-    name: string
-  ) => dialog.querySelector<T>(`[data-ac-date-picker-range-part="${name}"]`)!;
-
-  // A live region's text is written only when it changes, so it isn't heard again for nothing
-  const setText = (element: HTMLElement, text: string) => {
-    if (element.textContent !== text) element.textContent = text;
-  };
+  const part = partFinder<Picker>("date-picker-range", ({ dialog }) => dialog);
 
   const monthKey = ({ year, month }: { year: number; month: number }) =>
     `${year}-${String(month).padStart(2, "0")}`;
@@ -513,7 +515,7 @@ const confirmProps = {
         const date = { year, month, day };
         const button = document.createElement("button");
         button.type = "button";
-        button.className = dayClasses;
+        button.className = dayButtonClasses;
         button.dataset.acDatePickerRangeDate = toIsoDate(date);
         button.textContent = formatDate(picker.locale, date, {
           day: "numeric",
@@ -611,8 +613,6 @@ const confirmProps = {
   // The date input's two text fields, and their errors, in their supporting text's place
   const field = (picker: Picker, which: RangeEnd) =>
     part<HTMLInputElement>(picker, `${which}-field`);
-  const message = ({ dialog }: Picker, name: string) =>
-    dialog.getAttribute(`data-ac-date-picker-range-${name}-message`) ?? "";
 
   // What a field holds, as Compose's checks: its pattern, then the allowed range, then, for the
   // field being edited, the range's order, a start after the end or an end before the start
@@ -624,12 +624,11 @@ const confirmProps = {
       picker.min,
       picker.max
     );
+    const { invalidFormat, notAllowed, invalidRange } =
+      picker.strings.datePicker;
     const error = dateInputError(
       check,
-      {
-        invalidFormat: message(picker, "invalid-format"),
-        notAllowed: message(picker, "not-allowed"),
-      },
+      { invalidFormat, notAllowed },
       picker.locale,
       picker.format
     );
@@ -643,7 +642,7 @@ const confirmProps = {
     ).date;
     const order = other ? compareDates(check.date, other) : 0;
     if ((which === "start" && order > 0) || (which === "end" && order < 0))
-      return { date: null, error: message(picker, "invalid-range") };
+      return { date: null, error: invalidRange };
     return { date: check.date, error: "" };
   };
 
@@ -701,11 +700,7 @@ const confirmProps = {
     field(picker, "start").autofocus = isInput;
     setText(
       part(picker, "supporting-text"),
-      dialog.getAttribute(
-        isInput
-          ? "data-ac-date-picker-range-input-supporting-text"
-          : "data-ac-date-picker-range-supporting-text"
-      ) ?? ""
+      isInput ? picker.texts.inputSupporting : picker.texts.supporting
     );
     if (isInput) {
       picker.edited = null;
@@ -726,15 +721,6 @@ const confirmProps = {
     if (section) months.scrollTop = section.offsetTop - months.offsetTop;
   };
 
-  const animate = (
-    element: Element,
-    keyframes: Keyframe[],
-    timing: "fast-spatial" | "fast-effects"
-  ) => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    element.animate(keyframes, springTiming(timing));
-  };
-
   // Switches mode, keeping the range picked or typed: the calendar opens on the month it starts
   // in. As Compose's, the new content slides in and fades in, as the dialog's height moves to fit
   // it (fast spatial and fast effects, off with reduced motion). Focus goes to the start field,
@@ -750,12 +736,12 @@ const confirmProps = {
     const to = panel.getBoundingClientRect().height;
     const content = part(picker, mode);
     if (from !== to)
-      animate(
+      animateMotion(
         panel,
         [{ height: `${from}px` }, { height: `${to}px` }],
         "fast-spatial"
       );
-    animate(
+    animateMotion(
       content,
       [
         { translate: `0 ${mode === "input" ? 48 : -48}px` },
@@ -763,7 +749,7 @@ const confirmProps = {
       ],
       "fast-spatial"
     );
-    animate(content, [{ opacity: 0 }, { opacity: 1 }], "fast-effects");
+    animateMotion(content, [{ opacity: 0 }, { opacity: 1 }], "fast-effects");
     if (mode === "input") field(picker, "start").focus();
     else dayButton(picker, picker.focused)?.focus({ preventScroll: true });
   };
@@ -784,11 +770,15 @@ const confirmProps = {
       const value = dialog.getAttribute(`data-ac-date-picker-range-${name}`);
       return value ? parseIsoDate(value) : null;
     };
-    // The page's language, with the browser's region when the page names none
+    // The page's language, with the browser's region when the page names none; its words are
+    // the picker's too, but for the content the page gave
     const locale = pickerLocale(
       dialog.closest("[lang]")?.getAttribute("lang") ?? null,
       navigator.languages
     );
+    const strings = stringsFor(locale);
+    translate(dialog, strings);
+    const { dataset } = dialog;
     const committed = { start: readDate("start"), end: readDate("end") };
     const initialMode =
       dialog.dataset.acDatePickerRangeInitialMode === "input"
@@ -797,12 +787,22 @@ const confirmProps = {
     const picker: Picker = {
       dialog,
       locale,
+      strings,
+      texts: {
+        supporting:
+          dataset.acDatePickerRangeSupportingText ??
+          strings.datePicker.selectDates,
+        inputSupporting:
+          dataset.acDatePickerRangeInputSupportingText ??
+          strings.datePicker.enterDates,
+      },
       firstDayOfWeek: firstDayOfWeekFor(locale),
       min: readDate("min"),
       max: readDate("max"),
       labels: {
-        start: dialog.dataset.acDatePickerRangeStartLabel ?? "",
-        end: dialog.dataset.acDatePickerRangeEndLabel ?? "",
+        start:
+          dataset.acDatePickerRangeStartLabel ?? strings.datePicker.startDate,
+        end: dataset.acDatePickerRangeEndLabel ?? strings.datePicker.endDate,
       },
       committed,
       range: { ...committed },
