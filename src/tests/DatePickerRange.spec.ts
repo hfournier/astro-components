@@ -13,9 +13,10 @@ import {
 // Each case on /tests/date-picker-range is a Section with data-testid="date-picker-range-<caseId>"
 // holding a button that opens one DatePickerRange: default (nothing picked), value (August 17 to
 // September 5, 2023 picked), allowed (nothing picked, November 15, 2023 to February 10, 2024
+// allowed), input (opening in the date input, nothing picked, August 10 to September 20, 2023
 // allowed), locale (in French, August 17 to 24 picked) and rtl (in Hebrew, right to left, August
 // 17 to 24 picked). The clock is fixed at August 20, 2023, a Sunday.
-type CaseId = "default" | "value" | "allowed" | "locale" | "rtl";
+type CaseId = "default" | "value" | "allowed" | "input" | "locale" | "rtl";
 
 const TODAY = new Date("2023-08-20T10:00:00");
 
@@ -496,5 +497,205 @@ test.describe("DatePickerRange: languages and direction", () => {
     expect(b.x).toBeLessThan(a.x);
     await page.keyboard.press("ArrowLeft");
     expect(await focusedDate(page)).toBe("2023-08-18");
+  });
+});
+
+test.describe("DatePickerRange: the date input", () => {
+  const field = (page: Page, caseId: CaseId, which: "start" | "end") =>
+    part(page, caseId, `${which}-field`);
+  const error = (page: Page, caseId: CaseId, which: "start" | "end") =>
+    part(page, caseId, `${which}-helper`);
+
+  test("the edit icon switches to start and end fields, keeping the range", async ({
+    page,
+  }) => {
+    await open(page, "value");
+    const toInput = part(page, "value", "to-input");
+    await expect(toInput).toHaveAccessibleName("Switch to text input mode");
+    await press(page, toInput);
+    await expect(part(page, "value", "calendar")).toBeHidden();
+    await expect(field(page, "value", "start")).toBeFocused();
+    await expect(field(page, "value", "start")).toHaveAccessibleName(
+      "Start date"
+    );
+    await expect(field(page, "value", "end")).toHaveAccessibleName("End date");
+    await expect(field(page, "value", "start")).toHaveValue("08/17/2023");
+    await expect(field(page, "value", "end")).toHaveValue("09/05/2023");
+    await expect(field(page, "value", "end")).toHaveAttribute(
+      "placeholder",
+      "MM/DD/YYYY"
+    );
+    await expect(dialog(page, "value")).toHaveAccessibleName("Enter dates");
+  });
+
+  test("the fields sit side by side, 8px apart, 24px from the sides", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 900, height: 800 });
+    await open(page, "input");
+    const panel = await box(dialog(page, "input").locator("> *"));
+    const start = await box(
+      field(page, "input", "start").locator(
+        "xpath=ancestor::*[@data-ac-text-field][1]"
+      )
+    );
+    const end = await box(
+      field(page, "input", "end").locator(
+        "xpath=ancestor::*[@data-ac-text-field][1]"
+      )
+    );
+    expect(start.x - panel.x).toBe(24);
+    expect(end.x - (start.x + start.width)).toBe(8);
+    expect(panel.x + panel.width - (end.x + end.width)).toBe(24);
+    expect(start.y).toBe(end.y);
+    // In the date input, the dialog is only as tall as its content
+    expect(panel.height).toBeLessThan(400);
+  });
+
+  test("a range typed is picked, shown in the headline, saved, and kept back in the calendar", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    await expect(field(page, "input", "start")).toBeFocused();
+    await page.keyboard.type("8/12/2023");
+    await expect(visiblePart(page, "input", "confirm")).toBeDisabled();
+    await page.keyboard.press("Tab");
+    await expect(field(page, "input", "start")).toHaveValue("08/12/2023");
+    await expect(field(page, "input", "end")).toBeFocused();
+    await page.keyboard.type("8.20.2023");
+    expect(await headline(page, "input")).toBe("Aug 12 – 20, 2023");
+    await expect(visiblePart(page, "input", "confirm")).toBeEnabled();
+    await press(page, part(page, "input", "to-calendar"));
+    expect(await focusedDate(page)).toBe("2023-08-12");
+    await expect(cell(page, "input", "2023-08-15")).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    await press(page, visiblePart(page, "input", "confirm"));
+    expect(await returnValue(page, "input")).toBe("2023-08-12/2023-08-20");
+  });
+
+  test("a start after the end is an error, as is a date not allowed or not matching the pattern", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    await field(page, "input", "end").fill("08/15/2023");
+    await field(page, "input", "start").fill("08/18/2023");
+    await page.keyboard.press("Enter");
+    await expect(field(page, "input", "start")).toHaveAttribute(
+      "aria-invalid",
+      "true"
+    );
+    await expect(error(page, "input", "start")).toHaveText(
+      "Invalid date range input"
+    );
+    await expect(visiblePart(page, "input", "confirm")).toBeDisabled();
+    // Put right, the error goes
+    await field(page, "input", "start").fill("08/11/2023");
+    await expect(error(page, "input", "start")).toHaveText("MM/DD/YYYY");
+    await field(page, "input", "end").fill("10/01/2023");
+    await page.keyboard.press("Enter");
+    await expect(error(page, "input", "end")).toHaveText(
+      "Date not allowed: Oct 1, 2023"
+    );
+    await field(page, "input", "end").fill("2023/31/12");
+    await page.keyboard.press("Enter");
+    await expect(error(page, "input", "end")).toHaveText(
+      "Date does not match expected pattern: MM/DD/YYYY"
+    );
+  });
+
+  test("an end typed before the start is the end's error, and the start keeps its date", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    await field(page, "input", "start").fill("08/20/2023");
+    await field(page, "input", "end").fill("08/12/2023");
+    await page.keyboard.press("Enter");
+    await expect(error(page, "input", "end")).toHaveText(
+      "Invalid date range input"
+    );
+    await expect(field(page, "input", "start")).not.toHaveAttribute(
+      "aria-invalid"
+    );
+    expect(await headline(page, "input")).toBe("Aug 20, 2023 – End date");
+  });
+
+  test("its fields' colors, in light and dark, and the toggle's 48px target", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    const input = field(page, "input", "start");
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await settled(page);
+      const color = (token: string) =>
+        resolvedColor(page, `var(--theme-color-${token})`);
+      expect(await css(input, "caret-color")).toBe(await color("primary"));
+      expect(await css(input, "color")).toBe(await color("on-surface"));
+      expect(await css(error(page, "input", "end"), "color")).toBe(
+        await color("on-surface-variant")
+      );
+      expect(await css(part(page, "input", "to-calendar"), "color")).toBe(
+        await color("on-surface-variant")
+      );
+    }
+    const toggle = part(page, "input", "to-calendar");
+    const target = await toggle.evaluate((el) =>
+      Math.max(
+        el.getBoundingClientRect().width,
+        parseFloat(getComputedStyle(el, "::after").width) || 0
+      )
+    );
+    expect(target).toBeGreaterThanOrEqual(48);
+    await toggle.focus();
+    await expectFocusRing(toggle);
+  });
+
+  test("right to left, the start field is on the right", async ({ page }) => {
+    await open(page, "rtl");
+    await press(page, part(page, "rtl", "to-input"));
+    const start = await box(field(page, "rtl", "start"));
+    const end = await box(field(page, "rtl", "end"));
+    expect(start.x).toBeGreaterThan(end.x);
+  });
+
+  test("with reduced motion, switching modes doesn't animate", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page, "value");
+    await press(page, part(page, "value", "to-input"));
+    expect(
+      await dialog(page, "value").evaluate(
+        (el) => el.getAnimations({ subtree: true }).length
+      )
+    ).toBe(0);
+  });
+
+  test("cancelling puts back the mode it opens in and the range saved last", async ({
+    page,
+  }) => {
+    await open(page, "value");
+    await press(page, part(page, "value", "to-input"));
+    await field(page, "value", "end").fill("09/10/2023");
+    await page.keyboard.press("Escape");
+    await open(page, "value");
+    await expect(part(page, "value", "months")).toBeVisible();
+    expect(await headline(page, "value")).toBe("Aug 17 – Sep 5, 2023");
+  });
+
+  test("its header is still 128px, the toggle at the headline's end", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 400, height: 800 });
+    await open(page, "value");
+    const panel = await box(dialog(page, "value").locator("> *"));
+    const toggle = await box(part(page, "value", "to-input"));
+    const headlineBox = await box(part(page, "value", "headline"));
+    expect(toggle.x + toggle.width).toBeGreaterThan(
+      headlineBox.x + headlineBox.width
+    );
+    expect(panel.y + 128).toBeGreaterThanOrEqual(toggle.y + toggle.height);
   });
 });

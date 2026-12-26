@@ -1,0 +1,14 @@
+---
+title: Date input
+description: With `mode="input"`, it opens in the date input, where the date is typed, as M3 suggests for a date people know, such as a date of birth. Its label says what the date is for, and the calendar is a tap on its mode toggle away.
+---
+
+<Button command="show-modal" commandfor="date-picker-input-example">Enter your date of birth</Button>
+
+<DatePickerModal
+  id="date-picker-input-example"
+  mode="input"
+  min="1900-01-01"
+  max="2023-08-20"
+  inputLabel="Date of birth"
+/>

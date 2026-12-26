@@ -13,7 +13,7 @@ We decided:
 7. **The keys are M3's Accessibility page's:** the arrows a day or a week, Home and End the month's first and last day (M3's table, rather than the WAI-ARIA example's week ends), Page Up and Down a month, with Shift a year, Enter picks the day and closes the picker with it, as the table's "closes the calendar and saves the selected date", and Shift+Y opens the year view. Space and a click pick without closing, as OK confirms on touch.
 8. **The motion is M3's fast springs:** a new month slides 48px from the side it comes from on fast spatial while it fades in on fast effects, standing in for Compose's horizontal paging; the year view grows down (clip-path, fast spatial) and fades in (fast effects); the menu button's arrow turns on fast spatial; colors and state layers change on fast effects.
 
-We left out the mode toggle (the edit icon that switches to the modal date input), which is #220's, and the optional Clear button.
+We left out the optional Clear button. The mode toggle (the edit icon that switches to the modal date input) came with #220 (ADR-0045).
 
 ## Consequences
 

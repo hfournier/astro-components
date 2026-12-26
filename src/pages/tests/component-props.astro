@@ -112,6 +112,14 @@ const cases: Record<string, [AstroComponentFactory, Record<string, unknown>]> =
       DatePickerModal,
       { id: "date-picker", value: "2023-07-01", min: "2023-08-01" },
     ],
+    "date-picker-modal-mode": [
+      DatePickerModal,
+      { id: "date-picker", mode: "text" },
+    ],
+    "date-picker-range-mode": [
+      DatePickerRange,
+      { id: "date-range", mode: "text" },
+    ],
     "date-picker-range-format": [
       DatePickerRange,
       { id: "date-range", start: "2023-8-17" },
