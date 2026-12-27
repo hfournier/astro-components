@@ -264,6 +264,33 @@ test.describe("TimePickerDial: the dial by pointer", () => {
   });
 });
 
+test.describe("TimePickerDial: overflow", () => {
+  test("whatever the selector's turn, nothing overflows the dialog, so it never scrolls or moves", async ({
+    page,
+  }) => {
+    const overflow = () =>
+      dialog(page, "vertical").evaluate((el) => [
+        el.scrollWidth - el.clientWidth,
+        el.scrollHeight - el.clientHeight,
+      ]);
+    await open(page, "vertical");
+    for (const hour of [7, 1, 2, 3, 4, 5]) {
+      await part(page, "vertical", "hour").click();
+      await number(page, "vertical", hour).click();
+      await settled(page);
+      expect(await overflow(), `at ${hour}`).toEqual([0, 0]);
+    }
+    // and in the middle of a drag, between numbers
+    const at = await dialPoint(page, "vertical", 50, 100);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    const to = await dialPoint(page, "vertical", 70, 100);
+    await page.mouse.move(to.x, to.y, { steps: 4 });
+    expect(await overflow()).toEqual([0, 0]);
+    await page.mouse.up();
+  });
+});
+
 test.describe("TimePickerDial: 24 hours", () => {
   test("has no period selector, 0 to 11 on the outer ring and 12 to 23 on the inner", async ({
     page,

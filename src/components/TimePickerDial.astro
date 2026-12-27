@@ -208,19 +208,24 @@ const fieldClasses = [
       aria-label={strings.timePicker.selectHour}
       data-ac-time-picker-dial-part="dial"
     >
-      <div
-        class="pointer-events-none absolute inset-0 rotate-(--ac-time-picker-dial-turn)"
-        aria-hidden="true"
-        data-ac-time-picker-dial-part="selector"
-      >
+      {/* Each turning layer sits in a still circle that clips it: a square turned off a right
+           angle reaches past the dial, and would make the dialog scroll as the selector turns.
+           What it draws stays within the dial. */}
+      <div class="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
         <div
-          class="absolute left-[calc(50%-1px)] top-[calc(50%-var(--ac-time-picker-dial-reach)+24px)] h-[calc(var(--ac-time-picker-dial-reach)-24px)] w-0.5 bg-(--theme-color-primary)"
-          data-ac-time-picker-dial-part="track"
-        ></div>
-        <div
-          class="absolute left-[calc(50%-4px)] top-[calc(50%-4px)] size-2 rounded-full bg-(--theme-color-primary)"
-          data-ac-time-picker-dial-part="center"
-        ></div>
+          class="absolute inset-0 rotate-(--ac-time-picker-dial-turn)"
+          aria-hidden="true"
+          data-ac-time-picker-dial-part="selector"
+        >
+          <div
+            class="absolute left-[calc(50%-1px)] top-[calc(50%-var(--ac-time-picker-dial-reach)+24px)] h-[calc(var(--ac-time-picker-dial-reach)-24px)] w-0.5 bg-(--theme-color-primary)"
+            data-ac-time-picker-dial-part="track"
+          ></div>
+          <div
+            class="absolute left-[calc(50%-4px)] top-[calc(50%-4px)] size-2 rounded-full bg-(--theme-color-primary)"
+            data-ac-time-picker-dial-part="center"
+          ></div>
+        </div>
       </div>
       <div
         class="absolute inset-0"
@@ -230,19 +235,21 @@ const fieldClasses = [
            copy of the numbers in on-primary turned back by as much, so the part of a number
            under it is on-primary wherever it stops. Its state layer shows the number picked
            being hovered. */}
-      <div
-        class="pointer-events-none absolute inset-0 rotate-(--ac-time-picker-dial-turn) [clip-path:circle(24px_at_50%_calc(50%-var(--ac-time-picker-dial-reach)))]"
-        aria-hidden="true"
-        data-ac-time-picker-dial-part="handle"
-      >
+      <div class="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
         <div
-          class="absolute left-[calc(50%-24px)] top-[calc(50%-var(--ac-time-picker-dial-reach)-24px)] size-12 rounded-full bg-(--theme-color-primary) before:absolute before:inset-0 before:rounded-full before:bg-(--theme-color-on-primary) before:opacity-0 motion-safe:before:transition-opacity"
-          data-ac-time-picker-dial-part="handle-circle"
-        ></div>
-        <div
-          class="absolute inset-0 -rotate-(--ac-time-picker-dial-turn) text-(--theme-color-on-primary)"
-          data-ac-time-picker-dial-part="handle-numbers"
-        ></div>
+          class="absolute inset-0 rotate-(--ac-time-picker-dial-turn) [clip-path:circle(24px_at_50%_calc(50%-var(--ac-time-picker-dial-reach)))]"
+          aria-hidden="true"
+          data-ac-time-picker-dial-part="handle"
+        >
+          <div
+            class="absolute left-[calc(50%-24px)] top-[calc(50%-var(--ac-time-picker-dial-reach)-24px)] size-12 rounded-full bg-(--theme-color-primary) before:absolute before:inset-0 before:rounded-full before:bg-(--theme-color-on-primary) before:opacity-0 motion-safe:before:transition-opacity"
+            data-ac-time-picker-dial-part="handle-circle"
+          ></div>
+          <div
+            class="absolute inset-0 -rotate-(--ac-time-picker-dial-turn) text-(--theme-color-on-primary)"
+            data-ac-time-picker-dial-part="handle-numbers"
+          ></div>
+        </div>
       </div>
     </div>
   </div>
