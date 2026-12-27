@@ -1,5 +1,7 @@
 # The date input is a mode of each date picker, and reads what's typed without a mask
 
+> **Superseded in part by ADR-0047**: the messages and the mode toggle's names are no longer props, but come from the translation files in `src/i18n/`, in the language the dates are written in. The supporting text, the date input's label and the range's `startLabel` and `endLabel` stay props, defaulting to the translation. Everything else below still stands.
+
 M3's modal date input (#220) is the modal date picker with the date typed instead: the same header, its supporting text "Enter date", its mode toggle switched to a calendar icon, and an outlined text field, or start and end fields for a range, in the calendar's place. M3's Accessibility page has the edit icon switch to it, each field a tab stop, and asks that a date not be formatted as it's typed ("input masks"), but after Enter or on leaving the field, accepting dashes, spaces, slashes, dots and missing leading zeros. Compose builds it as a `DisplayMode` of `DatePicker` and `DateRangePicker`, with a `DateInputValidator` (the pattern, the year range, the selectable dates, the range's order) and an output transformation that does mask the digits.
 
 We decided:

@@ -481,6 +481,35 @@ test.describe("DatePickerRange: languages and direction", () => {
     );
   });
 
+  test("its words are its page's language's, from its translation, though built in English", async ({
+    page,
+  }) => {
+    await open(page, "locale");
+    await expect(dialog(page, "locale")).toHaveAccessibleName(
+      "Sélectionner des dates"
+    );
+    await expect(visiblePart(page, "locale", "cancel")).toHaveText("Annuler");
+    await expect(visiblePart(page, "locale", "confirm")).toHaveText(
+      "Enregistrer"
+    );
+    await expect(part(page, "locale", "to-input")).toHaveAccessibleName(
+      "Passer au mode de saisie Texte"
+    );
+    await press(page, part(page, "locale", "to-input"));
+    await expect(part(page, "locale", "start-field")).toHaveAccessibleName(
+      "Date de début"
+    );
+    await expect(part(page, "locale", "end-field")).toHaveAccessibleName(
+      "Date de fin"
+    );
+  });
+
+  test("in Hebrew, its words are Hebrew's", async ({ page }) => {
+    await open(page, "rtl");
+    await expect(dialog(page, "rtl")).toHaveAccessibleName("בחירת תאריכים");
+    await expect(visiblePart(page, "rtl", "confirm")).toHaveText("שמירה");
+  });
+
   test("right to left, the band runs from the start's middle to its left", async ({
     page,
   }) => {
