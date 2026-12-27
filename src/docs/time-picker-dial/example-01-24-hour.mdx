@@ -1,0 +1,13 @@
+---
+title: 24-hour clock
+description: With `is24Hour`, the picker has no period selector, and its dial has an inner ring for 12 to 23. Without it, the picker takes its page's language's clock.
+---
+
+<Button command="show-modal" commandfor="time-picker-24-hour-example">Pick a departure time</Button>
+
+<TimePickerDial
+  id="time-picker-24-hour-example"
+  value="17:45"
+  is24Hour
+  aria-label="Select departure time"
+/>

@@ -103,11 +103,16 @@ export const labelOf = (strings: Strings, key: StringKey) => ({
  * @param strings - The language's strings.
  */
 export const translate = (root: ParentNode, strings: Strings) => {
-  for (const element of root.querySelectorAll<HTMLElement>("[data-ac-text]")) {
+  // The root too, as a dialog named by its own aria-label
+  const marked = (selector: string) => [
+    ...(root instanceof HTMLElement && root.matches(selector) ? [root] : []),
+    ...root.querySelectorAll<HTMLElement>(selector),
+  ];
+  for (const element of marked("[data-ac-text]")) {
     const text = stringOf(strings, element.dataset.acText as StringKey);
     if (element.textContent !== text) element.textContent = text;
   }
-  for (const element of root.querySelectorAll<HTMLElement>("[data-ac-label]")) {
+  for (const element of marked("[data-ac-label]")) {
     const label = stringOf(strings, element.dataset.acLabel as StringKey);
     if (element.getAttribute("aria-label") === label) continue;
     element.setAttribute("aria-label", label);

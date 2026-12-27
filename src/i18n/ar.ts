@@ -25,4 +25,19 @@ export default {
     notAllowed: "\u200fالتاريخ غير مسموح به: {date}",
     invalidRange: "إدخال نطاق زمني غير صالح",
   },
+  timePicker: {
+    selectTime: "اختيار الوقت",
+    hour: "ساعة",
+    minute: "دقيقة",
+    selectHour: "اختيار الساعة",
+    selectMinutes: "اختيار الدقائق",
+    selectPeriod: 'يُرجى اختيار "ص" أو "م".',
+    am: "ص",
+    pm: "م",
+    hourOf12: "الساعة {value} من 12", // not in Compose
+    hourOf24: "الساعة {value}", // not in Compose
+    minuteOf60: "الدقيقة {value} من 60", // not in Compose
+    cancel: "إلغاء", // not in Compose
+    ok: "حسنًا", // not in Compose
+  },
 } satisfies Strings;

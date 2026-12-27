@@ -25,4 +25,19 @@ export default {
     notAllowed: "Fecha no permitida: {date}",
     invalidRange: "El intervalo de fechas no es válido",
   },
+  timePicker: {
+    selectTime: "Selecciona la hora",
+    hour: "Hora",
+    minute: "Minutos",
+    selectHour: "Seleccionar hora",
+    selectMinutes: "Seleccionar minutos",
+    selectPeriod: "Selecciona AM o PM",
+    am: "a. m.",
+    pm: "p. m.",
+    hourOf12: "Hora {value} de 12", // not in Compose
+    hourOf24: "Hora {value}", // not in Compose
+    minuteOf60: "Minuto {value} de 60", // not in Compose
+    cancel: "Cancelar", // not in Compose
+    ok: "Aceptar", // not in Compose
+  },
 } satisfies Strings;

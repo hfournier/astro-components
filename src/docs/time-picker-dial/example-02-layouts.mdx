@@ -1,0 +1,20 @@
+---
+title: Layouts
+description: With `layout="vertical"` or `layout="horizontal"`, the picker keeps one layout whatever the window. By default it takes the horizontal one in a wide landscape window, and the vertical one otherwise.
+---
+
+<div class="flex flex-wrap gap-4">
+  <Button command="show-modal" commandfor="time-picker-vertical-example">Vertical</Button>
+  <Button command="show-modal" commandfor="time-picker-horizontal-example">Horizontal</Button>
+</div>
+
+<TimePickerDial
+  id="time-picker-vertical-example"
+  value="08:15"
+  layout="vertical"
+/>
+<TimePickerDial
+  id="time-picker-horizontal-example"
+  value="08:15"
+  layout="horizontal"
+/>

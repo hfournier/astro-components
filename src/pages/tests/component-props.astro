@@ -54,6 +54,7 @@ import Tab from "../../components/Tab.astro";
 import Tabs from "../../components/Tabs.astro";
 import TextField from "../../components/TextField.astro";
 import TextFieldChips from "../../components/TextFieldChips.astro";
+import TimePickerDial from "../../components/TimePickerDial.astro";
 import ToolbarDocked from "../../components/ToolbarDocked.astro";
 import ToolbarFloating from "../../components/ToolbarFloating.astro";
 import Tooltip from "../../components/Tooltip.astro";
@@ -116,6 +117,14 @@ const cases: Record<string, [AstroComponentFactory, Record<string, unknown>]> =
     "date-picker-modal-mode": [
       DatePickerModal,
       { id: "date-picker", mode: "text" },
+    ],
+    "time-picker-dial-value": [
+      TimePickerDial,
+      { id: "time-picker", value: "7:30 PM" },
+    ],
+    "time-picker-dial-layout": [
+      TimePickerDial,
+      { id: "time-picker", layout: "landscape" },
     ],
     "date-picker-docked-value": [
       DatePickerDocked,

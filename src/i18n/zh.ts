@@ -25,4 +25,19 @@ export default {
     notAllowed: "日期无效：{date}",
     invalidRange: "输入的日期范围无效",
   },
+  timePicker: {
+    selectTime: "选择时间",
+    hour: "小时",
+    minute: "分钟",
+    selectHour: "选择小时",
+    selectMinutes: "选择分钟",
+    selectPeriod: "选择上午或下午",
+    am: "上午",
+    pm: "下午",
+    hourOf12: "{value} 点（12 小时制）", // not in Compose
+    hourOf24: "{value} 点", // not in Compose
+    minuteOf60: "{value} 分（共 60 分）", // not in Compose
+    cancel: "取消", // not in Compose
+    ok: "确定", // not in Compose
+  },
 } satisfies Strings;

@@ -25,4 +25,19 @@ export default {
     notAllowed: "\u200fתאריך לא מורשה: {date}",
     invalidRange: "קלט טווח תאריכים לא חוקי",
   },
+  timePicker: {
+    selectTime: "בחירת שעה",
+    hour: "שעות",
+    minute: "דקות",
+    selectHour: "בחירת שעה",
+    selectMinutes: "בחירת דקות",
+    selectPeriod: "‏צריך לבחור ב-AM או ב-PM",
+    am: "AM",
+    pm: "PM",
+    hourOf12: "שעה {value} מתוך 12", // not in Compose
+    hourOf24: "שעה {value}", // not in Compose
+    minuteOf60: "דקה {value} מתוך 60", // not in Compose
+    cancel: "ביטול", // not in Compose
+    ok: "אישור", // not in Compose
+  },
 } satisfies Strings;
