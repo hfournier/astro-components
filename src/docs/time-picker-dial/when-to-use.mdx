@@ -1,0 +1,10 @@
+Use a dial time picker to pick a time of day, to the minute, such as for an alarm, a reminder or a meeting, where a dialog suits the task. M3 calls the dial the most engaging way to pick a time, and it takes the most room: it's only shown in a dialog, never inline.
+
+- **A time, hour then minutes:** people tap or drag round the dial, and confirm.
+- **12-hour or 24-hour time:** it takes its page's language's clock, or the one `is24Hour` sets.
+
+### When not to use it
+
+- **A time typed, or a time among a form's fields:** M3 suggests its input time picker, where the time is typed.
+- **Preset times or intervals, such as reservation slots:** M3 suggests a [ButtonGroup](/components/button-group) or a [Menu](/components/menu) of the times that can be picked.
+- **Precise times, such as seconds or milliseconds for a stopwatch:** the dial picks hours and minutes only.

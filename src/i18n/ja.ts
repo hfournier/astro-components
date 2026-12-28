@@ -25,4 +25,19 @@ export default {
     notAllowed: "許可されない日付: {date}",
     invalidRange: "入力された期間は無効です",
   },
+  timePicker: {
+    selectTime: "時刻の選択",
+    hour: "時間",
+    minute: "分",
+    selectHour: "時刻を選択",
+    selectMinutes: "分を選択",
+    selectPeriod: "午前または午後を選択",
+    am: "AM",
+    pm: "PM",
+    hourOf12: "{value} 時（12 時間制）", // not in Compose
+    hourOf24: "{value} 時", // not in Compose
+    minuteOf60: "{value} 分（60 分中）", // not in Compose
+    cancel: "キャンセル", // not in Compose
+    ok: "OK", // not in Compose
+  },
 } satisfies Strings;

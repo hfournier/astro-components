@@ -33,6 +33,26 @@ const en = {
     notAllowed: "Date not allowed: {date}",
     invalidRange: "Invalid date range input",
   },
+  timePicker: {
+    // The dial picker's accessible name
+    selectTime: "Select Time",
+    // The hour and minute fields' names, and the dial's, as it shows hours or minutes
+    hour: "Hour",
+    minute: "Minute",
+    selectHour: "Select hour",
+    selectMinutes: "Select minutes",
+    // The period selector and its buttons
+    selectPeriod: "Select AM or PM",
+    am: "AM",
+    pm: "PM",
+    // Each number on the dial, as M3's Accessibility page names them
+    hourOf12: "Hour {value} of 12", // not in Compose
+    hourOf24: "Hour {value}", // not in Compose
+    minuteOf60: "Minute {value} of 60", // not in Compose
+    // The text buttons, Android's own words
+    cancel: "Cancel", // not in Compose
+    ok: "OK", // not in Compose
+  },
 };
 
 // Every language's file has each of English's strings

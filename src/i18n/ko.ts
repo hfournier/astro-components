@@ -26,4 +26,19 @@ export default {
     notAllowed: "날짜 허용 안 됨: {date}",
     invalidRange: "잘못된 기간 입력",
   },
+  timePicker: {
+    selectTime: "시간 선택",
+    hour: "시간",
+    minute: "분",
+    selectHour: "시간 선택",
+    selectMinutes: "분 선택",
+    selectPeriod: "오전 또는 오후를 선택하세요.",
+    am: "오전",
+    pm: "오후",
+    hourOf12: "{value}시(12시간 중)", // not in Compose
+    hourOf24: "{value}시", // not in Compose
+    minuteOf60: "{value}분(60분 중)", // not in Compose
+    cancel: "취소", // not in Compose
+    ok: "확인", // not in Compose
+  },
 } satisfies Strings;

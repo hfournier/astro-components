@@ -25,4 +25,19 @@ export default {
     notAllowed: "Unzulässiges Datum: {date}",
     invalidRange: "Angegebener Zeitraum ungültig",
   },
+  timePicker: {
+    selectTime: "Uhrzeit auswählen",
+    hour: "Stunde",
+    minute: "Minute",
+    selectHour: "Stunde auswählen",
+    selectMinutes: "Minuten auswählen",
+    selectPeriod: "Vormittags oder nachmittags auswählen",
+    am: "AM",
+    pm: "Nachmittags",
+    hourOf12: "Stunde {value} von 12", // not in Compose
+    hourOf24: "Stunde {value}", // not in Compose
+    minuteOf60: "Minute {value} von 60", // not in Compose
+    cancel: "Abbrechen", // not in Compose
+    ok: "OK", // not in Compose
+  },
 } satisfies Strings;
