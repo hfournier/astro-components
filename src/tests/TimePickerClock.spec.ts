@@ -17,6 +17,7 @@ import {
   withDialHour,
   withPeriod,
 } from "../time-picker";
+import ar from "../i18n/ar";
 import en from "../i18n/en";
 import fr from "../i18n/fr";
 
@@ -145,10 +146,21 @@ test.describe("The dial's numbers", () => {
   });
 
   test("are named as M3's Accessibility page names them", () => {
-    expect(dialNumberLabel(en, "hour", 7, false)).toBe("Hour 7 of 12");
-    expect(dialNumberLabel(en, "hour", 23, true)).toBe("Hour 23");
-    expect(dialNumberLabel(en, "minute", 25, false)).toBe("Minute 25 of 60");
-    expect(dialNumberLabel(fr, "hour", 7, false)).toBe("Heure 7 sur 12");
+    expect(dialNumberLabel("en", en, "hour", 7, false)).toBe("Hour 7 of 12");
+    expect(dialNumberLabel("en", en, "hour", 23, true)).toBe("Hour 23");
+    expect(dialNumberLabel("en", en, "minute", 25, false)).toBe(
+      "Minute 25 of 60"
+    );
+    expect(dialNumberLabel("fr", fr, "hour", 7, false)).toBe("Heure 7 sur 12");
+  });
+
+  test("are named in the digits they show, so the name holds the number seen", () => {
+    expect(dialNumberLabel("ar-EG", ar, "hour", 7, false)).toContain(
+      formatTimeNumber("ar-EG", 7, 1)
+    );
+    expect(dialNumberLabel("ar-EG", ar, "minute", 5, false)).toContain(
+      formatTimeNumber("ar-EG", 5, 1)
+    );
   });
 });
 
@@ -177,15 +189,17 @@ test.describe("The number under a point", () => {
     ).toBe(11);
   });
 
-  test("on a 24-hour dial, the inner ring is 74px from the center, as Compose's", () => {
+  test("on a 24-hour dial, the inner ring ends halfway between the rings, where its numbers' targets meet the outer ones'", () => {
     expect(dialValueAt(0, -100, size, "hour", true)).toBe(0);
     expect(dialValueAt(0, -60, size, "hour", true)).toBe(12);
     expect(dialValueAt(60, 0, size, "hour", true)).toBe(15);
     expect(dialValueAt(100, 0, size, "hour", true)).toBe(3);
-    expect(dialValueAt(0, -74, size, "hour", true)).toBe(0);
+    // The rings are 69 and 101px out, so they meet at 85px
+    expect(dialValueAt(0, -84, size, "hour", true)).toBe(12);
+    expect(dialValueAt(0, -85, size, "hour", true)).toBe(0);
     // It scales with the dial
-    expect(dialValueAt(0, -37, 128, "hour", true)).toBe(0);
-    expect(dialValueAt(0, -36, 128, "hour", true)).toBe(12);
+    expect(dialValueAt(0, -42.5, 128, "hour", true)).toBe(0);
+    expect(dialValueAt(0, -42, 128, "hour", true)).toBe(12);
   });
 
   test("is the minute nearest it, or the nearest five", () => {

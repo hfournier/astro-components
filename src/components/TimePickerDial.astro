@@ -80,9 +80,9 @@ const partId = (name: string) => `${id}-${name}`;
 
 // M3's Specs: the hour and minute fields, 100 by 120px with 16px corners in surface container
 // lowest (132px wide on a 24-hour clock in the vertical layout, filling the period selector's
-// place, as Compose's), their numbers Display Large in on-surface; the one chosen has a 2px primary outline
-// and its number in primary. Their state layer is their number's color; the focus ring is 3px,
-// 2px out, as every focus indicator.
+// place, as Compose's), their numbers Display Large in on-surface; the one chosen has a 2px
+// primary outline and its number in primary. Their state layer is their number's color; the
+// focus ring is 3px, 2px out, as every focus indicator.
 const fieldClasses = [
   "relative isolate grid h-30 w-25 in-data-[ac-time-picker-dial-clock=24]:in-data-[ac-time-picker-dial-orientation=vertical]:w-33 cursor-pointer place-items-center rounded-2xl border-2 border-transparent bg-(--theme-color-surface-container-lowest)",
   "text-[3.5625rem] leading-16 font-normal tracking-[-0.25px] text-(--theme-color-on-surface) outline-none",
@@ -303,7 +303,6 @@ const fieldClasses = [
     withPeriod,
     type ClockTime,
     type DialMode,
-    type DialNumber,
   } from "../time-picker";
   import {
     animateMotion,
@@ -345,9 +344,10 @@ const fieldClasses = [
     turn: number;
     // The numbers drawn, as `mode` and `is24Hour` give them
     drawnKey: string;
-    numbers: DialNumber[];
     // The move on to the minutes after an hour picked by pointer, until it happens
     pause?: ReturnType<typeof setTimeout>;
+    // Ends a press on the dial without picking, while one is held
+    endPress?: () => void;
   };
 
   const part = partFinder<Picker>("time-picker-dial", ({ dialog }) => dialog);
@@ -371,10 +371,10 @@ const fieldClasses = [
     const key = `${picker.mode}-${picker.is24Hour}`;
     if (picker.drawnKey === key) return;
     picker.drawnKey = key;
-    picker.numbers = dialNumbers(picker.mode, picker.is24Hour);
+    const numbers = dialNumbers(picker.mode, picker.is24Hour);
     const buttons: HTMLButtonElement[] = [];
     const copies: HTMLSpanElement[] = [];
-    for (const { value, angle, isInner } of picker.numbers) {
+    for (const { value, angle, isInner } of numbers) {
       const reach = isInner ? INNER_REACH : OUTER_REACH;
       const radians = (angle * Math.PI) / 180;
       const left = `${DIAL_RADIUS + reach * Math.sin(radians) - 24}px`;
@@ -394,7 +394,13 @@ const fieldClasses = [
       // M3's Accessibility page: "Hour 7 of 12", "Hour 23", "Minute 25 of 60"
       button.setAttribute(
         "aria-label",
-        dialNumberLabel(picker.strings, picker.mode, value, picker.is24Hour)
+        dialNumberLabel(
+          picker.locale,
+          picker.strings,
+          picker.mode,
+          value,
+          picker.is24Hour
+        )
       );
       buttons.push(button);
       // Its copy on the handle, drawn as generated content, as it's only seen through the
@@ -506,8 +512,9 @@ const fieldClasses = [
     draw(picker, { isTurning });
   };
 
-  // Back to the last time confirmed, on the hours, ready for the next opening
+  // Back to the last time confirmed, on the hours, as it opens
   const reset = (picker: Picker) => {
+    clearTimeout(picker.pause);
     picker.time = picker.committed;
     picker.mode = "hour";
     draw(picker);
@@ -531,6 +538,9 @@ const fieldClasses = [
       // Keeps focus where it is, as Compose clears none for a press on the dial
       down.preventDefault();
       dial.setPointerCapture(down.pointerId);
+      // A press starts afresh: an hour picked just before doesn't move on to the minutes under it
+      clearTimeout(picker.pause);
+      const before = picker.time;
       let isDragging = false;
       const move = (event: PointerEvent) => {
         if (
@@ -546,32 +556,38 @@ const fieldClasses = [
           // which turning the transition off doesn't do for a registered property in Chromium
           for (const animation of dial.getAnimations())
             if (animation instanceof CSSTransition) animation.cancel();
+          isDragging = true;
+          dial.dataset.acTimePickerDialDragging = "";
         }
-        isDragging = true;
-        dial.dataset.acTimePickerDialDragging = "";
         const { x, y, size } = pointAt(event);
         pick(picker, dialValueAt(x, y, size, picker.mode, picker.is24Hour), {
           isTurning: false,
         });
         turnSelector(picker, pointAngle(x, y));
       };
-      const end = (event: PointerEvent) => {
+      const stop = () => {
         dial.removeEventListener("pointermove", move);
         dial.removeEventListener("pointerup", end);
         dial.removeEventListener("pointercancel", end);
         delete dial.dataset.acTimePickerDialDragging;
+        picker.endPress = undefined;
+      };
+      const end = (event: PointerEvent) => {
+        stop();
+        // A cancelled press, such as one the browser took for a scroll, picks nothing
         if (event.type === "pointercancel") {
+          picker.time = before;
           draw(picker);
           return;
         }
-        if (!isDragging) {
+        if (isDragging) draw(picker);
+        else {
           const { x, y, size } = pointAt(down);
           pick(
             picker,
             dialValueAt(x, y, size, picker.mode, picker.is24Hour, 5)
           );
         }
-        draw(picker);
         // As Compose, a moment on the hour picked before the minutes show
         if (picker.mode === "hour")
           picker.pause = setTimeout(
@@ -582,6 +598,7 @@ const fieldClasses = [
       dial.addEventListener("pointermove", move);
       dial.addEventListener("pointerup", end);
       dial.addEventListener("pointercancel", end);
+      picker.endPress = stop;
     });
   };
 
@@ -618,7 +635,6 @@ const fieldClasses = [
       mode: "hour",
       turn: 0,
       drawnKey: "",
-      numbers: [],
     };
     draw(picker);
 
@@ -642,11 +658,18 @@ const fieldClasses = [
     });
     closeOnScrimClick(dialog);
 
-    // Confirmed, the time picked is kept; cancelled, the last one confirmed comes back
+    // Confirmed, the time picked is kept; cancelled, the last one confirmed comes back when it
+    // opens again. Closing ends a press still held and the move on to the minutes, but leaves
+    // what's shown as it is while the dialog fades out.
     dialog.addEventListener("close", () => {
       const confirmed = parseIsoTime(dialog.returnValue);
       if (confirmed) picker.committed = confirmed;
-      reset(picker);
+      clearTimeout(picker.pause);
+      picker.endPress?.();
+    });
+    // Before it's shown, so nothing in it moves as it opens
+    dialog.addEventListener("beforetoggle", (event) => {
+      if ((event as ToggleEvent).newState === "open") reset(picker);
     });
 
     // The period selector's radios move the time into their period
