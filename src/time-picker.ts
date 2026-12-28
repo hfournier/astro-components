@@ -1,6 +1,6 @@
 // The dial time picker's clock math: times with no date or time zone, the numbers on M3's dial
 // and where they sit, the number under a point, and where each key moves focus. Pure, so it's
-// tested once outside a browser, and the build-time checks on `value` use it too (ADR-0021).
+// tested once outside a browser, and the build-time check on `value` uses it too, an exception to ADR-0021 recorded in ADR-0048.
 import type { Strings } from "./i18n";
 
 /**

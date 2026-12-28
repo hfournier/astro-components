@@ -265,30 +265,54 @@ test.describe("TimePickerDial: the dial by pointer", () => {
 });
 
 test.describe("TimePickerDial: overflow", () => {
-  test("whatever the selector's turn, nothing overflows the dialog, so it never scrolls or moves", async ({
-    page,
-  }) => {
-    const overflow = () =>
-      dialog(page, "vertical").evaluate((el) => [
-        el.scrollWidth - el.clientWidth,
-        el.scrollHeight - el.clientHeight,
-      ]);
-    await open(page, "vertical");
-    for (const hour of [7, 1, 2, 3, 4, 5]) {
-      await part(page, "vertical", "hour").click();
-      await number(page, "vertical", hour).click();
-      await settled(page);
-      expect(await overflow(), `at ${hour}`).toEqual([0, 0]);
-    }
-    // and in the middle of a drag, between numbers
-    const at = await dialPoint(page, "vertical", 50, 100);
-    await page.mouse.move(at.x, at.y);
-    await page.mouse.down();
-    const to = await dialPoint(page, "vertical", 70, 100);
-    await page.mouse.move(to.x, to.y, { steps: 4 });
-    expect(await overflow()).toEqual([0, 0]);
-    await page.mouse.up();
-  });
+  // Hours round the dial, and on a 24-hour one between its rings, where the selector's reach
+  // overshoots on the spring
+  const cases: { name: CaseId; hours: number[] }[] = [
+    { name: "vertical", hours: [7, 1, 2, 3, 4, 5] },
+    { name: "horizontal", hours: [7, 1, 2, 3, 4, 5] },
+    { name: "vertical-24", hours: [13, 1, 14, 2, 22, 10] },
+    { name: "horizontal-24", hours: [13, 1, 14, 2, 22, 10] },
+  ];
+  for (const { name, hours } of cases) {
+    test(`${name}: whatever the selector's turn, nothing overflows the dialog, so it never scrolls or moves`, async ({
+      page,
+    }) => {
+      // The most the dialog overflows, on every frame of the turn that follows a pick
+      const overflowDuring = () =>
+        dialog(page, name).evaluate(
+          (el) =>
+            new Promise<number>((resolve) => {
+              let most = 0;
+              const start = performance.now();
+              const sample = () => {
+                most = Math.max(
+                  most,
+                  el.scrollWidth - el.clientWidth,
+                  el.scrollHeight - el.clientHeight
+                );
+                if (performance.now() - start < 600)
+                  requestAnimationFrame(sample);
+                else resolve(most);
+              };
+              sample();
+            })
+        );
+      await open(page, name);
+      for (const hour of hours) {
+        await part(page, name, "hour").click();
+        await number(page, name, hour).click();
+        expect(await overflowDuring(), `at ${hour}`).toBe(0);
+      }
+      // and in the middle of a drag, between numbers
+      const at = await dialPoint(page, name, 50, 100);
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      const to = await dialPoint(page, name, 70, 100);
+      await page.mouse.move(to.x, to.y, { steps: 4 });
+      expect(await overflowDuring()).toBe(0);
+      await page.mouse.up();
+    });
+  }
 });
 
 test.describe("TimePickerDial: 24 hours", () => {

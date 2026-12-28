@@ -79,11 +79,12 @@ const isNamed = ariaLabel !== undefined || ariaLabelledby !== undefined;
 const partId = (name: string) => `${id}-${name}`;
 
 // M3's Specs: the hour and minute fields, 100 by 120px with 16px corners in surface container
-// lowest, their numbers Display Large in on-surface; the one chosen has a 2px primary outline
+// lowest (132px wide on a 24-hour clock in the vertical layout, filling the period selector's
+// place, as Compose's), their numbers Display Large in on-surface; the one chosen has a 2px primary outline
 // and its number in primary. Their state layer is their number's color; the focus ring is 3px,
 // 2px out, as every focus indicator.
 const fieldClasses = [
-  "relative isolate grid h-30 w-25 cursor-pointer place-items-center rounded-2xl border-2 border-transparent bg-(--theme-color-surface-container-lowest)",
+  "relative isolate grid h-30 w-25 in-data-[ac-time-picker-dial-clock=24]:in-data-[ac-time-picker-dial-orientation=vertical]:w-33 cursor-pointer place-items-center rounded-2xl border-2 border-transparent bg-(--theme-color-surface-container-lowest)",
   "text-[3.5625rem] leading-16 font-normal tracking-[-0.25px] text-(--theme-color-on-surface) outline-none",
   "aria-pressed:border-(--theme-color-primary) aria-pressed:text-(--theme-color-primary)",
   "before:absolute before:-inset-0.5 before:-z-10 before:rounded-[inherit] before:bg-current before:opacity-0 motion-safe:before:transition-opacity",
@@ -122,13 +123,13 @@ const fieldClasses = [
   {/* The fields and period selector, then the dial: 12px apart one above the other, or 52px
        apart side by side in the horizontal layout */}
   <div
-    class="flex flex-col items-center gap-3"
+    class="flex flex-col items-center gap-3 in-data-[ac-time-picker-dial-orientation=horizontal]:flex-row in-data-[ac-time-picker-dial-orientation=horizontal]:gap-13"
     data-ac-time-picker-dial-part="content"
   >
     {/* M3's Specs: the period selector 8px from the fields, beside them, or 16px under them in
          the horizontal layout */}
     <div
-      class="flex items-center gap-2"
+      class="flex items-center gap-2 in-data-[ac-time-picker-dial-orientation=horizontal]:flex-col in-data-[ac-time-picker-dial-orientation=horizontal]:gap-4"
       data-ac-time-picker-dial-part="display"
     >
       {/* Always hour then minutes, left to right, as Compose's. M3's Accessibility page: the
@@ -174,7 +175,7 @@ const fieldClasses = [
            Accessibility page asks for a radio group, restyled below to the Specs' shapes and
            colors */}
       <ButtonGroupConnected
-        class="h-30 w-14 shrink-0 flex-col gap-2"
+        class="h-30 w-14 shrink-0 flex-col gap-2 in-data-[ac-time-picker-dial-orientation=horizontal]:h-10 in-data-[ac-time-picker-dial-orientation=horizontal]:w-54 in-data-[ac-time-picker-dial-orientation=horizontal]:flex-row in-data-[ac-time-picker-dial-orientation=horizontal]:gap-4"
         name={partId("period")}
         size="md"
         isSelectionRequired
@@ -494,14 +495,15 @@ const fieldClasses = [
     if (hadFocus) focusedNumber(picker)?.focus();
   };
 
-  // A number picked on the dial; an hour picked by pointer moves on to the minutes, as M3's
-  // Guidelines say, but not one picked with the keyboard, so focus stays where it was
-  const pick = (picker: Picker, value: number) => {
+  // A number picked on the dial, by pointer or keyboard; the selector turns to it unless a drag
+  // turns it with the press. Moving on to the minutes after an hour is the pointer's, in
+  // watchPointer.
+  const pick = (picker: Picker, value: number, { isTurning = true } = {}) => {
     picker.time =
       picker.mode === "minute"
         ? { ...picker.time, minute: value }
         : withDialHour(picker.time, value, picker.is24Hour);
-    draw(picker);
+    draw(picker, { isTurning });
   };
 
   // Back to the last time confirmed, on the hours, ready for the next opening
@@ -548,8 +550,9 @@ const fieldClasses = [
         isDragging = true;
         dial.dataset.acTimePickerDialDragging = "";
         const { x, y, size } = pointAt(event);
-        pick(picker, dialValueAt(x, y, size, picker.mode, picker.is24Hour));
-        draw(picker, { isTurning: false });
+        pick(picker, dialValueAt(x, y, size, picker.mode, picker.is24Hour), {
+          isTurning: false,
+        });
         turnSelector(picker, pointAngle(x, y));
       };
       const end = (event: PointerEvent) => {
@@ -745,36 +748,6 @@ const fieldClasses = [
     opacity: 0.08;
   }
 
-  /* A 24-hour clock's fields are 132px wide in the vertical layout, filling the period
-     selector's place, as Compose's */
-  :global(
-    [data-ac-time-picker-dial-clock="24"][data-ac-time-picker-dial-orientation="vertical"]
-      :is(
-        [data-ac-time-picker-dial-part="hour"],
-        [data-ac-time-picker-dial-part="minute"]
-      )
-  ) {
-    width: 132px;
-  }
-
-  /* M3's Specs, horizontal: the dial 52px beside the fields, the period selector 16px under
-     them; the panel's 24px padding and gap are its classes */
-  :global(
-    [data-ac-time-picker-dial-orientation="horizontal"]
-      [data-ac-time-picker-dial-part="content"]
-  ) {
-    flex-direction: row;
-    gap: 52px;
-  }
-
-  :global(
-    [data-ac-time-picker-dial-orientation="horizontal"]
-      [data-ac-time-picker-dial-part="display"]
-  ) {
-    flex-direction: column;
-    gap: 16px;
-  }
-
   /* M3's period selector, on the connected button group's radios: in the vertical layout, a
      56px wide column of two 56px buttons 8px apart, round, the one selected with 16px corners;
      in the horizontal layout, a 216px row of two 40px tall ones 16px apart, the one selected
@@ -808,16 +781,6 @@ const fieldClasses = [
     background-color: var(--theme-color-primary-container);
     color: var(--theme-color-on-primary-container);
     font-weight: 700;
-  }
-
-  :global(
-    [data-ac-time-picker-dial-orientation="horizontal"]
-      [data-ac-time-picker-dial-part="period"]
-  ) {
-    flex-direction: row;
-    gap: 16px;
-    width: 216px;
-    height: 40px;
   }
 
   :global(
