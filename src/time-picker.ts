@@ -1,6 +1,7 @@
 // The dial time picker's clock math: times with no date or time zone, the numbers on M3's dial
 // and where they sit, the number under a point, and where each key moves focus. Pure, so it's
-// tested once outside a browser, and the build-time check on `value` uses it too, an exception to ADR-0021 recorded in ADR-0048.
+// tested once outside a browser, and the build-time check on `value` uses it too, an exception
+// to ADR-0021 recorded in ADR-0048.
 import type { Strings } from "./i18n";
 
 /**
@@ -162,9 +163,10 @@ export const pointAngle = (x: number, y: number) =>
 export const nearestDialMinute = (minute: number) =>
   (Math.round(minute / 5) * 5) % 60;
 
-// Compose's: a 24-hour dial's point is on the inner ring when it's closer to the center than
-// 74 of its 256
-const INNER_RING_LIMIT = 74 / 256;
+// A 24-hour dial's point is on the inner ring when it's closer to the center than halfway
+// between the rings, 69 and 101 of its 256 out, where the numbers' 48px targets meet. Compose's
+// limit is 74, which would give the outer hour to a press on the outer half of an inner number.
+const INNER_RING_LIMIT = (69 + 101) / 2 / 256;
 
 /**
  * The number nearest a point on the dial, as a tap or a drag picks it.
@@ -252,8 +254,10 @@ export const formatTimeNumber = (
 
 /**
  * A number on the dial's name, as M3's Accessibility page gives it: "Hour 7 of 12" on a 12-hour
- * dial, "Hour 23" on a 24-hour one, "Minute 25 of 60".
+ * dial, "Hour 23" on a 24-hour one, "Minute 25 of 60", the number in the digits the dial shows
+ * it in, so its name holds what's seen.
  *
+ * @param locale - The locale whose digits the dial shows.
  * @param strings - The language's strings.
  * @param mode - Hours or minutes.
  * @param value - The number.
@@ -261,6 +265,7 @@ export const formatTimeNumber = (
  * @returns Its name.
  */
 export const dialNumberLabel = (
+  locale: string,
   strings: Strings,
   mode: DialMode,
   value: number,
@@ -269,5 +274,5 @@ export const dialNumberLabel = (
   const { hourOf12, hourOf24, minuteOf60 } = strings.timePicker;
   const template =
     mode === "minute" ? minuteOf60 : is24Hour ? hourOf24 : hourOf12;
-  return template.replace("{value}", String(value));
+  return template.replace("{value}", formatTimeNumber(locale, value, 1));
 };

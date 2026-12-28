@@ -171,9 +171,98 @@ test.describe("TimePickerDial: opening and closing", () => {
     await open(page, "vertical");
     expect(await shown(page, "vertical")).toBe("07:30");
   });
+
+  test("closing leaves the time shown as it fades out, and it opens again on the last one confirmed", async ({
+    page,
+  }) => {
+    await open(page, "vertical");
+    await number(page, "vertical", 9).click();
+    await part(page, "vertical", "cancel").click();
+    // Nothing snaps back while the dialog fades
+    expect(await shown(page, "vertical")).toBe("09:30");
+    await expect(dialog(page, "vertical")).toBeHidden();
+    await open(page, "vertical");
+    expect(await shown(page, "vertical")).toBe("07:30");
+    await expect(part(page, "vertical", "hour")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+  });
+
+  test("a press held as it closes picks nothing", async ({ page }) => {
+    await open(page, "vertical");
+    const at = await dialPoint(page, "vertical", 90, 100);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    await expect(dialog(page, "vertical")).toBeHidden();
+    await open(page, "vertical");
+    expect(await shown(page, "vertical")).toBe("07:30");
+    await page.waitForTimeout(300);
+    await expect(part(page, "vertical", "hour")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+  });
+
+  test("closed in the moment before the minutes show, it opens again on the hours", async ({
+    page,
+  }) => {
+    await open(page, "vertical");
+    const at = await dialPoint(page, "vertical", 90, 100);
+    await page.mouse.click(at.x, at.y);
+    await page.keyboard.press("Escape");
+    await expect(dialog(page, "vertical")).toBeHidden();
+    await open(page, "vertical");
+    await page.waitForTimeout(300);
+    await expect(part(page, "vertical", "hour")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+  });
 });
 
 test.describe("TimePickerDial: the dial by pointer", () => {
+  test("a cancelled press puts back the time from before it", async ({
+    page,
+  }) => {
+    await open(page, "vertical");
+    await part(page, "vertical", "minute").click();
+    const from = await dialPoint(page, "vertical", 180, 100);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    const to = await dialPoint(page, "vertical", 240, 100);
+    await page.mouse.move(to.x, to.y, { steps: 4 });
+    expect(await shown(page, "vertical")).toBe("07:40");
+    await part(page, "vertical", "dial").dispatchEvent("pointercancel", {
+      isPrimary: true,
+      pointerId: 1,
+    });
+    await page.mouse.up();
+    expect(await shown(page, "vertical")).toBe("07:30");
+  });
+
+  test("a tap anywhere on an inner number's target picks it", async ({
+    page,
+  }) => {
+    await open(page, "vertical-24");
+    // 82px out: past Compose's 74px limit, but on 15's 48px target, 69px out
+    const at = await dialPoint(page, "vertical-24", 90, 82);
+    expect(
+      await page.evaluate(
+        ({ x, y }) =>
+          document
+            .elementFromPoint(x, y)
+            ?.closest("[data-ac-time-picker-dial-number]")
+            ?.getAttribute("data-ac-time-picker-dial-number"),
+        at
+      )
+    ).toBe("15");
+    await page.mouse.click(at.x, at.y);
+    expect(await shown(page, "vertical-24")).toBe("15:30");
+  });
+
   test("a tap between numbers picks the nearest; for minutes, the nearest five", async ({
     page,
   }) => {
