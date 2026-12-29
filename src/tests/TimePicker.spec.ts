@@ -469,7 +469,7 @@ test.describe("TimePicker: 24 hours", () => {
 });
 
 test.describe("TimePicker: keyboard", () => {
-  test("Tab moves from the hour to the minute, the period, the dial's one number, the mode toggle, Cancel and OK", async ({
+  test("Tab moves from the hour to the minute, the period, the mode toggle, Cancel and OK; the dial isn't a tab stop until a field's activated, as Compose's", async ({
     page,
   }) => {
     await open(page, "vertical");
@@ -477,8 +477,6 @@ test.describe("TimePicker: keyboard", () => {
     await expect(part(page, "vertical", "minute")).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(period(page, "vertical", "pm")).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(number(page, "vertical", 7)).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(part(page, "vertical", "to-input")).toBeFocused();
     await page.keyboard.press("Tab");
@@ -525,10 +523,20 @@ test.describe("TimePicker: keyboard", () => {
     );
   });
 
-  test("an hour picked from the keyboard leaves focus on the minutes, so Tab goes on to the buttons once the minute's picked", async ({
+  test("on the dial, Tab goes on as Compose's: from the hours to the minute field, from the minutes to the period, and Shift+Tab back to the field shown", async ({
     page,
   }) => {
     await open(page, "vertical");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(part(page, "vertical", "minute")).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Enter");
+    await expect(number(page, "vertical", 7)).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(part(page, "vertical", "hour")).toBeFocused();
+    // An hour then a minute picked, Tab goes on to the period, then the buttons, the dial out
+    // of the way
     await page.keyboard.press("Enter");
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Enter");
@@ -536,8 +544,27 @@ test.describe("TimePicker: keyboard", () => {
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Enter");
     await page.keyboard.press("Tab");
+    await expect(period(page, "vertical", "pm")).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Tab");
     await expect(part(page, "vertical", "to-input")).toBeFocused();
     expect(await shown(page, "vertical")).toBe("08:35");
+    // Shift+Tab from the minutes goes back to the minute field
+    await part(page, "vertical", "minute").focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Shift+Tab");
+    await expect(part(page, "vertical", "minute")).toBeFocused();
+  });
+
+  test("on a 24-hour dial, with no period, Tab from the minutes goes on to the buttons", async ({
+    page,
+  }) => {
+    await open(page, "vertical-24");
+    await part(page, "vertical-24", "minute").focus();
+    await page.keyboard.press("Enter");
+    await expect(number(page, "vertical-24", 30)).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(part(page, "vertical-24", "to-input")).toBeFocused();
   });
 
   test("round the ends: 11 goes on to 12, and Home and End to the first and last", async ({

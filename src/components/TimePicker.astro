@@ -469,6 +469,9 @@ const errorClasses =
     drawnKey: string;
     // The move on to the minutes after an hour picked by pointer, until it happens
     pause?: ReturnType<typeof setTimeout>;
+    // Whether the dial is a tab stop: as Compose's, only once a field's activated, until focus
+    // goes back to a field or the period selector
+    isDialActive: boolean;
     // Ends a press on the dial without picking, while one is held
     endPress?: () => void;
   };
@@ -601,7 +604,8 @@ const errorClasses =
     for (const button of numberButtons(picker)) {
       const value = Number(button.dataset.acTimePickerNumber);
       button.setAttribute("aria-pressed", String(value === picked));
-      button.tabIndex = value === focused ? 0 : -1;
+      button.toggleAttribute("data-ac-time-picker-current", value === focused);
+      button.tabIndex = picker.isDialActive && value === focused ? 0 : -1;
     }
     if (isTurning) {
       turnSelector(
@@ -822,8 +826,18 @@ const errorClasses =
     ).focus();
   };
 
+  // The dial's one number focus goes to: the one picked, or the one the arrows moved to
   const focusedNumber = (picker: Picker) =>
-    numberButtons(picker).find((button) => button.tabIndex === 0);
+    numberButtons(picker).find((button) =>
+      button.hasAttribute("data-ac-time-picker-current")
+    );
+
+  // Puts the dial in the tab order, or takes it out
+  const activateDial = (picker: Picker, isActive: boolean) => {
+    picker.isDialActive = isActive;
+    const current = focusedNumber(picker);
+    if (current) current.tabIndex = isActive ? 0 : -1;
+  };
 
   // Shows the hours or the minutes. As Compose's, the numbers cross-fade, on fast effects, as
   // the selector turns to the new value, on fast spatial; a dial that had focus keeps it.
@@ -865,6 +879,7 @@ const errorClasses =
     clearTimeout(picker.pause);
     picker.time = picker.committed;
     picker.mode = "hour";
+    picker.isDialActive = false;
     picker.view = picker.startView;
     forgetTyped(picker);
     showView(picker);
@@ -979,6 +994,7 @@ const errorClasses =
       layout: dataset.acTimePickerLayout ?? "auto",
       landscape: matchMedia("(orientation: landscape) and (width >= 40rem)"),
       invalidText: {},
+      isDialActive: false,
       atFocus: {},
       is24Hour:
         dataset.acTimePickerHours === undefined
@@ -1093,6 +1109,18 @@ const errorClasses =
 
     watchPointer(picker);
 
+    // Focus back on a field or the period selector takes the dial out of the tab order, as
+    // Compose's; a click on a field puts it back
+    dialog.addEventListener("focusin", (event) => {
+      const target = event.target as HTMLElement;
+      if (
+        target.closest(
+          '[data-ac-time-picker-part="hour"], [data-ac-time-picker-part="minute"], [data-ac-time-picker-part="period"]'
+        )
+      )
+        activateDial(picker, false);
+    });
+
     dialog.addEventListener("click", (event) => {
       const target = event.target as HTMLElement;
       // A press on the dial picks with the pointer above; a click from the keyboard (Enter or
@@ -1119,7 +1147,9 @@ const errorClasses =
       for (const mode of ["hour", "minute"] as const) {
         if (!target.closest(`[data-ac-time-picker-part="${mode}"]`)) continue;
         setMode(picker, mode);
-        // M3's Accessibility page: Enter on a field moves on to the dial's numbers
+        // M3's Accessibility page: Enter on a field moves on to the dial's numbers, which, as
+        // Compose's, are a tab stop from then on
+        activateDial(picker, true);
         if (event.detail === 0) focusedNumber(picker)?.focus();
       }
     });
@@ -1127,8 +1157,24 @@ const errorClasses =
     // M3's Accessibility page: on the dial, Right and Down move clockwise, Left and Up the other
     // way, round its ends
     part(picker, "numbers").addEventListener("keydown", (event) => {
-      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      // As Compose's, Tab on the hours goes on to the minute field, and on the minutes to the
+      // period selector, or on a 24-hour clock to the buttons; Shift+Tab goes back to the field
+      // the dial shows
+      if (event.key === "Tab") {
+        const to = event.shiftKey
+          ? part(picker, picker.mode)
+          : picker.mode === "hour"
+            ? part(picker, "minute")
+            : picker.is24Hour
+              ? null
+              : part(picker, "period").querySelector("input:checked");
+        if (!(to instanceof HTMLElement)) return;
+        event.preventDefault();
+        to.focus();
         return;
+      }
+      if (event.shiftKey) return;
       const buttons = numberButtons(picker);
       const index = buttons.indexOf(event.target as HTMLButtonElement);
       if (index === -1) return;
@@ -1136,7 +1182,9 @@ const errorClasses =
       if (next === null) return;
       event.preventDefault();
       buttons[index].tabIndex = -1;
+      buttons[index].removeAttribute("data-ac-time-picker-current");
       buttons[next].tabIndex = 0;
+      buttons[next].setAttribute("data-ac-time-picker-current", "");
       buttons[next].focus();
     });
   };
