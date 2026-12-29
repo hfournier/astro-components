@@ -1,6 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./support/a11y-fixture";
-import { box, resolvedColor, settled } from "./support/helpers";
+import {
+  box,
+  expectSelectionHighlight,
+  resolvedColor,
+  settled,
+} from "./support/helpers";
 
 // Each case on /tests/text-field-chips is a Section with data-testid="text-field-chips-<caseId>".
 // The labels case's field sets removeLabel, editLabel and chipPositionMessage, in French, and the
@@ -98,6 +103,12 @@ test.describe("TextFieldChips", () => {
   });
 
   // A translated field's new chips are named in its language, not English (the test above)
+  test("text selected in its input is highlighted in primary at 40%, in light and dark", async ({
+    page,
+  }) => {
+    await expectSelectionHighlight(page, input(field(page, "wrap", "To")));
+  });
+
   test("the chips it makes name their remove and edit controls by removeLabel and editLabel", async ({
     page,
   }) => {

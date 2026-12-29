@@ -5,6 +5,7 @@ import {
   box,
   castsNoShadow,
   expectFocusRing,
+  expectSelectionHighlight,
   resolvedColor,
   settled,
   textBox,
@@ -515,6 +516,15 @@ test.describe("ChipInput", () => {
     expect(await recorded(page)).toEqual([
       "change:ziad@example.com>ziad.aouad@example.com",
     ]);
+  });
+
+  test("text selected in the edit field is highlighted in primary at 40%, in light and dark", async ({
+    page,
+  }) => {
+    const target = chip(page, "edit", "ziad@example.com");
+    await part(target, "body").click();
+    await expect(part(target, "edit")).toBeFocused();
+    await expectSelectionHighlight(page, part(target, "edit"));
   });
 
   // Wide glyphs, such as an address's @ and m, would overflow a field sized by average

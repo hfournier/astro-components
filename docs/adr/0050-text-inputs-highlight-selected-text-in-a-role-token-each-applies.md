@@ -1,0 +1,26 @@
+# Text inputs highlight selected text in a role token each applies
+
+Text selected in an input showed the browser's highlight, blue in Chromium, rather than M3's (#320). M3's tokens and Specs pages define no text selection colors. Compose's `MaterialTheme` provides `LocalTextSelectionColors` once for the whole theme, a background of primary at 40% (`TextSelectionBackgroundOpacity = 0.4f`) and primary selection handles, and every text field takes it, in every state, error included. The selected text keeps its color.
+
+We decided:
+
+1. **The highlight is a role token, `--theme-color-text-selection`, primary at 40%,** defined with the other component color roles in `theme.css`, so the color is in one place, as Compose's is, and a later change touches only the token. It mixes in sRGB, as Compose's `copy(alpha)` does.
+2. **Each text input applies it with `selection:bg-(--theme-color-text-selection)`, not a theme-wide `::selection` rule.** One rule would cover every input with no class to copy, but it would also restyle text selected anywhere on the page, which Compose's theme doesn't reach (ordinary Compose `Text` isn't selectable without a `SelectionContainer`), and it would leave part of the inputs' look outside the copy-paste components that draw them, where an element's own pseudo-elements go in its classes (ADR-0020 point 1). The inputs are `BaseTextField`'s control, and with it `TextField`, `TextFieldChips` and the date pickers' fields; both of `Search`'s fields; `ChipInput`'s edit field; and the time picker's hour and minute fields. A new text input takes the class too.
+3. **No base input component.** What these inputs share is a few classes (a transparent background, no outline, the caret and now the highlight), and M3 has no input part they're all instances of, so a `BaseInput` would be an invented part and one more file each copy needs, short of what made `BaseButton` a primitive (ADR-0023). Revisit if more than this ends up repeated across them, such as states or motion.
+4. **The selected text keeps the input's color, as Compose's does:** `::selection` sets no `color`. Its contrast against the highlight, over each input's container in the default theme:
+
+   | Input, text on container | Light | Dark |
+   | --- | --- | --- |
+   | Outlined text field, on-surface on surface | 8.5 | 5.3 |
+   | Filled text field, on-surface on surface-container-highest | 7.3 | 3.9 |
+   | Search, on-surface on surface-container-high | 7.6 | 4.3 |
+   | Time picker, focused, primary on surface-container-lowest | 3.4 | 4.2 |
+   | Time picker, in error, error on error-container | 2.8 | 2.9 |
+
+   The highlight lowers contrast most in dark, where it's lighter than the container under light text, and on the time picker's fields, whose text is primary or error. The time picker's Display Large numbers are large text, for which WCAG asks 3:1, which only its error state misses. We kept Compose's colors rather than invent a selected text color for those cases; a selection is brief and chosen by the reader.
+
+## Consequences
+
+- Browsers draw their own selection handles on touch screens, and CSS can't color them, so the handles aren't primary as Compose's are.
+- Text selected outside the inputs, in the page's content, keeps the browser's highlight.
+- Chromium's `getComputedStyle(el, "::selection").color` reports the color the input had before focus or the color scheme last changed it, though it paints the current one, so the tests check the selected text's color in Firefox and WebKit only.

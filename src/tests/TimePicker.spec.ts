@@ -5,6 +5,7 @@ import {
   css,
   elevation,
   expectFocusRing,
+  expectSelectionHighlight,
   radii,
   resolvedColor,
   settled,
@@ -1033,6 +1034,19 @@ test.describe("TimePicker: input", () => {
       "value",
       "00:30"
     );
+  });
+
+  test("the text selected in a field is highlighted in primary at 40%, in light and dark, in error too", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    const hour = input(page, "input", "hour");
+    await expect(hour).toBeFocused();
+    await expectSelectionHighlight(page, hour);
+    await expectSelectionHighlight(page, input(page, "input", "minute"));
+    await page.keyboard.type("13");
+    await expect(hour).toHaveAttribute("aria-invalid", "true");
+    await expectSelectionHighlight(page, hour);
   });
 
   test("an hour or minute that isn't one shows Compose's error, and OK keeps the dialog open on it", async ({
