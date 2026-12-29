@@ -93,7 +93,7 @@ The [[Time picker]]'s input mode, M3's input time picker: the hour and minute ty
 _Avoid_: text time picker, keyboard mode, manual entry
 
 **Translation**:
-One language's file of the components' built-in words in `src/i18n/`, such as `fr.ts`: a section per component, in Compose's Material 3 words where it has them. A component takes the translation of the language its dates or other content are written in, and `translate` rewrites the words it was built with (ADR-0047). Words a page chooses for its content stay props.
+A component's built-in words in one language, in Compose's Material 3 words where it has them. Each component's translations, every language's, are in one file of `src/i18n/`, such as `snackbar.ts` (ADR-0051). A component takes the translation of the language its dates or other content are written in, and `translate` rewrites the words it was built with (ADR-0047). Words a page chooses for its content stay props.
 _Avoid_: locale file, label props, strings bundle
 
 **Primitive component**:
