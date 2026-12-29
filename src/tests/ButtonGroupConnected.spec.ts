@@ -1,6 +1,12 @@
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./support/a11y-fixture";
-import { box, castsNoShadow, resolvedColor, settled } from "./support/helpers";
+import {
+  box,
+  castsNoShadow,
+  expectUnselectableText,
+  resolvedColor,
+  settled,
+} from "./support/helpers";
 
 // Each case on /tests/button-group-connected is a Section with
 // data-testid="button-group-connected-<caseId>", holding groups named by their aria-label
@@ -80,6 +86,16 @@ const select = async (page: Page, target: Locator) => {
 test.describe("ButtonGroupConnected", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/tests/button-group-connected");
+  });
+
+  // As a native app's buttons, its labels are a control's, not text to select
+  test("its options' labels can't be selected as text", async ({ page }) => {
+    await expectUnselectableText(
+      page,
+      ["Day", "Week", "Month"].map((name) =>
+        option(radio(group(page, "single", "View"), name))
+      )
+    );
   });
 
   test("single-select is a radiogroup of native radios, one checked at a time", async ({

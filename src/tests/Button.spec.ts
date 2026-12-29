@@ -1,6 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./support/a11y-fixture";
-import { box, expectFocusRing, resolvedColor } from "./support/helpers";
+import {
+  box,
+  expectFocusRing,
+  expectUnselectableText,
+  resolvedColor,
+} from "./support/helpers";
 
 const VARIANTS = ["Elevated", "Filled", "Tonal", "Outlined", "Text"] as const;
 
@@ -140,6 +145,14 @@ const labelBox = (target: Locator) =>
 test.describe("Button", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/tests/button");
+  });
+
+  // As a native app's buttons, its label is a control's, not text to select
+  test("its label can't be selected as text", async ({ page }) => {
+    await expectUnselectableText(
+      page,
+      VARIANTS.map((name) => button(page, "default", name))
+    );
   });
 
   test("defaults to the filled variant, round shape and small size", async ({

@@ -7,6 +7,7 @@ import {
   css,
   elevation,
   expectFocusRing,
+  expectUnselectableText,
   resolvedColor,
   settled,
 } from "./support/helpers";
@@ -47,6 +48,16 @@ const insets = async (target: Locator) => {
 test.describe("ChipAssist", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/tests/chip-assist");
+  });
+
+  // As a native app's, its label is a control's, not text to select (ADR-0050)
+  test("its label can't be selected as text", async ({ page }) => {
+    await expectUnselectableText(
+      page,
+      ["Get directions", "Add to calendar", "Share trip"].map((name) =>
+        chip(page, "styles", name)
+      )
+    );
   });
 
   test("is a button named by its label, its icon hidden", async ({ page }) => {

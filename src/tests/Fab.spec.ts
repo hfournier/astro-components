@@ -4,6 +4,7 @@ import {
   box,
   castsNoShadow,
   expectFocusRing,
+  expectUnselectableText,
   resolvedColor,
   settled,
 } from "./support/helpers";
@@ -39,6 +40,18 @@ const size = async (target: Locator) => {
 test.describe("Fab", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/tests/fab");
+  });
+
+  // As a native app's, its label is a control's, not text to select (ADR-0050)
+  test("an extended FAB's label can't be selected as text", async ({
+    page,
+  }) => {
+    await expectUnselectableText(
+      page,
+      ["Compose", "Compose md", "Compose lg"].map((name) =>
+        fab(page, "extended", name)
+      )
+    );
   });
 
   test("defaults to a 56px primary-container FAB, its label only an accessible name", async ({

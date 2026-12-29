@@ -71,6 +71,8 @@ const variantClasses = {
   class:list={twMerge(
     // M3's 16px padding is from the container's edge, so 15px inside its 1px outline
     "group/chip inline-flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3.75 whitespace-nowrap",
+    // Its label is a control's, as a native app's, not text to select (ADR-0050)
+    "select-none",
     "text-sm leading-5 font-medium tracking-[0.1px] text-(--theme-color-on-surface)",
     // M3: 8px on an icon's side instead of 16
     "has-[>[data-ac-base-chip-part=leading-icon]]:ps-1.75 has-[>[data-ac-base-chip-part=trailing-icon]]:pe-1.75",

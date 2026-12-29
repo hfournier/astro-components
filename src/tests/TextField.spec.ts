@@ -1,6 +1,12 @@
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./support/a11y-fixture";
-import { box, resolvedColor, settled, textBox } from "./support/helpers";
+import {
+  box,
+  expectSelectionHighlight,
+  resolvedColor,
+  settled,
+  textBox,
+} from "./support/helpers";
 
 // Each case on /tests/text-field is a Section with data-testid="text-field-<caseId>". Each field
 // is named by its label, which names the variant or state it shows. The counter-labels case's
@@ -465,6 +471,24 @@ test.describe("TextField", () => {
       "color",
       await colorRole(page, "error")
     );
+  });
+
+  test("selected text is highlighted in primary at 30%, in light and dark, filled, outlined, in error and multi-line", async ({
+    page,
+    browserName,
+  }) => {
+    for (const [caseId, name] of [
+      ["filled", "Populated"],
+      ["outlined", "Populated"],
+      ["error", "Filled"],
+      ["error", "Outlined"],
+      ["multi-line", "Filled"],
+    ] as const)
+      await expectSelectionHighlight(
+        page,
+        browserName,
+        field(page, caseId, name)
+      );
   });
 
   test("icons: 24px, 12px from the edges, 16px from the text; the trailing icon button is focusable", async ({

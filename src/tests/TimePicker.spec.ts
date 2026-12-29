@@ -5,6 +5,8 @@ import {
   css,
   elevation,
   expectFocusRing,
+  expectSelectionHighlight,
+  expectUnselectableText,
   radii,
   resolvedColor,
   settled,
@@ -645,6 +647,33 @@ test.describe("TimePicker: keyboard", () => {
 });
 
 test.describe("TimePicker: Specs", () => {
+  // The fields are buttons and the separator is drawn, as Compose's, so neither is text to select;
+  // nor are the period selector's and the buttons' labels
+  test("its fields' numbers, the separator, AM and PM, and Cancel and OK can't be selected as text", async ({
+    page,
+  }) => {
+    await open(page, "vertical");
+    await expectUnselectableText(
+      page,
+      ["hour", "separator", "minute"].map((name) =>
+        part(page, "vertical", name)
+      )
+    );
+    await expectUnselectableText(page, [
+      period(page, "vertical", "am").locator(".."),
+      period(page, "vertical", "pm").locator(".."),
+    ]);
+    const buttons = dialog(page, "vertical").getByRole("button");
+    await expectUnselectableText(
+      page,
+      [
+        buttons.getByText("Cancel", { exact: true }),
+        buttons.getByText("OK", { exact: true }),
+      ],
+      { doubleClick: false }
+    );
+  });
+
   test("its container: 28px corners, surface container at elevation 3, in light and dark", async ({
     page,
   }) => {
@@ -1033,6 +1062,24 @@ test.describe("TimePicker: input", () => {
       "value",
       "00:30"
     );
+  });
+
+  test("the text selected in a field is highlighted in primary at 30%, in light and dark, in error too", async ({
+    page,
+    browserName,
+  }) => {
+    await open(page, "input");
+    const hour = input(page, "input", "hour");
+    await expect(hour).toBeFocused();
+    await expectSelectionHighlight(page, browserName, hour);
+    await expectSelectionHighlight(
+      page,
+      browserName,
+      input(page, "input", "minute")
+    );
+    await page.keyboard.type("13");
+    await expect(hour).toHaveAttribute("aria-invalid", "true");
+    await expectSelectionHighlight(page, browserName, hour);
   });
 
   test("an hour or minute that isn't one shows Compose's error, and OK keeps the dialog open on it", async ({
