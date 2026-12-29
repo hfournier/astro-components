@@ -549,7 +549,8 @@ const NUMBERING_SYSTEMS = [
   "tibt",
 ];
 let latinDigits: Map<string, string> | undefined;
-const toLatinDigits = (text: string) => {
+// Exported for the time picker's fields too, which read typed digits the same way
+export const toLatinDigits = (text: string) => {
   latinDigits ??= new Map(
     NUMBERING_SYSTEMS.flatMap((system) => {
       const format = new Intl.NumberFormat(`en-u-nu-${system}`, {

@@ -39,5 +39,11 @@ export default {
     minuteOf60: "Minute {value} sur 60", // not in Compose
     cancel: "Annuler", // not in Compose
     ok: "OK", // not in Compose
+    enterTime: "Saisir l'heure",
+    inputMode: "Passer au mode de saisie de texte",
+    dialMode: "Passer en mode horloge",
+    hourError: "Heure : entre 1 et 12",
+    hourError24: "Heure : entre 0 et 23",
+    minuteError: "Minute : entre 0 et 59",
   },
 } satisfies Strings;

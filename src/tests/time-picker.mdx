@@ -1,0 +1,78 @@
+---
+title: TimePicker
+description: Tests for the TimePicker component
+---
+
+<Heading level={1}>TimePicker Tests</Heading>
+
+<Section data-testid="time-picker-default" class="p-4 space-y-4">
+  <Heading level={2}>No time given, the page's clock and layout</Heading>
+  <Button command="show-modal" commandfor="time-picker-default">Pick a time</Button>
+  <TimePicker id="time-picker-default" />
+</Section>
+
+<Section data-testid="time-picker-vertical" class="p-4 space-y-4">
+  <Heading level={2}>12-hour, vertical, 7:30 PM</Heading>
+  <Button command="show-modal" commandfor="time-picker-vertical">Change the time</Button>
+  <TimePicker id="time-picker-vertical" value="19:30" is24Hour={false} layout="vertical" />
+</Section>
+
+<Section data-testid="time-picker-vertical-24" class="p-4 space-y-4">
+  <Heading level={2}>24-hour, vertical, 19:30</Heading>
+  <Button command="show-modal" commandfor="time-picker-vertical-24">Change the 24-hour time</Button>
+  <TimePicker id="time-picker-vertical-24" value="19:30" is24Hour layout="vertical" />
+</Section>
+
+<Section data-testid="time-picker-horizontal" class="p-4 space-y-4">
+  <Heading level={2}>12-hour, horizontal, 9:05 AM</Heading>
+  <Button command="show-modal" commandfor="time-picker-horizontal">Change the morning time</Button>
+  <TimePicker id="time-picker-horizontal" value="09:05" is24Hour={false} layout="horizontal" />
+</Section>
+
+<Section data-testid="time-picker-horizontal-24" class="p-4 space-y-4">
+  <Heading level={2}>24-hour, horizontal, 09:05</Heading>
+  <Button command="show-modal" commandfor="time-picker-horizontal-24">Change the 24-hour morning time</Button>
+  <TimePicker id="time-picker-horizontal-24" value="09:05" is24Hour layout="horizontal" />
+</Section>
+
+<Section data-testid="time-picker-named" class="p-4 space-y-4">
+  <Heading level={2}>Named for what the time is for</Heading>
+  <Button command="show-modal" commandfor="time-picker-named">Set the alarm</Button>
+  <TimePicker id="time-picker-named" value="06:45" is24Hour={false} layout="vertical" aria-label="Set alarm time" />
+</Section>
+
+<Section data-testid="time-picker-locale" class="p-4 space-y-4" lang="fr">
+  <Heading level={2}>En français, sur 24 heures</Heading>
+  <Button command="show-modal" commandfor="time-picker-locale">Choisir une heure</Button>
+  <TimePicker id="time-picker-locale" value="14:20" layout="vertical" />
+</Section>
+
+<Section data-testid="time-picker-rtl" class="p-4 space-y-4" lang="he" dir="rtl">
+  <Heading level={2}>מימין לשמאל</Heading>
+  <Button command="show-modal" commandfor="time-picker-rtl">בחירת שעה</Button>
+  <TimePicker id="time-picker-rtl" value="19:30" is24Hour={false} layout="vertical" />
+</Section>
+
+<Section data-testid="time-picker-input" class="p-4 space-y-4">
+  <Heading level={2}>The input, 12-hour, 7:30 PM</Heading>
+  <Button command="show-modal" commandfor="time-picker-input">Type a time</Button>
+  <TimePicker id="time-picker-input" value="19:30" is24Hour={false} mode="input" />
+</Section>
+
+<Section data-testid="time-picker-input-24" class="p-4 space-y-4">
+  <Heading level={2}>The input, 24-hour, 19:30, in a horizontal layout it doesn't take</Heading>
+  <Button command="show-modal" commandfor="time-picker-input-24">Type a 24-hour time</Button>
+  <TimePicker id="time-picker-input-24" value="19:30" is24Hour mode="input" layout="horizontal" />
+</Section>
+
+<Section data-testid="time-picker-input-locale" class="p-4 space-y-4" lang="ar-EG">
+  <Heading level={2}>بالعربية، 12 ساعة</Heading>
+  <Button command="show-modal" commandfor="time-picker-input-locale">أدخل وقتًا</Button>
+  <TimePicker id="time-picker-input-locale" value="08:05" is24Hour={false} mode="input" />
+</Section>
+
+<Section data-testid="time-picker-input-rtl" class="p-4 space-y-4" lang="he" dir="rtl">
+  <Heading level={2}>הזנה, מימין לשמאל</Heading>
+  <Button command="show-modal" commandfor="time-picker-input-rtl">הזנת שעה</Button>
+  <TimePicker id="time-picker-input-rtl" value="19:30" is24Hour={false} mode="input" />
+</Section>

@@ -1,0 +1,1292 @@
+---
+import type { ComponentProps } from "astro/types";
+import { twMerge } from "tailwind-merge";
+import { labelOf, stringOf, stringsFor, textKey } from "../i18n";
+import {
+  displayHour,
+  formatTimeNumber,
+  is24HourFor,
+  MIDNIGHT,
+  parseIsoTime,
+  toIsoTime,
+} from "../time-picker";
+import BaseOverlay from "./BaseOverlay.astro";
+import Button from "./Button.astro";
+import ButtonIcon from "./ButtonIcon.astro";
+import ButtonGroupConnected from "./ButtonGroupConnected.astro";
+
+type BaseOverlayProps = ComponentProps<typeof BaseOverlay>;
+
+// M3 Expressive's time picker: a modal dialog in which people pick a time, then confirm or
+// cancel, in either of M3's two modes, switched by the toggle at the start of its buttons. On
+// the dial, the hour then the minutes are picked on a clock dial: above it, or beside it in the
+// horizontal layout, the hour and minute fields show the time and choose what the dial shows. In
+// the input, they're typed into the two fields (ADR-0049). On a 12-hour clock, the period
+// selector picks AM or PM; a 24-hour clock has no period selector, and its dial an inner ring for
+// 12 to 23.
+//
+// The script draws the dial in the browser, in the page's language, and returns the time
+// confirmed as the dialog's returnValue, written `HH:MM` as a time input's value; cancelling
+// closes it with an empty one and puts the last confirmed time back (ADR-0048).
+//
+// Its words are the page's language's, from `src/i18n/` (ADR-0047). Name it with `aria-label` or
+// `aria-labelledby` to say what the time is for; without one, it's named "Select Time" in the
+// page's language, or "Enter Time" in the input.
+//
+// No bgColor: M3 fixes the picker at Surface Container.
+type Props = Omit<
+  BaseOverlayProps,
+  "as" | "bgColor" | "closedby" | "showBackdrop" | "transition"
+> & {
+  // The time picked when it first opens, as `HH:MM` in 24 hours; midnight without one, as
+  // Compose's
+  value?: string;
+  // A 24-hour clock, or a 12-hour one with the period selector; without it, the clock the page's
+  // language uses
+  is24Hour?: boolean;
+  // The dial below the fields, or beside them; "auto", the default, lays it beside them in a
+  // landscape window wide enough for it, as Compose's
+  layout?: "auto" | "vertical" | "horizontal";
+  // The mode it opens in, the dial or the input, as Compose's initial display mode; the toggle
+  // switches between them, and cancelling puts this one back
+  mode?: "dial" | "input";
+};
+
+const {
+  id,
+  value,
+  is24Hour,
+  layout = "auto",
+  mode = "dial",
+  class: classList,
+  "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledby,
+  ...attrs
+} = Astro.props;
+
+// Values outside these fail the build, rather than drawing something other than was asked for
+// (ADR-0021)
+if (!["auto", "vertical", "horizontal"].includes(layout)) {
+  throw new Error(
+    `TimePicker: its layouts are "auto", "vertical" and "horizontal", but this one's \`layout\` is "${layout}".`
+  );
+}
+if (!["dial", "input"].includes(mode)) {
+  throw new Error(
+    `TimePicker: its modes are "dial" and "input", but this one's \`mode\` is "${mode}".`
+  );
+}
+const time = value === undefined ? MIDNIGHT : parseIsoTime(value);
+if (!time) {
+  throw new Error(
+    `TimePicker: times are written HH:MM in 24 hours, as a time input's value, but this one's \`value\` is "${value}".`
+  );
+}
+
+const strings = stringsFor(Astro.currentLocale);
+const locale = Astro.currentLocale ?? "en-US";
+// The clock as it's built; without `is24Hour`, the script takes the page's language's
+const isBuilt24Hour = is24Hour ?? is24HourFor(locale);
+const isNamed = ariaLabel !== undefined || ariaLabelledby !== undefined;
+const isInput = mode === "input";
+// The input has one layout, the dial's vertical one without the dial, as Compose's
+const orientation =
+  !isInput && layout === "horizontal" ? "horizontal" : "vertical";
+// The name it takes when the page gives none: the dialog's title in Compose, by mode
+const nameKey = isInput ? "timePicker.enterTime" : "timePicker.selectTime";
+const partId = (name: string) => `${id}-${name}`;
+// The fields' numbers, in two digits, in the page's language's digits
+const hourText = formatTimeNumber(
+  locale,
+  displayHour(time.hour, isBuilt24Hour),
+  2
+);
+const minuteText = formatTimeNumber(locale, time.minute, 2);
+
+// M3's Specs: the hour and minute fields, 100 by 120px with 16px corners in surface container
+// lowest (132px wide on a 24-hour clock in the vertical layout, filling the period selector's
+// place, as Compose's), their numbers Display Large in on-surface; the one chosen has a 2px
+// primary outline and its number in primary. Their state layer is their number's color; the
+// focus ring is 3px, 2px out, as every focus indicator.
+const fieldClasses = [
+  "relative isolate grid h-30 w-25 in-data-[ac-time-picker-clock=24]:in-data-[ac-time-picker-orientation=vertical]:w-33 cursor-pointer place-items-center rounded-2xl border-2 border-transparent bg-(--theme-color-surface-container-lowest)",
+  "text-[3.5625rem] leading-16 font-normal tracking-[-0.25px] text-(--theme-color-on-surface) outline-none",
+  "aria-pressed:border-(--theme-color-primary) aria-pressed:text-(--theme-color-primary)",
+  "before:absolute before:-inset-0.5 before:-z-10 before:rounded-[inherit] before:bg-current before:opacity-0 motion-safe:before:transition-opacity",
+  "hover:before:opacity-8 focus-visible:before:opacity-10 active:before:opacity-10",
+  "focus-visible:ring-3 focus-visible:ring-(--theme-color-focus-ring-on-bg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-color-wrapper-bg)",
+  "motion-safe:transition-[color,border-color]",
+].join(" ");
+
+// The input's fields, as Compose's vibrant ones: an outlined text field in the fields' place and
+// size, 100px wide on either clock, with no outline until it's focused, when the outline is 2px
+// primary and its number primary; an error's outline, number and container are error's.
+const inputClasses = [
+  "h-30 w-25 rounded-2xl border-2 border-transparent bg-(--theme-color-surface-container-lowest) text-center caret-(--theme-color-primary) outline-none",
+  "text-[3.5625rem] leading-16 font-normal tracking-[-0.25px] text-(--theme-color-on-surface)",
+  "focus:border-(--theme-color-primary) focus:text-(--theme-color-primary)",
+  "aria-invalid:border-(--theme-color-error) aria-invalid:bg-(--theme-color-error-container) aria-invalid:text-(--theme-color-error)",
+  "motion-safe:transition-[color,border-color,background-color]",
+].join(" ");
+
+// Under an input field, its error, as Compose's: Body Small in error, 7px below it, two lines
+// tall, shown only while the field's number isn't one; a polite live region, so it's heard
+const errorClasses =
+  "w-0 min-w-full text-xs leading-4 tracking-[0.4px] text-(--theme-color-error) not-empty:min-h-9.75 not-empty:pt-1.75";
+---
+
+<BaseOverlay
+  class:list={twMerge(
+    "flex flex-col gap-3 rounded-[28px] p-3 shadow-theme-elevation-3 in-data-[ac-time-picker-orientation=horizontal]:gap-6 in-data-[ac-time-picker-orientation=horizontal]:p-6",
+    classList
+  )}
+  {id}
+  bgColor="surface-container"
+  transition="fade-down"
+  closedby="any"
+  aria-label={ariaLabel ?? (isNamed ? undefined : stringOf(strings, nameKey))}
+  aria-labelledby={ariaLabelledby}
+  data-ac-label={isNamed ? undefined : nameKey}
+  data-ac-time-picker
+  data-ac-time-picker-value={value}
+  data-ac-time-picker-hours={
+    is24Hour === undefined ? undefined : is24Hour ? "24" : "12"
+  }
+  data-ac-time-picker-layout={layout}
+  data-ac-time-picker-mode={mode}
+  data-ac-time-picker-orientation={orientation}
+  data-ac-time-picker-clock={isBuilt24Hour ? "24" : "12"}
+  {...attrs}
+>
+  {/* The fields and period selector, then the dial: 12px apart one above the other, or 52px
+       apart side by side in the horizontal layout */}
+  <div
+    class="flex flex-col items-center gap-3 in-data-[ac-time-picker-orientation=horizontal]:flex-row in-data-[ac-time-picker-orientation=horizontal]:gap-13"
+    data-ac-time-picker-part="content"
+  >
+    {/* M3's Specs: the period selector 8px from the fields, beside them, or 16px under them in
+         the horizontal layout */}
+    <div
+      class="flex items-start gap-2 in-data-[ac-time-picker-orientation=horizontal]:flex-col in-data-[ac-time-picker-orientation=horizontal]:items-center in-data-[ac-time-picker-orientation=horizontal]:gap-4"
+      data-ac-time-picker-part="display"
+    >
+      {/* Always hour then minutes, left to right, as Compose's. M3's Accessibility page: on the
+           dial, the fields are toggles named Hour and Minute, and Enter or Space on one moves to
+           the dial; in the input, they're text inputs with the same names. */}
+      <div class="flex" dir="ltr" data-ac-time-picker-part="fields">
+        <div class="flex flex-col">
+          <button
+            class={fieldClasses}
+            type="button"
+            aria-pressed="true"
+            autofocus={!isInput}
+            hidden={isInput}
+            data-ac-time-picker-part="hour"
+          >
+            <span class="sr-only" {...textKey("timePicker.hour")}>
+              {strings.timePicker.hour}
+            </span>
+            <span data-ac-time-picker-part="hour-value">{hourText}</span>
+          </button>
+          <input
+            class={inputClasses}
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            spellcheck="false"
+            value={hourText}
+            aria-label={strings.timePicker.hour}
+            aria-describedby={partId("hour-error")}
+            data-ac-label="timePicker.hour"
+            autofocus={isInput}
+            hidden={!isInput}
+            data-ac-time-picker-part="hour-input"
+          />
+          <p
+            class={errorClasses}
+            id={partId("hour-error")}
+            dir="auto"
+            aria-live="polite"
+            hidden={!isInput}
+            data-ac-time-picker-part="hour-error"
+          ></p>
+        </div>
+        {/* M3's Specs: 16px wide, Display Large emphasized, in on-surface; Compose lifts it 4px */}
+        <span
+          class="grid h-30 w-4 -translate-y-1 place-items-center text-[3.5625rem] leading-16 font-medium tracking-[-0.25px] text-(--theme-color-on-surface)"
+          aria-hidden="true"
+          data-ac-time-picker-part="separator"
+        >
+          :
+        </span>
+        <div class="flex flex-col">
+          <button
+            class={fieldClasses}
+            type="button"
+            aria-pressed="false"
+            hidden={isInput}
+            data-ac-time-picker-part="minute"
+          >
+            <span class="sr-only" {...textKey("timePicker.minute")}>
+              {strings.timePicker.minute}
+            </span>
+            <span data-ac-time-picker-part="minute-value">{minuteText}</span>
+          </button>
+          <input
+            class={inputClasses}
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            spellcheck="false"
+            value={minuteText}
+            aria-label={strings.timePicker.minute}
+            aria-describedby={partId("minute-error")}
+            data-ac-label="timePicker.minute"
+            hidden={!isInput}
+            data-ac-time-picker-part="minute-input"
+          />
+          <p
+            class={errorClasses}
+            id={partId("minute-error")}
+            dir="auto"
+            aria-live="polite"
+            hidden={!isInput}
+            data-ac-time-picker-part="minute-error"
+          ></p>
+        </div>
+      </div>
+      {/* M3's period selector, on the connected button group: native radios, as M3's
+           Accessibility page asks for a radio group, restyled below to the Specs' shapes and
+           colors */}
+      <ButtonGroupConnected
+        class="h-30 w-14 shrink-0 flex-col gap-2 in-data-[ac-time-picker-orientation=horizontal]:h-10 in-data-[ac-time-picker-orientation=horizontal]:w-54 in-data-[ac-time-picker-orientation=horizontal]:flex-row in-data-[ac-time-picker-orientation=horizontal]:gap-4"
+        name={partId("period")}
+        size="md"
+        isSelectionRequired
+        options={[
+          {
+            label: strings.timePicker.am,
+            value: "am",
+            isSelected: time.hour < 12,
+          },
+          {
+            label: strings.timePicker.pm,
+            value: "pm",
+            isSelected: time.hour >= 12,
+          },
+        ]}
+        aria-label={strings.timePicker.selectPeriod}
+        data-ac-label="timePicker.selectPeriod"
+        hidden={isBuilt24Hour}
+        data-ac-time-picker-part="period"
+      />
+    </div>
+
+    {/* M3's Specs: the dial is 256px across in surface container lowest. Its selector, in
+         primary, is a 48px handle on the number picked, a 2px track to the center and an 8px dot
+         there; the number under the handle is in on-primary. The script places the numbers,
+         each a 48px button, and turns the selector to the one picked. */}
+    <div
+      class="relative size-64 shrink-0 touch-none rounded-full bg-(--theme-color-surface-container-lowest) select-none"
+      role="group"
+      dir="ltr"
+      aria-label={strings.timePicker.selectHour}
+      hidden={isInput}
+      data-ac-time-picker-part="dial"
+    >
+      {/* Each turning layer sits in a still circle that clips it: a square turned off a right
+           angle reaches past the dial, and would make the dialog scroll as the selector turns.
+           What it draws stays within the dial. */}
+      <div class="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
+        <div
+          class="absolute inset-0 rotate-(--ac-time-picker-turn)"
+          aria-hidden="true"
+          data-ac-time-picker-part="selector"
+        >
+          <div
+            class="absolute left-[calc(50%-1px)] top-[calc(50%-var(--ac-time-picker-reach)+24px)] h-[calc(var(--ac-time-picker-reach)-24px)] w-0.5 bg-(--theme-color-primary)"
+            data-ac-time-picker-part="track"
+          ></div>
+          <div
+            class="absolute left-[calc(50%-4px)] top-[calc(50%-4px)] size-2 rounded-full bg-(--theme-color-primary)"
+            data-ac-time-picker-part="center"
+          ></div>
+        </div>
+      </div>
+      <div class="absolute inset-0" data-ac-time-picker-part="numbers"></div>
+      {/* The handle, over the numbers: the selector's turn, clipped to its 48px circle, holds a
+           copy of the numbers in on-primary turned back by as much, so the part of a number
+           under it is on-primary wherever it stops. Its state layer shows the number picked
+           being hovered. */}
+      <div class="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
+        <div
+          class="absolute inset-0 rotate-(--ac-time-picker-turn) [clip-path:circle(24px_at_50%_calc(50%-var(--ac-time-picker-reach)))]"
+          aria-hidden="true"
+          data-ac-time-picker-part="handle"
+        >
+          <div
+            class="absolute left-[calc(50%-24px)] top-[calc(50%-var(--ac-time-picker-reach)-24px)] size-12 rounded-full bg-(--theme-color-primary) before:absolute before:inset-0 before:rounded-full before:bg-(--theme-color-on-primary) before:opacity-0 motion-safe:before:transition-opacity"
+            data-ac-time-picker-part="handle-circle"
+          ></div>
+          <div
+            class="absolute inset-0 -rotate-(--ac-time-picker-turn) text-(--theme-color-on-primary)"
+            data-ac-time-picker-part="handle-numbers"
+          ></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {/* Compose's dialog buttons: the mode toggle at the start, Cancel and OK at the end, 8px
+       apart. The toggle is two icon buttons in on-surface-variant, one shown in each mode, each
+       named by what it switches to, Compose's keyboard and clock. Cancel uses request-close, so
+       it fires `cancel` as Escape does; OK closes with the time picked, which the script keeps
+       as its value. */}
+  <div
+    class="flex items-center justify-end gap-2"
+    data-ac-time-picker-part="actions"
+  >
+    <ButtonIcon
+      class="me-auto text-(--theme-color-on-surface-variant)"
+      icon="keyboard"
+      {...labelOf(strings, "timePicker.inputMode")}
+      hidden={isInput}
+      data-ac-time-picker-part="to-input"
+    />
+    <ButtonIcon
+      class="me-auto text-(--theme-color-on-surface-variant)"
+      icon="schedule"
+      {...labelOf(strings, "timePicker.dialMode")}
+      hidden={!isInput}
+      data-ac-time-picker-part="to-dial"
+    />
+    <Button
+      command="request-close"
+      commandfor={id}
+      size="sm"
+      variant="text"
+      data-ac-time-picker-part="cancel"
+    >
+      <span {...textKey("timePicker.cancel")}>{strings.timePicker.cancel}</span>
+    </Button>
+    <Button
+      command="close"
+      commandfor={id}
+      value={toIsoTime(time)}
+      size="sm"
+      variant="text"
+      data-ac-time-picker-part="confirm"
+    >
+      <span {...textKey("timePicker.ok")}>{strings.timePicker.ok}</span>
+    </Button>
+  </div>
+</BaseOverlay>
+
+<script>
+  import { pickerLocale } from "../date-picker";
+  import { stringsFor, translate, type Strings } from "../i18n";
+  import {
+    dialAngle,
+    dialKeyTarget,
+    dialNumberLabel,
+    dialNumbers,
+    dialValueAt,
+    displayHour,
+    formatTimeNumber,
+    is24HourFor,
+    MIDNIGHT,
+    nearestDialMinute,
+    nearestTurn,
+    pointAngle,
+    parseIsoTime,
+    readTypedNumber,
+    toIsoTime,
+    typedDigits,
+    typedHour,
+    typedMinute,
+    withDialHour,
+    withPeriod,
+    type ClockTime,
+    type DialMode,
+  } from "../time-picker";
+  import {
+    animateMotion,
+    closeOnScrimClick,
+    partFinder,
+    setText,
+  } from "../utils";
+
+  // A number on the dial: a 48px circle in on-surface, Body Large, its state layer in its color,
+  // the focus ring 3px, 2px out
+  const numberClasses = [
+    "absolute isolate grid size-12 cursor-pointer place-items-center rounded-full text-base leading-6 tracking-[0.5px] text-(--theme-color-on-surface) outline-none",
+    "before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-current before:opacity-0 motion-safe:before:transition-opacity",
+    "hover:before:opacity-8 focus-visible:before:opacity-10",
+    "focus-visible:ring-3 focus-visible:ring-(--theme-color-focus-ring-on-bg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-color-surface-container-lowest)",
+  ].join(" ");
+
+  // Compose's rings: the outer one's numbers 101px from the center, the inner one's 69px, of a
+  // 256px dial
+  const OUTER_REACH = 101;
+  const INNER_REACH = 69;
+  const DIAL_RADIUS = 128;
+  // A press that moves further than this is a drag, which picks every minute, not fives
+  const DRAG_SLOP = 4;
+  // How long the hour picked shows before the minutes do, in ms, as Compose's
+  const HOUR_PAUSE = 100;
+
+  // M3's two modes, as the `mode` prop names them
+  type View = "dial" | "input";
+
+  type Picker = {
+    dialog: HTMLDialogElement;
+    locale: string;
+    strings: Strings;
+    is24Hour: boolean;
+    // The last time confirmed, which cancelling puts back
+    committed: ClockTime;
+    time: ClockTime;
+    // The mode shown, and the one it opens in, which cancelling puts back
+    view: View;
+    startView: View;
+    // Whether the page names the dialog, or it takes its mode's name
+    isNamedByPage: boolean;
+    // The layout asked for, and the window it takes the horizontal one in when it's "auto"
+    layout: string;
+    landscape: MediaQueryList;
+    // In the input, the text of each field whose number isn't one, kept as typed, with its
+    // error, until it's put right
+    invalidText: Partial<Record<DialMode, string>>;
+    // In the input, each field's hour or minute as it took focus, which it goes back to if
+    // it's left empty, or holds a number that isn't one as the mode switches
+    atFocus: Partial<Record<DialMode, number>>;
+    // On the dial, whether it shows the hours or the minutes
+    mode: DialMode;
+    // The selector's turn, in degrees, as many times round as it's gone, so it always moves the
+    // shorter way
+    turn: number;
+    // The numbers drawn, as `mode` and `is24Hour` give them
+    drawnKey: string;
+    // The move on to the minutes after an hour picked by pointer, until it happens
+    pause?: ReturnType<typeof setTimeout>;
+    // Whether the dial is a tab stop: as Compose's, only once a field's activated, until focus
+    // goes back to a field or the period selector
+    isDialActive: boolean;
+    // Ends a press on the dial without picking, while one is held
+    endPress?: () => void;
+  };
+
+  const part = partFinder<Picker>("time-picker", ({ dialog }) => dialog);
+
+  // The number the dial shows as picked, and the one that takes focus: for minutes, the five
+  // nearest the minute picked, as Compose's
+  const dialValue = ({ time, mode, is24Hour }: Picker) =>
+    mode === "minute" ? time.minute : displayHour(time.hour, is24Hour);
+  const focusValue = (picker: Picker) =>
+    picker.mode === "minute"
+      ? nearestDialMinute(picker.time.minute)
+      : dialValue(picker);
+
+  const numberButtons = (picker: Picker) => [
+    ...part(picker, "numbers").querySelectorAll<HTMLButtonElement>("button"),
+  ];
+
+  // The dial's numbers, in the page's language's digits: hours as numbers, but 0 as "00", and
+  // minutes in two digits, each placed on its ring
+  const drawNumbers = (picker: Picker) => {
+    const key = `${picker.mode}-${picker.is24Hour}`;
+    if (picker.drawnKey === key) return;
+    picker.drawnKey = key;
+    const numbers = dialNumbers(picker.mode, picker.is24Hour);
+    const buttons: HTMLButtonElement[] = [];
+    const copies: HTMLSpanElement[] = [];
+    for (const { value, angle, isInner } of numbers) {
+      const reach = isInner ? INNER_REACH : OUTER_REACH;
+      const radians = (angle * Math.PI) / 180;
+      const left = `${DIAL_RADIUS + reach * Math.sin(radians) - 24}px`;
+      const top = `${DIAL_RADIUS - reach * Math.cos(radians) - 24}px`;
+      const text = formatTimeNumber(
+        picker.locale,
+        value,
+        picker.mode === "minute" || value === 0 ? 2 : 1
+      );
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = numberClasses;
+      button.style.left = left;
+      button.style.top = top;
+      button.textContent = text;
+      button.dataset.acTimePickerNumber = String(value);
+      // M3's Accessibility page: "Hour 7 of 12", "Hour 23", "Minute 25 of 60"
+      button.setAttribute(
+        "aria-label",
+        dialNumberLabel(
+          picker.locale,
+          picker.strings,
+          picker.mode,
+          value,
+          picker.is24Hour
+        )
+      );
+      buttons.push(button);
+      // Its copy on the handle, drawn as generated content, as it's only seen through the
+      // handle: text, a contrast check would measure it on the dial behind
+      const copy = document.createElement("span");
+      copy.className =
+        "absolute grid size-12 place-items-center text-base leading-6 tracking-[0.5px] before:content-[attr(data-ac-time-picker-text)]";
+      copy.style.left = left;
+      copy.style.top = top;
+      copy.dataset.acTimePickerText = text;
+      copies.push(copy);
+    }
+    part(picker, "numbers").replaceChildren(...buttons);
+    part(picker, "handle-numbers").replaceChildren(...copies);
+  };
+
+  // The selector's turn and reach, the shorter way round to `angle`; on a 24-hour dial's hours,
+  // 12 to 23 are on the inner ring
+  const turnSelector = (picker: Picker, angle: number) => {
+    picker.turn = nearestTurn(picker.turn, angle);
+    const isInner =
+      picker.mode === "hour" && picker.is24Hour && picker.time.hour >= 12;
+    const dial = part(picker, "dial");
+    dial.style.setProperty("--ac-time-picker-turn", `${picker.turn}deg`);
+    dial.style.setProperty(
+      "--ac-time-picker-reach",
+      `${isInner ? INNER_REACH : OUTER_REACH}px`
+    );
+  };
+
+  // Everything the time and mode show: the fields, the period, OK's value, the dial's name, the
+  // number picked and the one with the dial's tab stop, and, unless a drag is turning it, the
+  // selector
+  const draw = (picker: Picker, { isTurning = true } = {}) => {
+    const { time, mode, locale, strings, is24Hour } = picker;
+    part(picker, "hour-value").textContent = formatTimeNumber(
+      locale,
+      displayHour(time.hour, is24Hour),
+      2
+    );
+    part(picker, "minute-value").textContent = formatTimeNumber(
+      locale,
+      time.minute,
+      2
+    );
+    // In the input, each field shows the time too, but not while it's being typed in, or while
+    // it holds a number that isn't one
+    for (const field of ["hour", "minute"] as const) {
+      const input = inputOf(picker, field);
+      if (input === document.activeElement || field in picker.invalidText)
+        continue;
+      input.value = fieldText(picker, field);
+    }
+    part(picker, "hour").setAttribute("aria-pressed", String(mode === "hour"));
+    part(picker, "minute").setAttribute(
+      "aria-pressed",
+      String(mode === "minute")
+    );
+    const period = part(picker, "period");
+    period.hidden = is24Hour;
+    period.querySelector<HTMLInputElement>(
+      `input[value=${time.hour >= 12 ? "pm" : "am"}]`
+    )!.checked = true;
+    part<HTMLButtonElement>(picker, "confirm").value = toIsoTime(time);
+    part(picker, "dial").setAttribute(
+      "aria-label",
+      mode === "hour"
+        ? strings.timePicker.selectHour
+        : strings.timePicker.selectMinutes
+    );
+    picker.dialog.dataset.acTimePickerClock = is24Hour ? "24" : "12";
+    drawNumbers(picker);
+    const picked = dialValue(picker);
+    const focused = focusValue(picker);
+    for (const button of numberButtons(picker)) {
+      const value = Number(button.dataset.acTimePickerNumber);
+      button.setAttribute("aria-pressed", String(value === picked));
+      button.toggleAttribute("data-ac-time-picker-current", value === focused);
+      button.tabIndex = picker.isDialActive && value === focused ? 0 : -1;
+    }
+    if (isTurning) {
+      turnSelector(
+        picker,
+        dialAngle(mode, mode === "minute" ? time.minute : time.hour)
+      );
+    }
+  };
+
+  const inputOf = (picker: Picker, field: DialMode) =>
+    part<HTMLInputElement>(picker, `${field}-input`);
+
+  // A field's number as the time shows it, in two digits in the page's language's digits
+  const fieldText = ({ time, locale, is24Hour }: Picker, field: DialMode) =>
+    formatTimeNumber(
+      locale,
+      field === "hour" ? displayHour(time.hour, is24Hour) : time.minute,
+      2
+    );
+
+  // Puts back a field's hour or minute from when it took focus; an hour stays in the period
+  // chosen since
+  const restoreField = (picker: Picker, field: DialMode) => {
+    const value = picker.atFocus[field];
+    if (value === undefined) return;
+    const { time, is24Hour } = picker;
+    picker.time =
+      field === "minute"
+        ? { ...time, minute: value }
+        : {
+            ...time,
+            hour: is24Hour ? value : (value % 12) + (time.hour >= 12 ? 12 : 0),
+          };
+  };
+
+  // In the input, a field's error, as Compose's: the hour's range on the clock, or the
+  // minute's; none clears it. An error shown sets aria-invalid, and its words, in a polite live
+  // region, are heard.
+  const showError = (picker: Picker, field: DialMode, isError: boolean) => {
+    const { timePicker } = picker.strings;
+    const message =
+      field === "minute"
+        ? timePicker.minuteError
+        : picker.is24Hour
+          ? timePicker.hourError24
+          : timePicker.hourError;
+    const input = inputOf(picker, field);
+    if (isError) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
+    part(picker, `${field}-error`).textContent = isError ? message : "";
+  };
+
+  // What a field's text means: nothing while it's empty, the time with its hour or minute when
+  // the number is one, or an error when it isn't (`null`). On a 12-hour clock, a 0 starting an
+  // hour, as in "07", isn't an error until the field is left (`isLeaving`).
+  const readField = (
+    picker: Picker,
+    field: DialMode,
+    text: string,
+    isLeaving = false
+  ) => {
+    if (text === "") return undefined;
+    const typed = readTypedNumber(text);
+    if (typed === null) return null;
+    if (
+      field === "hour" &&
+      !picker.is24Hour &&
+      typed === 0 &&
+      text.length === 1
+    )
+      return isLeaving ? null : undefined;
+    const { time, is24Hour } = picker;
+    if (field === "minute") {
+      const minute = typedMinute(typed);
+      return minute === null ? null : { ...time, minute };
+    }
+    const hour = typedHour(typed, is24Hour, time.hour >= 12);
+    return hour === null ? null : { ...time, hour };
+  };
+
+  // The text and selection before each change, which a change that isn't digits goes back to
+  const beforeTyping = new WeakMap<
+    HTMLInputElement,
+    { text: string; start: number | null; end: number | null }
+  >();
+
+  // A field typed in: a number that's one is picked at once, as Compose's; one that isn't is
+  // kept with its error. Anything but digits isn't typed at all.
+  const typeInto = (
+    picker: Picker,
+    field: DialMode,
+    input: HTMLInputElement
+  ) => {
+    const text = input.value;
+    const digits = typedDigits(text);
+    if (digits === null || digits.length > 2) {
+      const before = beforeTyping.get(input);
+      input.value = before?.text ?? "";
+      input.setSelectionRange(before?.start ?? null, before?.end ?? null);
+      return;
+    }
+    const read = readField(picker, field, text);
+    if (read === null) {
+      picker.invalidText[field] = text;
+      showError(picker, field, true);
+      return;
+    }
+    delete picker.invalidText[field];
+    showError(picker, field, false);
+    if (read) {
+      picker.time = read;
+      draw(picker);
+    }
+  };
+
+  // A field left, or Enter in it: written again as the time shows it, in two digits; emptied,
+  // it takes back the time it had as it took focus. A number that isn't one stays as typed
+  // with its error.
+  const settle = (picker: Picker, field: DialMode) => {
+    if (field in picker.invalidText) return;
+    const input = inputOf(picker, field);
+    const read = readField(picker, field, input.value, true);
+    if (read === null) {
+      picker.invalidText[field] = input.value;
+      showError(picker, field, true);
+      return;
+    }
+    if (read === undefined) {
+      restoreField(picker, field);
+      draw(picker);
+    }
+    input.value = fieldText(picker, field);
+  };
+
+  // The horizontal layout is the dial's, asked for or, with "auto", in a landscape window wide
+  // enough for it, as Compose's; the input has only the vertical one
+  const orient = (picker: Picker) => {
+    const isHorizontal =
+      picker.view === "dial" &&
+      (picker.layout === "horizontal" ||
+        (picker.layout === "auto" && picker.landscape.matches));
+    picker.dialog.dataset.acTimePickerOrientation = isHorizontal
+      ? "horizontal"
+      : "vertical";
+  };
+
+  // Shows one mode's parts: the dial and its fields, or the input's fields and their errors,
+  // with the toggle to the other, and the dialog's name for it, unless the page names it. The
+  // hour field, or the input's, takes focus as the dialog opens.
+  const showView = (picker: Picker) => {
+    const isInput = picker.view === "input";
+    for (const name of ["hour", "minute", "dial", "to-input"])
+      part(picker, name).hidden = isInput;
+    for (const name of [
+      "hour-input",
+      "minute-input",
+      "hour-error",
+      "minute-error",
+      "to-dial",
+    ])
+      part(picker, name).hidden = !isInput;
+    part<HTMLButtonElement>(picker, "hour").autofocus = !isInput;
+    inputOf(picker, "hour").autofocus = isInput;
+    if (!picker.isNamedByPage) {
+      const key = isInput ? "enterTime" : "selectTime";
+      picker.dialog.setAttribute("aria-label", picker.strings.timePicker[key]);
+      picker.dialog.dataset.acLabel = `timePicker.${key}`;
+    }
+    picker.dialog.dataset.acTimePickerMode = picker.view;
+    orient(picker);
+  };
+
+  // Forgets what's typed that isn't a time, and its errors
+  const forgetTyped = (picker: Picker) => {
+    picker.invalidText = {};
+    picker.atFocus = {};
+    for (const field of ["hour", "minute"] as const)
+      showError(picker, field, false);
+  };
+
+  // Switches mode, keeping the time picked or typed, as Compose's: the dial opens on the hours.
+  // As the date picker's (ADR-0045), the new content slides 48px in and fades in as the dialog's
+  // size moves to fit it (fast spatial and fast effects, off with reduced motion). Focus goes to
+  // the hour field, or the input's.
+  const switchView = (picker: Picker, view: View) => {
+    const panel = picker.dialog.firstElementChild as HTMLElement;
+    const from = panel.getBoundingClientRect();
+    // A field holding a number that isn't one goes back to the time it had
+    for (const field of Object.keys(picker.invalidText) as DialMode[])
+      restoreField(picker, field);
+    forgetTyped(picker);
+    picker.view = view;
+    picker.mode = "hour";
+    showView(picker);
+    draw(picker);
+    const to = panel.getBoundingClientRect();
+    animateMotion(
+      panel,
+      [
+        { width: `${from.width}px`, height: `${from.height}px` },
+        { width: `${to.width}px`, height: `${to.height}px` },
+      ],
+      "fast-spatial"
+    );
+    const content = part(picker, "content");
+    animateMotion(
+      content,
+      [
+        { translate: `0 ${view === "input" ? 48 : -48}px` },
+        { translate: "0 0" },
+      ],
+      "fast-spatial"
+    );
+    animateMotion(content, [{ opacity: 0 }, { opacity: 1 }], "fast-effects");
+    (view === "input"
+      ? inputOf(picker, "hour")
+      : part<HTMLButtonElement>(picker, "hour")
+    ).focus();
+  };
+
+  // The dial's one number focus goes to: the one picked, or the one the arrows moved to
+  const focusedNumber = (picker: Picker) =>
+    numberButtons(picker).find((button) =>
+      button.hasAttribute("data-ac-time-picker-current")
+    );
+
+  // Puts the dial in the tab order, or takes it out
+  const activateDial = (picker: Picker, isActive: boolean) => {
+    picker.isDialActive = isActive;
+    const current = focusedNumber(picker);
+    if (current) current.tabIndex = isActive ? 0 : -1;
+  };
+
+  // Shows the hours or the minutes. As Compose's, the numbers cross-fade, on fast effects, as
+  // the selector turns to the new value, on fast spatial; a dial that had focus keeps it.
+  const setMode = (picker: Picker, mode: DialMode) => {
+    // A field chosen in the pause after an hour is picked wins over the move to the minutes
+    clearTimeout(picker.pause);
+    if (picker.mode === mode) return;
+    const hadFocus = part(picker, "numbers").contains(document.activeElement);
+    picker.mode = mode;
+    draw(picker);
+    for (const name of ["numbers", "handle-numbers"])
+      animateMotion(
+        part(picker, name),
+        [{ opacity: 0 }, { opacity: 1 }],
+        "fast-effects"
+      );
+    if (hadFocus) focusedNumber(picker)?.focus();
+  };
+
+  // A number picked on the dial, by pointer or keyboard; the selector turns to it unless a drag
+  // turns it with the press
+  const pick = (picker: Picker, value: number, { isTurning = true } = {}) => {
+    picker.time =
+      picker.mode === "minute"
+        ? { ...picker.time, minute: value }
+        : withDialHour(picker.time, value, picker.is24Hour);
+    draw(picker, { isTurning });
+  };
+
+  // After an hour picked, by a tap or from the keyboard, a moment on it before the minutes
+  // show, as Compose's; a dial that has focus moves it to the minute picked
+  const moveOnToMinutes = (picker: Picker) => {
+    if (picker.mode !== "hour") return;
+    picker.pause = setTimeout(() => setMode(picker, "minute"), HOUR_PAUSE);
+  };
+
+  // Back to the last time confirmed, in the mode it opens in, on the hours, as it opens
+  const reset = (picker: Picker) => {
+    clearTimeout(picker.pause);
+    picker.time = picker.committed;
+    picker.mode = "hour";
+    picker.isDialActive = false;
+    picker.view = picker.startView;
+    forgetTyped(picker);
+    showView(picker);
+    draw(picker);
+  };
+
+  // M3's dial: the selector follows a press round it, and the number nearest it is picked; a
+  // tap picks the nearest five minutes, a drag every minute, as Compose's. As the press ends the
+  // selector settles on the number picked, and an hour moves on to the minutes.
+  const watchPointer = (picker: Picker) => {
+    const dial = part(picker, "dial");
+    const pointAt = (event: PointerEvent) => {
+      const box = dial.getBoundingClientRect();
+      return {
+        x: event.clientX - (box.left + box.width / 2),
+        y: event.clientY - (box.top + box.height / 2),
+        size: box.width,
+      };
+    };
+    dial.addEventListener("pointerdown", (down) => {
+      if (!down.isPrimary || down.button !== 0) return;
+      // Keeps focus where it is, as Compose clears none for a press on the dial
+      down.preventDefault();
+      dial.setPointerCapture(down.pointerId);
+      // A press starts afresh: an hour picked just before doesn't move on to the minutes under it
+      clearTimeout(picker.pause);
+      const before = picker.time;
+      let isDragging = false;
+      const move = (event: PointerEvent) => {
+        if (
+          !isDragging &&
+          Math.hypot(
+            event.clientX - down.clientX,
+            event.clientY - down.clientY
+          ) < DRAG_SLOP
+        )
+          return;
+        if (!isDragging) {
+          // The selector follows the press from here: a turn still running stops where it is,
+          // which turning the transition off doesn't do for a registered property in Chromium
+          for (const animation of dial.getAnimations())
+            if (animation instanceof CSSTransition) animation.cancel();
+          isDragging = true;
+          dial.dataset.acTimePickerDragging = "";
+        }
+        const { x, y, size } = pointAt(event);
+        pick(picker, dialValueAt(x, y, size, picker.mode, picker.is24Hour), {
+          isTurning: false,
+        });
+        turnSelector(picker, pointAngle(x, y));
+      };
+      const stop = () => {
+        dial.removeEventListener("pointermove", move);
+        dial.removeEventListener("pointerup", end);
+        dial.removeEventListener("pointercancel", end);
+        delete dial.dataset.acTimePickerDragging;
+        picker.endPress = undefined;
+      };
+      const end = (event: PointerEvent) => {
+        stop();
+        // A cancelled press, such as one the browser took for a scroll, picks nothing
+        if (event.type === "pointercancel") {
+          picker.time = before;
+          draw(picker);
+          return;
+        }
+        if (isDragging) draw(picker);
+        else {
+          const { x, y, size } = pointAt(down);
+          pick(
+            picker,
+            dialValueAt(x, y, size, picker.mode, picker.is24Hour, 5)
+          );
+        }
+        moveOnToMinutes(picker);
+      };
+      dial.addEventListener("pointermove", move);
+      dial.addEventListener("pointerup", end);
+      dial.addEventListener("pointercancel", end);
+      picker.endPress = stop;
+    });
+  };
+
+  const setUp = (dialog: HTMLDialogElement) => {
+    // The page's language, with the browser's region when the page names none; its words are
+    // the picker's too
+    const locale = pickerLocale(
+      dialog.closest("[lang]")?.getAttribute("lang") ?? null,
+      navigator.languages
+    );
+    const strings = stringsFor(locale);
+    translate(dialog, strings);
+    // The period selector's buttons, which ButtonGroupConnected writes from its options: each
+    // label's text is the span after its input, as ButtonGroupConnected renders it
+    for (const period of ["am", "pm"] as const) {
+      const label = dialog.querySelector(
+        `[data-ac-time-picker-part="period"] input[value=${period}] ~ span`
+      );
+      if (label) setText(label, strings.timePicker[period]);
+    }
+    const { dataset } = dialog;
+    const committed = parseIsoTime(dataset.acTimePickerValue ?? "") ?? MIDNIGHT;
+    const startView: View =
+      dataset.acTimePickerMode === "input" ? "input" : "dial";
+    const picker: Picker = {
+      dialog,
+      locale,
+      strings,
+      view: startView,
+      startView,
+      isNamedByPage: dataset.acLabel === undefined,
+      layout: dataset.acTimePickerLayout ?? "auto",
+      landscape: matchMedia("(orientation: landscape) and (width >= 40rem)"),
+      invalidText: {},
+      isDialActive: false,
+      atFocus: {},
+      is24Hour:
+        dataset.acTimePickerHours === undefined
+          ? is24HourFor(locale)
+          : dataset.acTimePickerHours === "24",
+      committed,
+      time: committed,
+      mode: "hour",
+      turn: 0,
+      drawnKey: "",
+    };
+    showView(picker);
+    draw(picker);
+    picker.landscape.addEventListener("change", () => orient(picker));
+
+    // The input's fields: typing picks, leaving or Enter writes the time again, and Enter on
+    // the hour moves on to the minute, as Compose's next key does. Each field's text is chosen
+    // as it takes focus, so what's typed replaces it.
+    for (const field of ["hour", "minute"] as const) {
+      const input = inputOf(picker, field);
+      // Anything but digits isn't typed or pasted; what can't be stopped here, such as a
+      // composition, is undone as it's typed
+      input.addEventListener("beforeinput", (event) => {
+        const data = event.data ?? event.dataTransfer?.getData("text") ?? "";
+        if (typedDigits(data) === null && event.cancelable) {
+          event.preventDefault();
+          return;
+        }
+        // A field holds two digits: one typed into a full field starts it afresh, wherever
+        // the caret is, rather than going nowhere
+        const kept =
+          input.value.length -
+          ((input.selectionEnd ?? 0) - (input.selectionStart ?? 0));
+        if (data && kept + data.length > 2 && event.cancelable) {
+          event.preventDefault();
+          input.value = data.slice(-2);
+          typeInto(picker, field, input);
+          return;
+        }
+        beforeTyping.set(input, {
+          text: input.value,
+          start: input.selectionStart,
+          end: input.selectionEnd,
+        });
+      });
+      // A composition, as a Japanese keyboard's, is read once it ends
+      input.addEventListener("input", (event) => {
+        if (!(event as InputEvent).isComposing) typeInto(picker, field, input);
+      });
+      input.addEventListener("compositionend", () =>
+        typeInto(picker, field, input)
+      );
+      // A task later, as WebKit drops a selection made as the field takes focus, unless
+      // something's been typed by then
+      input.addEventListener("focus", () => {
+        if (!(field in picker.invalidText))
+          picker.atFocus[field] =
+            field === "hour" ? picker.time.hour : picker.time.minute;
+        const text = input.value;
+        setTimeout(() => {
+          if (document.activeElement === input && input.value === text)
+            input.select();
+        });
+      });
+      input.addEventListener("blur", () => settle(picker, field));
+      input.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" || event.isComposing) return;
+        event.preventDefault();
+        settle(picker, field);
+        if (field === "hour" && !("hour" in picker.invalidText))
+          inputOf(picker, "minute").focus();
+      });
+    }
+    // OK with a field whose number isn't one keeps the dialog open, on that field, its error
+    // shown, rather than closing with the time it last had
+    part(picker, "confirm").addEventListener("click", (event) => {
+      if (picker.view !== "input") return;
+      const field = (["hour", "minute"] as const).find(
+        (name) => name in picker.invalidText
+      );
+      if (!field) return;
+      event.preventDefault();
+      inputOf(picker, field).focus();
+    });
+
+    // Escape and the scrim cancel without a returnValue, as Dialog's (see Dialog.astro)
+    dialog.addEventListener("cancel", () => {
+      dialog.returnValue = "";
+    });
+    closeOnScrimClick(dialog);
+
+    // Confirmed, the time picked is kept; cancelled, the last one confirmed comes back when it
+    // opens again. Closing ends a press still held and the move on to the minutes, but leaves
+    // what's shown as it is while the dialog fades out.
+    dialog.addEventListener("close", () => {
+      const confirmed = parseIsoTime(dialog.returnValue);
+      if (confirmed) picker.committed = confirmed;
+      clearTimeout(picker.pause);
+      picker.endPress?.();
+    });
+    // Before it's shown, so nothing in it moves as it opens
+    dialog.addEventListener("beforetoggle", (event) => {
+      if ((event as ToggleEvent).newState === "open") reset(picker);
+    });
+
+    // The period selector's radios move the time into their period
+    part(picker, "period").addEventListener("change", (event) => {
+      const input = event.target as HTMLInputElement;
+      picker.time = withPeriod(picker.time, input.value === "pm");
+      draw(picker);
+    });
+
+    watchPointer(picker);
+
+    // Focus back on a field or the period selector takes the dial out of the tab order, as
+    // Compose's; a click on a field puts it back
+    dialog.addEventListener("focusin", (event) => {
+      const target = event.target as HTMLElement;
+      if (
+        target.closest(
+          '[data-ac-time-picker-part="hour"], [data-ac-time-picker-part="minute"], [data-ac-time-picker-part="period"]'
+        )
+      )
+        activateDial(picker, false);
+    });
+
+    dialog.addEventListener("click", (event) => {
+      const target = event.target as HTMLElement;
+      // A press on the dial picks with the pointer above; a click from the keyboard (Enter or
+      // Space, or a screen reader's) picks the number, as M3's Accessibility page asks, and an
+      // hour moves on to the minutes, as a tap does and a screen reader's does in Compose
+      const number = target.closest<HTMLButtonElement>(
+        "[data-ac-time-picker-number]"
+      );
+      if (number) {
+        if (event.detail === 0) {
+          pick(picker, Number(number.dataset.acTimePickerNumber));
+          moveOnToMinutes(picker);
+        }
+        return;
+      }
+      if (target.closest('[data-ac-time-picker-part="to-input"]')) {
+        switchView(picker, "input");
+        return;
+      }
+      if (target.closest('[data-ac-time-picker-part="to-dial"]')) {
+        switchView(picker, "dial");
+        return;
+      }
+      for (const mode of ["hour", "minute"] as const) {
+        if (!target.closest(`[data-ac-time-picker-part="${mode}"]`)) continue;
+        setMode(picker, mode);
+        // M3's Accessibility page: Enter on a field moves on to the dial's numbers, which, as
+        // Compose's, are a tab stop from then on
+        activateDial(picker, true);
+        if (event.detail === 0) focusedNumber(picker)?.focus();
+      }
+    });
+
+    // M3's Accessibility page: on the dial, Right and Down move clockwise, Left and Up the other
+    // way, round its ends
+    part(picker, "numbers").addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      // As Compose's, Tab on the hours goes on to the minute field, and on the minutes to the
+      // period selector, or on a 24-hour clock to the buttons; Shift+Tab goes back to the field
+      // the dial shows
+      if (event.key === "Tab") {
+        const to = event.shiftKey
+          ? part(picker, picker.mode)
+          : picker.mode === "hour"
+            ? part(picker, "minute")
+            : picker.is24Hour
+              ? null
+              : part(picker, "period").querySelector("input:checked");
+        if (!(to instanceof HTMLElement)) return;
+        event.preventDefault();
+        to.focus();
+        return;
+      }
+      if (event.shiftKey) return;
+      const buttons = numberButtons(picker);
+      const index = buttons.indexOf(event.target as HTMLButtonElement);
+      if (index === -1) return;
+      const next = dialKeyTarget(index, buttons.length, event.key);
+      if (next === null) return;
+      event.preventDefault();
+      buttons[index].tabIndex = -1;
+      buttons[index].removeAttribute("data-ac-time-picker-current");
+      buttons[next].tabIndex = 0;
+      buttons[next].setAttribute("data-ac-time-picker-current", "");
+      buttons[next].focus();
+    });
+  };
+
+  document
+    .querySelectorAll<HTMLDialogElement>("[data-ac-time-picker]")
+    .forEach(setUp);
+</script>
+
+<style>
+  /* Global: these rules style parts through their data-ac-time-picker attributes, and the
+     dialog, its panel and the period selector come from the components it composes, which this
+     one's scope doesn't reach. Unlayered, they win over those parts' classes (ADR-0020). */
+
+  /* The selector's turn and reach, registered so they transition: as the number picked
+     changes, the selector turns, and moves between a 24-hour dial's rings, on M3's fast spatial
+     spring (the Specs' dial selector transition). A drag turns it as the press moves. */
+  @property --ac-time-picker-turn {
+    syntax: "<angle>";
+    inherits: true;
+    initial-value: 0deg;
+  }
+
+  @property --ac-time-picker-reach {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 101px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(
+      [data-ac-time-picker-part="dial"]:not([data-ac-time-picker-dragging])
+    ) {
+      transition:
+        --ac-time-picker-turn var(--theme-duration-spring-fast-spatial)
+          var(--ease-spring-fast-spatial),
+        --ac-time-picker-reach var(--theme-duration-spring-fast-spatial)
+          var(--ease-spring-fast-spatial);
+    }
+  }
+
+  /* The number picked, hovered or focused, shows its state layer in on-primary, on the handle
+     over it */
+  :global(
+    [data-ac-time-picker-part="dial"]:has(
+        [aria-pressed="true"]:hover,
+        [aria-pressed="true"]:focus-visible,
+        [aria-pressed="true"]:active
+      )
+      [data-ac-time-picker-part="handle-circle"]::before
+  ) {
+    opacity: 0.08;
+  }
+
+  /* M3's period selector, on the connected button group's radios: in the vertical layout, a
+     56px wide column of two 56px buttons 8px apart, round, the one selected with 16px corners;
+     in the horizontal layout, a 216px row of two 40px tall ones 16px apart, the one selected
+     with 12px corners. Unselected, on-surface-variant on surface container lowest; selected,
+     on-primary-container on primary container, its label bold. Title Medium. */
+
+  :global(
+    [data-ac-time-picker-part="period"]
+      [data-ac-button-group-connected-part="option"]
+  ) {
+    flex: 1 1 0;
+    align-self: stretch;
+    min-height: 0;
+    padding-inline: 4px;
+    border-color: var(--theme-color-surface-container-lowest);
+    border-radius: 28px;
+    background-color: var(--theme-color-surface-container-lowest);
+    color: var(--theme-color-on-surface-variant);
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 500;
+    letter-spacing: 0.15px;
+  }
+
+  :global(
+    [data-ac-time-picker-part="period"]
+      [data-ac-button-group-connected-part="option"]:has(:checked)
+  ) {
+    border-color: var(--theme-color-primary-container);
+    border-radius: 16px;
+    background-color: var(--theme-color-primary-container);
+    color: var(--theme-color-on-primary-container);
+    font-weight: 700;
+  }
+
+  :global(
+    [data-ac-time-picker-orientation="horizontal"]
+      [data-ac-time-picker-part="period"]
+      [data-ac-button-group-connected-part="option"]
+  ) {
+    border-radius: 20px;
+  }
+
+  :global(
+    [data-ac-time-picker-orientation="horizontal"]
+      [data-ac-time-picker-part="period"]
+      [data-ac-button-group-connected-part="option"]:has(:checked)
+  ) {
+    border-radius: 12px;
+  }
+</style>

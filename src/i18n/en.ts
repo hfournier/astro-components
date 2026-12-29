@@ -52,6 +52,15 @@ const en = {
     // The text buttons, Android's own words
     cancel: "Cancel", // not in Compose
     ok: "OK", // not in Compose
+    // The input picker's accessible name
+    enterTime: "Enter Time",
+    // The mode toggle's names, by what it switches to
+    inputMode: "Switch to text input mode",
+    dialMode: "Switch to clock mode",
+    // The input picker's errors
+    hourError: "Hour must be 1–12",
+    hourError24: "Hour must be 0–23",
+    minuteError: "Minute must be 0–59",
   },
 };
 

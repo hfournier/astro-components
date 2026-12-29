@@ -40,5 +40,11 @@ export default {
     minuteOf60: "{value}분(60분 중)", // not in Compose
     cancel: "취소", // not in Compose
     ok: "확인", // not in Compose
+    enterTime: "시간 입력",
+    inputMode: "텍스트 입력 모드로 전환",
+    dialMode: "시계 모드로 전환",
+    hourError: "시간은 1~12여야 함",
+    hourError24: "시간은 0~23이어야 함",
+    minuteError: "분은 0~59여야 함",
   },
 } satisfies Strings;
