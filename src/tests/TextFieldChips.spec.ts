@@ -102,13 +102,18 @@ test.describe("TextFieldChips", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  // A translated field's new chips are named in its language, not English (the test above)
   test("text selected in its input is highlighted in primary at 40%, in light and dark", async ({
     page,
+    browserName,
   }) => {
-    await expectSelectionHighlight(page, input(field(page, "wrap", "To")));
+    await expectSelectionHighlight(
+      page,
+      browserName,
+      input(field(page, "wrap", "To"))
+    );
   });
 
+  // A translated field's new chips are named in its language, not English (the test above)
   test("the chips it makes name their remove and edit controls by removeLabel and editLabel", async ({
     page,
   }) => {

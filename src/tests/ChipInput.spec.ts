@@ -520,11 +520,12 @@ test.describe("ChipInput", () => {
 
   test("text selected in the edit field is highlighted in primary at 40%, in light and dark", async ({
     page,
+    browserName,
   }) => {
     const target = chip(page, "edit", "ziad@example.com");
     await part(target, "body").click();
     await expect(part(target, "edit")).toBeFocused();
-    await expectSelectionHighlight(page, part(target, "edit"));
+    await expectSelectionHighlight(page, browserName, part(target, "edit"));
   });
 
   // Wide glyphs, such as an address's @ and m, would overflow a field sized by average

@@ -199,8 +199,13 @@ test.describe("Search bar", () => {
 
   test("text selected in it is highlighted in primary at 40%, in light and dark", async ({
     page,
+    browserName,
   }) => {
-    await expectSelectionHighlight(page, barInput(page, "contained"));
+    await expectSelectionHighlight(
+      page,
+      browserName,
+      barInput(page, "contained")
+    );
   });
 
   test("is a combobox named by its hinted text, whose popup is the view", async ({
@@ -289,10 +294,15 @@ test.describe("Search view, full-screen in a compact window", () => {
 
   test("text selected in its field is highlighted in primary at 40%, in light and dark", async ({
     page,
+    browserName,
   }) => {
     await barInput(page, "contained").click();
     await expect(viewInput(page, "contained")).toBeFocused();
-    await expectSelectionHighlight(page, viewInput(page, "contained"));
+    await expectSelectionHighlight(
+      page,
+      browserName,
+      viewInput(page, "contained")
+    );
   });
 
   test("contained: the bar grows into a header 12px from the window's sides, on surface-container-low", async ({

@@ -4,7 +4,7 @@ Text selected in an input showed the browser's highlight, blue in Chromium, rath
 
 We decided:
 
-1. **The highlight is a role token, `--theme-color-text-selection`, primary at 40%,** defined with the other component color roles in `theme.css`, so the color is in one place, as Compose's is, and a later change touches only the token. It mixes in sRGB, as Compose's `copy(alpha)` does.
+1. **The highlight is a role token, `--theme-color-text-selection`, primary at 40%,** defined with the other component color roles in `theme.css` and derived from primary rather than pointing at it, which BaseWrapper leaves as it is on every background, so the color is in one place, as Compose's is, and a later change touches only the token. It mixes in sRGB, as Compose's `copy(alpha)` does.
 2. **Each text input applies it with `selection:bg-(--theme-color-text-selection)`, not a theme-wide `::selection` rule.** One rule would cover every input with no class to copy, but it would also restyle text selected anywhere on the page, which Compose's theme doesn't reach (ordinary Compose `Text` isn't selectable without a `SelectionContainer`), and it would leave part of the inputs' look outside the copy-paste components that draw them, where an element's own pseudo-elements go in its classes (ADR-0020 point 1). The inputs are `BaseTextField`'s control, and with it `TextField`, `TextFieldChips` and the date pickers' fields; both of `Search`'s fields; `ChipInput`'s edit field; and the time picker's hour and minute fields. A new text input takes the class too.
 3. **No base input component.** What these inputs share is a few classes (a transparent background, no outline, the caret and now the highlight), and M3 has no input part they're all instances of, so a `BaseInput` would be an invented part and one more file each copy needs, short of what made `BaseButton` a primitive (ADR-0023). Revisit if more than this ends up repeated across them, such as states or motion.
 4. **The selected text keeps the input's color, as Compose's does:** `::selection` sets no `color`. Its contrast against the highlight, over each input's container in the default theme:
@@ -17,7 +17,7 @@ We decided:
    | Time picker, focused, primary on surface-container-lowest | 3.4 | 4.2 |
    | Time picker, in error, error on error-container | 2.8 | 2.9 |
 
-   The highlight lowers contrast most in dark, where it's lighter than the container under light text, and on the time picker's fields, whose text is primary or error. The time picker's Display Large numbers are large text, for which WCAG asks 3:1, which only its error state misses. We kept Compose's colors rather than invent a selected text color for those cases; a selection is brief and chosen by the reader.
+   The highlight lowers contrast most in dark, where it's lighter than the container under light text, and on the time picker's fields, whose text is primary or error. In dark, the filled text field's and Search's Body Large text falls under the 4.5:1 WCAG asks of body text. The time picker's Display Large numbers are large text, for which WCAG asks 3:1, which only its error state misses. We kept Compose's colors rather than invent a selected text color for those cases; a selection is brief and chosen by the reader.
 
 ## Consequences
 

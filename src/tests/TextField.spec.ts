@@ -475,6 +475,7 @@ test.describe("TextField", () => {
 
   test("selected text is highlighted in primary at 40%, in light and dark, filled, outlined, in error and multi-line", async ({
     page,
+    browserName,
   }) => {
     for (const [caseId, name] of [
       ["filled", "Populated"],
@@ -483,7 +484,11 @@ test.describe("TextField", () => {
       ["error", "Outlined"],
       ["multi-line", "Filled"],
     ] as const)
-      await expectSelectionHighlight(page, field(page, caseId, name));
+      await expectSelectionHighlight(
+        page,
+        browserName,
+        field(page, caseId, name)
+      );
   });
 
   test("icons: 24px, 12px from the edges, 16px from the text; the trailing icon button is focusable", async ({

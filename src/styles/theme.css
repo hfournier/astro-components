@@ -146,7 +146,8 @@
   --theme-duration-medium-4: 400ms;
 
   /* Component color roles on M3 color roles, for content outside any BaseWrapper. BaseWrapper
-     (and BaseOverlay's panel, which is one) overrides each per background. */
+     (and BaseOverlay's panel, which is one) overrides each per background, but for the text
+     selection highlight, which stays primary on every background, as primary does. */
   --theme-color-link-text: var(--theme-color-primary);
   /* focus ring that contrasts with the background behind it (used by Button, Link and others) */
   --theme-color-focus-ring-on-bg: var(--theme-color-secondary);

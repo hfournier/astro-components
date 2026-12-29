@@ -248,6 +248,7 @@ export const contrastRatio = (a: string, b: string): number => {
  */
 export async function expectSelectionHighlight(
   page: Page,
+  browserName: string,
   target: Locator
 ): Promise<void> {
   for (const colorScheme of ["light", "dark"] as const) {
@@ -268,7 +269,7 @@ export async function expectSelectionHighlight(
     // Chromium reports the selection's color as the input's was before focus or the color scheme
     // last changed it, such as the time picker's on-surface before focus turns it primary, though
     // it paints the input's current color
-    if (page.context().browser()?.browserType().name() === "chromium") continue;
+    if (browserName === "chromium") continue;
     const [selected, own] = await target.evaluate((el) => [
       getComputedStyle(el, "::selection").color,
       getComputedStyle(el).color,
