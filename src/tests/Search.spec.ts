@@ -197,7 +197,7 @@ test.describe("Search bar", () => {
     await expect(leading.locator("svg")).toHaveCount(1);
   });
 
-  test("text selected in it is highlighted in primary at 40%, in light and dark", async ({
+  test("text selected in it is highlighted in primary at 30%, in light and dark", async ({
     page,
     browserName,
   }) => {
@@ -292,7 +292,7 @@ test.describe("Search view, full-screen in a compact window", () => {
     ).toBeVisible();
   });
 
-  test("text selected in its field is highlighted in primary at 40%, in light and dark", async ({
+  test("text selected in its field is highlighted in primary at 30%, in light and dark", async ({
     page,
     browserName,
   }) => {

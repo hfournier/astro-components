@@ -242,8 +242,8 @@ export const contrastRatio = (a: string, b: string): number => {
 };
 
 /**
- * Asserts text selected in `target`, a text input, is highlighted in primary at 40% in light and
- * dark, as Compose's text selection colors (ADR-0050), read off its ::selection. The selected text
+ * Asserts text selected in `target`, a text input, is highlighted in primary at 30% in light and
+ * dark (ADR-0050), read off its ::selection. The selected text
  * keeps the input's own color, as ::selection sets none. Leaves the page in light.
  */
 export async function expectSelectionHighlight(
@@ -260,11 +260,11 @@ export async function expectSelectionHighlight(
     expect(highlight, `${colorScheme} highlight`).toBe(
       await resolvedColor(
         page,
-        `color-mix(in srgb, ${primary} 40%, transparent)`
+        `color-mix(in srgb, ${primary} 30%, transparent)`
       )
     );
     expect(alpha(highlight), `${colorScheme} highlight's opacity`).toBeCloseTo(
-      0.4
+      0.3
     );
     // Chromium reports the selection's color as the input's was before focus or the color scheme
     // last changed it, such as the time picker's on-surface before focus turns it primary, though
@@ -277,4 +277,33 @@ export async function expectSelectionHighlight(
     expect(selected, `${colorScheme} selected text`).toBe(own);
   }
   await page.emulateMedia({ colorScheme: "light" });
+}
+
+/**
+ * Asserts no text in `targets`, controls such as buttons, can be selected: a double-click on each
+ * selects nothing, and nor does a drag across them all, from just before the first to just past the
+ * last, as a drag starting on a control selects nothing anyway. The double-clicks click each
+ * one twice, so `doubleClick: false` drags only, for a control that acts on a click, such as one
+ * closing a dialog.
+ */
+export async function expectUnselectableText(
+  page: Page,
+  targets: Locator[],
+  { doubleClick = true }: { doubleClick?: boolean } = {}
+): Promise<void> {
+  const selected = () =>
+    page.evaluate(() => window.getSelection()?.toString().trim() ?? "");
+  for (const target of doubleClick ? targets : []) {
+    await target.dblclick();
+    expect(await selected(), `${target} double-clicked`).toBe("");
+  }
+  const first = await box(targets[0]!);
+  const last = await box(targets.at(-1)!);
+  await page.mouse.move(first.x - 4, first.y + first.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(last.x + last.width + 4, last.y + last.height / 2, {
+    steps: 8,
+  });
+  await page.mouse.up();
+  expect(await selected(), "dragged across").toBe("");
 }

@@ -473,7 +473,7 @@ test.describe("TextField", () => {
     );
   });
 
-  test("selected text is highlighted in primary at 40%, in light and dark, filled, outlined, in error and multi-line", async ({
+  test("selected text is highlighted in primary at 30%, in light and dark, filled, outlined, in error and multi-line", async ({
     page,
     browserName,
   }) => {

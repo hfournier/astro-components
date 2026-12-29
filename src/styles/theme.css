@@ -161,12 +161,13 @@
   --theme-color-on-tonal-toggle-selected: var(--theme-color-on-secondary);
   /* the surface behind the content (the body's background), for focus-ring offsets */
   --theme-color-wrapper-bg: var(--theme-color-surface);
-  /* the highlight behind text selected in a text input, primary at 40%, as Compose's text
-     selection colors; the selected text keeps its color. Each input applies it with
-     selection:bg-(--theme-color-text-selection), so page text keeps the browser's (ADR-0050). */
+  /* the highlight behind text selected in a text input: primary, as Compose's text selection
+     colors, at 30% rather than its 40%, so the selected text, which keeps its color, meets WCAG's
+     contrast. Each input applies it with selection:bg-(--theme-color-text-selection), so page
+     text keeps the browser's (ADR-0050). */
   --theme-color-text-selection: color-mix(
     in srgb,
-    var(--theme-color-primary) 40%,
+    var(--theme-color-primary) 30%,
     transparent
   );
 }

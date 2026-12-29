@@ -518,7 +518,7 @@ test.describe("ChipInput", () => {
     ]);
   });
 
-  test("text selected in the edit field is highlighted in primary at 40%, in light and dark", async ({
+  test("text selected in the edit field is highlighted in primary at 30%, in light and dark", async ({
     page,
     browserName,
   }) => {

@@ -213,7 +213,8 @@ const lastIndex = options.length - 1;
       return (
         <label
           class:list={[
-            "group/option relative isolate flex cursor-pointer items-center justify-center whitespace-nowrap",
+            // Its label is a control's, as a native app's button's, not text to select
+            "group/option relative isolate flex cursor-pointer items-center justify-center whitespace-nowrap select-none",
             // M3: the group spans its surface, its options sharing the width, each at least
             // 48px wide
             "flex-[1_0_3rem]",

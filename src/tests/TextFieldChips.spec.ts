@@ -102,7 +102,7 @@ test.describe("TextFieldChips", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  test("text selected in its input is highlighted in primary at 40%, in light and dark", async ({
+  test("text selected in its input is highlighted in primary at 30%, in light and dark", async ({
     page,
     browserName,
   }) => {
