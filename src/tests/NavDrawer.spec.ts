@@ -2,7 +2,13 @@ import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import type { SvgIconNameTypes } from "../svgs";
 import { test, expect } from "./support/a11y-fixture";
-import { box, castsNoShadow, resolvedColor, settled } from "./support/helpers";
+import {
+  box,
+  castsNoShadow,
+  expectUnselectableText,
+  resolvedColor,
+  settled,
+} from "./support/helpers";
 
 // A NavDrawer can't be previewed live without taking over the site's own, so this checks the one
 // in BaseLayout, on a component page. It holds a section for each NavRail destination: "/" (no
@@ -30,6 +36,16 @@ test.describe("NavDrawer", () => {
 
   test.describe("large", () => {
     test.use({ viewport: { width: 1280, height: 800 } });
+
+    // As a native app's, its labels are a control's, not text to select (ADR-0050), dragged only,
+    // as a click follows the link; they're still links, to open or copy
+    test("its items' labels can't be selected as text, and stay links", async ({
+      page,
+    }) => {
+      const links = (await sectionLinks(page).all()).slice(0, 3);
+      await expectUnselectableText(page, links, { doubleClick: false });
+      for (const link of links) await expect(link).toHaveAttribute("href");
+    });
 
     test("is always visible beside the rail, showing the current page's sections", async ({
       page,

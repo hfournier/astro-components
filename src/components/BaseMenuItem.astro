@@ -71,6 +71,8 @@ const variantContent =
     // 4px in from the menu's sides, at least 44px high, 8px above and below its content and 16px
     // at each end, 12px between its parts. Label Large.
     "group/item relative isolate mx-1 flex min-h-11 cursor-pointer items-center gap-3 px-4 py-2 text-start text-sm leading-5 font-medium tracking-[0.1px] aria-disabled:cursor-default",
+    // Its label is a control's, as a native app's, not text to select (ADR-0050)
+    "select-none",
     // M3's item corners: 4px, but 12px at the group's outer corners (its first item's top and its
     // last item's bottom), and all round on a checked item
     "rounded-sm [&:nth-child(1_of_[data-ac-menu-item])]:rounded-t-xl [&:nth-last-child(1_of_[data-ac-menu-item])]:rounded-b-xl",

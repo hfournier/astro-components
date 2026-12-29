@@ -4,9 +4,10 @@ import {
   box,
   castsNoShadow,
   expectFocusRing,
+  expectUnselectableText,
+  radii,
   resolvedColor,
   settled,
-  radii,
 } from "./support/helpers";
 
 // Each case on /tests/menu is a Section with data-testid="menu-<caseId>", holding a trigger and the
@@ -93,6 +94,17 @@ test.describe("Menu", () => {
     // wherever a click scrolls it to; the placement tests set their own
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/tests/menu");
+  });
+
+  // As a native app's, its label is a control's, not text to select (ADR-0050)
+  // Drag only, as a click on one acts on it and closes the menu
+  test("its items' labels can't be selected as text", async ({ page }) => {
+    await open(page, "actions");
+    await expectUnselectableText(
+      page,
+      ["Copy", "Rename", "Share"].map((name) => item(page, "actions", name)),
+      { doubleClick: false }
+    );
   });
 
   test.describe("roles and names", () => {

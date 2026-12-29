@@ -47,6 +47,9 @@ const accessibleName = badgedName(label, badgeLabel, badgeDescription);
     // M3 collapsed rail item: Label Medium below the icon's indicator, in a 64px target (6px
     // above and below)
     "group/item relative isolate flex w-full flex-col items-center gap-1 rounded-2xl py-1.5 text-center text-xs leading-4 font-medium tracking-[0.5px]",
+    // Its label is a control's, as a native app's, not text to select; it's still a link to copy
+    // (ADR-0050)
+    "select-none",
     "text-(--theme-color-on-surface-variant) aria-[current=page]:text-(--theme-color-secondary)",
     // M3 expanded rail item: Label Large beside the icon. The item itself is the indicator here.
     // A label too long for the rail wraps between words, and the item grows to hold it.

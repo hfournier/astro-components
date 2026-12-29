@@ -281,8 +281,9 @@ export async function expectSelectionHighlight(
 
 /**
  * Asserts no text in `targets`, controls such as buttons, can be selected: a double-click on each
- * selects nothing, and nor does a drag across them all, from just before the first to just past the
- * last, as a drag starting on a control selects nothing anyway. The double-clicks click each
+ * selects nothing, and nor does a drag across them all, from just before the first into the last, as
+ * a drag starting on a control selects nothing anyway, and one ending past the last could reach
+ * text that's the reader's to select. The double-clicks click each
  * one twice, so `doubleClick: false` drags only, for a control that acts on a click, such as one
  * closing a dialog.
  */
@@ -301,7 +302,7 @@ export async function expectUnselectableText(
   const last = await box(targets.at(-1)!);
   await page.mouse.move(first.x - 4, first.y + first.height / 2);
   await page.mouse.down();
-  await page.mouse.move(last.x + last.width + 4, last.y + last.height / 2, {
+  await page.mouse.move(last.x + last.width - 4, last.y + last.height / 2, {
     steps: 8,
   });
   await page.mouse.up();
