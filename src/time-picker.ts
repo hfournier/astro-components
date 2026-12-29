@@ -1,7 +1,9 @@
-// The dial time picker's clock math: times with no date or time zone, the numbers on M3's dial
-// and where they sit, the number under a point, and where each key moves focus. Pure, so it's
+// The time picker's clock math: times with no date or time zone, the numbers on M3's dial
+// and where they sit, the number under a point, where each key moves focus, and what a number
+// typed in the input means (ADR-0049). Pure, so it's
 // tested once outside a browser, and the build-time check on `value` uses it too, an exception
 // to ADR-0021 recorded in ADR-0048.
+import { toLatinDigits } from "./date-picker";
 import type { Strings } from "./i18n";
 
 /**
@@ -276,3 +278,51 @@ export const dialNumberLabel = (
     mode === "minute" ? minuteOf60 : is24Hour ? hourOf24 : hourOf12;
   return template.replace("{value}", formatTimeNumber(locale, value, 1));
 };
+
+/**
+ * What's typed in an hour or minute field, in Latin digits: digits of Latin or another numbering
+ * system a keyboard may type, as the date input reads them (`toLatinDigits`), without the
+ * direction marks a page may copy in with them.
+ *
+ * @param text - What's typed.
+ * @returns Its digits, or null if it holds anything else, even a digit of a system not read.
+ */
+export const typedDigits = (text: string) => {
+  const digits = toLatinDigits(text.replace(/\p{Cf}/gu, ""));
+  return /^\d*$/.test(digits) ? digits : null;
+};
+
+/**
+ * The number typed in an hour or minute field: one or two digits, as `typedDigits` reads them.
+ *
+ * @param text - The field's text.
+ * @returns The number, or null if the text isn't one or two digits.
+ */
+export const readTypedNumber = (text: string) => {
+  const digits = typedDigits(text);
+  return digits && digits.length <= 2 ? Number(digits) : null;
+};
+
+/**
+ * The hour a number typed in the hour field means: on a 12-hour clock 1 to 12, in the period
+ * chosen, as Compose's error message says ("Hour must be 1–12"), though Compose itself takes 0;
+ * on a 24-hour one 0 to 23.
+ *
+ * @param typed - The number typed.
+ * @param is24Hour - Whether the clock is a 24-hour one.
+ * @param isPm - On a 12-hour clock, whether PM is chosen.
+ * @returns The hour, 0 to 23, or null if the number isn't one.
+ */
+export const typedHour = (typed: number, is24Hour: boolean, isPm: boolean) => {
+  if (is24Hour) return typed <= 23 ? typed : null;
+  if (typed < 1 || typed > 12) return null;
+  return (typed % 12) + (isPm ? 12 : 0);
+};
+
+/**
+ * The minute a number typed in the minute field means.
+ *
+ * @param typed - The number typed.
+ * @returns The minute, 0 to 59, or null if the number isn't one.
+ */
+export const typedMinute = (typed: number) => (typed <= 59 ? typed : null);

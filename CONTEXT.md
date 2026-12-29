@@ -80,9 +80,17 @@ _Avoid_: range calendar, date span picker
 M3's modal date input: a mode of the [[Modal date picker]] and the [[Date range picker]] in which the date, or the start and end dates, are typed in outlined text fields instead of picked, switched to and from with the mode toggle at the headline's end. What's typed is read in the page's language's order without a mask and formatted after Enter or on leaving the field (ADR-0045). Compose calls it `DisplayMode.Input`.
 _Avoid_: text date picker, manual entry mode
 
+**Time picker**:
+M3 Expressive's time picker in a dialog, `TimePicker`, in either of its two modes, the [[Dial time picker]] or the [[Input time picker]], switched by the toggle at the start of its buttons, keeping the time. It returns the time confirmed as the dialog's `returnValue`, written `HH:MM` (ADR-0048, ADR-0049). Compose calls it a `TimePickerDialog`, its modes `TimePicker` and `TimeInput`.
+_Avoid_: TimePickerDial, clock dialog
+
 **Dial time picker**:
-M3 Expressive's time picker in a dialog, `TimePickerDial`: the hour and minute fields, which choose what the dial shows, a period selector for AM and PM on a 12-hour clock, a clock dial whose selector turns to the number picked, a 24-hour clock's with an inner ring for 12 to 23, then Cancel and OK. Vertical, the dial below the fields, or horizontal, beside them. Its script draws the dial in the page's language and returns the time confirmed as the dialog's `returnValue`, written `HH:MM` (ADR-0048). Compose calls it `TimePicker` in a `TimePickerDialog`.
+The [[Time picker]]'s dial mode, M3's dial time picker: the hour and minute fields, which choose what the dial shows, a period selector for AM and PM on a 12-hour clock, a clock dial whose selector turns to the number picked, a 24-hour clock's with an inner ring for 12 to 23, then Cancel and OK. Vertical, the dial below the fields, or horizontal, beside them. Its script draws the dial in the page's language (ADR-0048). Compose calls it `TimePicker`.
 _Avoid_: clock picker, analog time picker
+
+**Input time picker**:
+The [[Time picker]]'s input mode, M3's input time picker: the hour and minute typed into two text fields in the dial's fields' place, with the period selector on a 12-hour clock, each field's error under it while its number isn't an hour or a minute. The dial picker's vertical layout without the dial (ADR-0049). Compose calls it `TimeInput`.
+_Avoid_: text time picker, keyboard mode, manual entry
 
 **Translation**:
 One language's file of the components' built-in words in `src/i18n/`, such as `fr.ts`: a section per component, in Compose's Material 3 words where it has them. A component takes the translation of the language its dates or other content are written in, and `translate` rewrites the words it was built with (ADR-0047). Words a page chooses for its content stay props.

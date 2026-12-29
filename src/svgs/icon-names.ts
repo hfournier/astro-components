@@ -50,6 +50,7 @@ export const svgIconNames = [
   "image",
   "inbox",
   "info",
+  "keyboard",
   "keyboard_arrow_down",
   "keyboard_arrow_up",
   "language",

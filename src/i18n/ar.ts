@@ -39,5 +39,11 @@ export default {
     minuteOf60: "الدقيقة {value} من 60", // not in Compose
     cancel: "إلغاء", // not in Compose
     ok: "حسنًا", // not in Compose
+    enterTime: "إدخال الوقت",
+    inputMode: 'التبديل إلى وضع "إدخال النص"',
+    dialMode: 'التبديل إلى وضع "الساعة"',
+    hourError: "الساعة: بين 1 و12",
+    hourError24: "الساعة: بين 0 و23",
+    minuteError: "الدقيقة: بين 0 و59",
   },
 } satisfies Strings;

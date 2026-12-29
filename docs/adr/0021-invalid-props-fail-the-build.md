@@ -1,6 +1,6 @@
 # Props outside their set fail the build
 
-> **Point 4 has exceptions in ADR-0043 and ADR-0048**: DatePickerModal checks its dates with the calendar module it ships with, `src/date-picker.ts`, and TimePickerDial its time with its clock module, `src/time-picker.ts`. Each script needs its module anyway, so a copy of the component brings it either way.
+> **Point 4 has exceptions in ADR-0043 and ADR-0048**: DatePickerModal checks its dates with the calendar module it ships with, `src/date-picker.ts`, and TimePicker its time with its clock module, `src/time-picker.ts`. Each script needs its module anyway, so a copy of the component brings it either way.
 >
 > **Point 5 has an exception in ADR-0023**: Button and ButtonSplit check the props they pass to BaseButton themselves, so the error names the component the author wrote. ChipAssist and ChipSuggestion do the same for BaseChip.
 

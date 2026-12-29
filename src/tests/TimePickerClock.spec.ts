@@ -14,6 +14,10 @@ import {
   nearestTurn,
   parseIsoTime,
   toIsoTime,
+  typedDigits,
+  typedHour,
+  typedMinute,
+  readTypedNumber,
   withDialHour,
   withPeriod,
 } from "../time-picker";
@@ -21,7 +25,7 @@ import ar from "../i18n/ar";
 import en from "../i18n/en";
 import fr from "../i18n/fr";
 
-// The dial time picker's clock math: times with no date, the numbers on the dial and where they
+// The time picker's clock math: times with no date, the numbers on the dial and where they
 // sit, the number under a point, and where each key moves. It's pure, so it runs once, outside a
 // browser.
 test.skip(
@@ -263,5 +267,53 @@ test.describe("The dial's keys", () => {
     expect(dialKeyTarget(5, 24, "End")).toBe(23);
     expect(dialKeyTarget(5, 12, "Enter")).toBeNull();
     expect(dialKeyTarget(5, 12, "a")).toBeNull();
+  });
+});
+
+test.describe("A time typed", () => {
+  test("is one or two digits, Latin or another numbering system's, as the date input reads them", () => {
+    expect(readTypedNumber("7")).toBe(7);
+    expect(readTypedNumber("07")).toBe(7);
+    expect(readTypedNumber("23")).toBe(23);
+    // Arabic-Indic, Devanagari and full-width, as a phone's keyboard may type them
+    expect(readTypedNumber("٠٧")).toBe(7);
+    expect(readTypedNumber("२३")).toBe(23);
+    expect(readTypedNumber("１２")).toBe(12);
+    // Anything else isn't a number typed
+    for (const text of ["", " ", "123", "7a", "-1", "1.5", "7 "])
+      expect(readTypedNumber(text), text).toBeNull();
+  });
+
+  test("its digits, in Latin, or null if anything else is typed, even a digit it can't read", () => {
+    expect(typedDigits("07")).toBe("07");
+    expect(typedDigits("٠٧")).toBe("07");
+    expect(typedDigits("")).toBe("");
+    // A direction mark a page may copy in with digits is dropped
+    expect(typedDigits("\u200f٧")).toBe("7");
+    expect(typedDigits("7a")).toBeNull();
+    // N'Ko's 7, a decimal digit of no numbering system `Intl` formats
+    expect(typedDigits("߇")).toBeNull();
+  });
+
+  test("an hour on a 12-hour clock is 1 to 12, in the period chosen", () => {
+    expect(typedHour(7, false, false)).toBe(7);
+    expect(typedHour(7, false, true)).toBe(19);
+    expect(typedHour(12, false, false)).toBe(0);
+    expect(typedHour(12, false, true)).toBe(12);
+    // As Compose's message says, though Compose itself takes 0
+    expect(typedHour(0, false, false)).toBeNull();
+    expect(typedHour(13, false, false)).toBeNull();
+  });
+
+  test("an hour on a 24-hour clock is 0 to 23", () => {
+    expect(typedHour(0, true, false)).toBe(0);
+    expect(typedHour(23, true, false)).toBe(23);
+    expect(typedHour(24, true, false)).toBeNull();
+  });
+
+  test("a minute is 0 to 59", () => {
+    expect(typedMinute(0)).toBe(0);
+    expect(typedMinute(59)).toBe(59);
+    expect(typedMinute(60)).toBeNull();
   });
 });

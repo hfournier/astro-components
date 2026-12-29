@@ -10,12 +10,14 @@ import {
   settled,
 } from "./support/helpers";
 
-// Each case on /tests/time-picker-dial is a Section with data-testid="time-picker-dial-<caseId>"
-// holding a button that opens one TimePickerDial: default (no time, the page's clock and layout,
+// Each case on /tests/time-picker is a Section with data-testid="time-picker-<caseId>"
+// holding a button that opens one TimePicker: default (no time, the page's clock and layout,
 // so 12-hour in English and horizontal in a wide landscape window), vertical (12-hour, 19:30),
 // vertical-24 (24-hour, 19:30), horizontal (12-hour, 09:05), horizontal-24 (24-hour, 09:05),
 // named (12-hour, 06:45, named by aria-label), locale (French, 14:20, so 24-hour) and rtl
-// (Hebrew, right to left, 12-hour, 19:30).
+// (Hebrew, right to left, 12-hour, 19:30); then, opening in the input, input (12-hour, 19:30),
+// input-24 (24-hour, 19:30, its layout horizontal, which the input doesn't take), input-locale
+// (Egyptian Arabic, 12-hour, 08:05) and input-rtl (Hebrew, right to left, 12-hour, 19:30).
 type CaseId =
   | "default"
   | "vertical"
@@ -24,10 +26,14 @@ type CaseId =
   | "horizontal-24"
   | "named"
   | "locale"
-  | "rtl";
+  | "rtl"
+  | "input"
+  | "input-24"
+  | "input-locale"
+  | "input-rtl";
 
 const section = (page: Page, caseId: CaseId) =>
-  page.getByTestId(`time-picker-dial-${caseId}`);
+  page.getByTestId(`time-picker-${caseId}`);
 const opener = (page: Page, caseId: CaseId) =>
   section(page, caseId).locator("[command=show-modal]");
 const dialog = (page: Page, caseId: CaseId) =>
@@ -35,10 +41,10 @@ const dialog = (page: Page, caseId: CaseId) =>
 const panel = (page: Page, caseId: CaseId) =>
   dialog(page, caseId).locator("> *");
 const part = (page: Page, caseId: CaseId, name: string) =>
-  dialog(page, caseId).locator(`[data-ac-time-picker-dial-part="${name}"]`);
+  dialog(page, caseId).locator(`[data-ac-time-picker-part="${name}"]`);
 const number = (page: Page, caseId: CaseId, value: number) =>
   part(page, caseId, "numbers").locator(
-    `[data-ac-time-picker-dial-number="${value}"]`
+    `[data-ac-time-picker-number="${value}"]`
   );
 const period = (page: Page, caseId: CaseId, value: "am" | "pm") =>
   part(page, caseId, "period").locator(`input[value=${value}]`);
@@ -75,10 +81,10 @@ const dialPoint = async (
 };
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/tests/time-picker-dial");
+  await page.goto("/tests/time-picker");
 });
 
-test.describe("TimePickerDial: opening and closing", () => {
+test.describe("TimePicker: opening and closing", () => {
   test("opens as a modal dialog named Select Time, the hour field focused and chosen", async ({
     page,
   }) => {
@@ -223,7 +229,7 @@ test.describe("TimePickerDial: opening and closing", () => {
   });
 });
 
-test.describe("TimePickerDial: the dial by pointer", () => {
+test.describe("TimePicker: the dial by pointer", () => {
   test("a cancelled press puts back the time from before it", async ({
     page,
   }) => {
@@ -254,8 +260,8 @@ test.describe("TimePickerDial: the dial by pointer", () => {
         ({ x, y }) =>
           document
             .elementFromPoint(x, y)
-            ?.closest("[data-ac-time-picker-dial-number]")
-            ?.getAttribute("data-ac-time-picker-dial-number"),
+            ?.closest("[data-ac-time-picker-number]")
+            ?.getAttribute("data-ac-time-picker-number"),
         at
       )
     ).toBe("15");
@@ -296,12 +302,12 @@ test.describe("TimePickerDial: the dial by pointer", () => {
     // While it's dragged, the selector points at the press, unsnapped
     expect(
       await part(page, "vertical", "dial").evaluate((el) =>
-        getComputedStyle(el).getPropertyValue("--ac-time-picker-dial-turn")
+        getComputedStyle(el).getPropertyValue("--ac-time-picker-turn")
       )
     ).toMatch(/^-?\d+(\.\d+)?deg$/);
     const turned = parseFloat(
       await part(page, "vertical", "dial").evaluate((el) =>
-        getComputedStyle(el).getPropertyValue("--ac-time-picker-dial-turn")
+        getComputedStyle(el).getPropertyValue("--ac-time-picker-turn")
       )
     );
     expect(Math.round((((turned % 360) + 360) % 360) * 10) / 10).toBeCloseTo(
@@ -353,7 +359,7 @@ test.describe("TimePickerDial: the dial by pointer", () => {
   });
 });
 
-test.describe("TimePickerDial: overflow", () => {
+test.describe("TimePicker: overflow", () => {
   // Hours round the dial, and on a 24-hour one between its rings, where the selector's reach
   // overshoots on the spring
   const cases: { name: CaseId; hours: number[] }[] = [
@@ -404,7 +410,7 @@ test.describe("TimePickerDial: overflow", () => {
   }
 });
 
-test.describe("TimePickerDial: 24 hours", () => {
+test.describe("TimePicker: 24 hours", () => {
   test("has no period selector, 0 to 11 on the outer ring and 12 to 23 on the inner", async ({
     page,
   }) => {
@@ -452,7 +458,7 @@ test.describe("TimePickerDial: 24 hours", () => {
     await open(page, "vertical-24");
     const reach = () =>
       part(page, "vertical-24", "dial").evaluate((el) =>
-        getComputedStyle(el).getPropertyValue("--ac-time-picker-dial-reach")
+        getComputedStyle(el).getPropertyValue("--ac-time-picker-reach")
       );
     expect(await reach()).toBe("69px");
     await number(page, "vertical-24", 4).click();
@@ -462,8 +468,8 @@ test.describe("TimePickerDial: 24 hours", () => {
   });
 });
 
-test.describe("TimePickerDial: keyboard", () => {
-  test("Tab moves from the hour to the minute, the period, the dial's one number, Cancel and OK", async ({
+test.describe("TimePicker: keyboard", () => {
+  test("Tab moves from the hour to the minute, the period, the dial's one number, the mode toggle, Cancel and OK", async ({
     page,
   }) => {
     await open(page, "vertical");
@@ -473,6 +479,8 @@ test.describe("TimePickerDial: keyboard", () => {
     await expect(period(page, "vertical", "pm")).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(number(page, "vertical", 7)).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(part(page, "vertical", "to-input")).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(part(page, "vertical", "cancel")).toBeFocused();
     await page.keyboard.press("Tab");
@@ -586,7 +594,7 @@ test.describe("TimePickerDial: keyboard", () => {
   });
 });
 
-test.describe("TimePickerDial: Specs", () => {
+test.describe("TimePicker: Specs", () => {
   test("its container: 28px corners, surface container at elevation 3, in light and dark", async ({
     page,
   }) => {
@@ -803,27 +811,27 @@ test.describe("TimePickerDial: Specs", () => {
   }) => {
     await open(page, "default");
     await expect(dialog(page, "default")).toHaveAttribute(
-      "data-ac-time-picker-dial-orientation",
+      "data-ac-time-picker-orientation",
       "horizontal"
     );
     expect((await box(panel(page, "default"))).width).toBe(572);
     await page.setViewportSize({ width: 600, height: 900 });
     await expect(dialog(page, "default")).toHaveAttribute(
-      "data-ac-time-picker-dial-orientation",
+      "data-ac-time-picker-orientation",
       "vertical"
     );
     expect((await box(panel(page, "default"))).width).toBe(304);
   });
 });
 
-test.describe("TimePickerDial: motion", () => {
+test.describe("TimePicker: motion", () => {
   test("the selector turns the shorter way, on fast spatial", async ({
     page,
   }) => {
     await open(page, "vertical");
     const dial = part(page, "vertical", "dial");
     expect(await css(dial, "transition-property")).toBe(
-      "--ac-time-picker-dial-turn, --ac-time-picker-dial-reach"
+      "--ac-time-picker-turn, --ac-time-picker-reach"
     );
     expect(await css(dial, "transition-duration")).toBe("0.35s, 0.35s");
     expect(await css(dial, "transition-timing-function")).toContain(
@@ -832,9 +840,7 @@ test.describe("TimePickerDial: motion", () => {
     const turn = async () =>
       parseFloat(
         await part(page, "vertical", "dial").evaluate((el) =>
-          (el as HTMLElement).style.getPropertyValue(
-            "--ac-time-picker-dial-turn"
-          )
+          (el as HTMLElement).style.getPropertyValue("--ac-time-picker-turn")
         )
       );
     // From 7 to 11, 120° forward; from 11 to 1, 60° on through 12, not 300° back round
@@ -860,7 +866,7 @@ test.describe("TimePickerDial: motion", () => {
   });
 });
 
-test.describe("TimePickerDial: locale", () => {
+test.describe("TimePicker: locale", () => {
   test("follows its page's language: its clock, its words and its digits", async ({
     page,
   }) => {
@@ -879,7 +885,7 @@ test.describe("TimePickerDial: locale", () => {
   });
 });
 
-test.describe("TimePickerDial: right to left", () => {
+test.describe("TimePicker: right to left", () => {
   test("mirrors its layout but not the clock: the hour stays left of the minutes, 3 on the right", async ({
     page,
   }) => {
@@ -903,5 +909,444 @@ test.describe("TimePickerDial: right to left", () => {
     await page.keyboard.press("Enter");
     await page.keyboard.press("ArrowRight");
     await expect(number(page, "rtl", 8)).toBeFocused();
+  });
+});
+
+test.describe("TimePicker: input", () => {
+  const input = (page: Page, caseId: CaseId, field: "hour" | "minute") =>
+    part(page, caseId, `${field}-input`);
+  const error = (page: Page, caseId: CaseId, field: "hour" | "minute") =>
+    part(page, caseId, `${field}-error`);
+  const toggle = (page: Page, caseId: CaseId) =>
+    dialog(page, caseId).locator(
+      '[data-ac-time-picker-part="to-input"]:visible, [data-ac-time-picker-part="to-dial"]:visible'
+    );
+
+  test("opens in the input, named Enter Time: two text fields named Hour and Minute, the hour focused, no dial", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    await expect(dialog(page, "input")).toHaveAccessibleName("Enter Time");
+    const hour = input(page, "input", "hour");
+    await expect(hour).toBeFocused();
+    await expect(hour).toHaveAccessibleName("Hour");
+    await expect(input(page, "input", "minute")).toHaveAccessibleName("Minute");
+    await expect(hour).toHaveValue("07");
+    await expect(input(page, "input", "minute")).toHaveValue("30");
+    await expect(part(page, "input", "dial")).toBeHidden();
+    await expect(part(page, "input", "hour")).toBeHidden();
+    await expect(toggle(page, "input")).toHaveAccessibleName(
+      "Switch to clock mode"
+    );
+    // What's there is chosen, so typing replaces it
+    await expect
+      .poll(() =>
+        hour.evaluate(
+          (el: HTMLInputElement) => el.selectionEnd! - el.selectionStart!
+        )
+      )
+      .toBe(2);
+  });
+
+  test("typing picks: Enter moves from the hour to the minute, and OK closes with the time, in the period chosen", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    await page.keyboard.type("8");
+    await page.keyboard.press("Enter");
+    await expect(input(page, "input", "hour")).toHaveValue("08");
+    await expect(input(page, "input", "minute")).toBeFocused();
+    await page.keyboard.type("45");
+    await part(page, "input", "confirm").click();
+    expect(await isOpen(dialog(page, "input"))).toBe(false);
+    expect(await returnValue(page, "input")).toBe("20:45");
+    await expect(opener(page, "input")).toBeFocused();
+  });
+
+  test("12 is noon in the afternoon and midnight in the morning", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    await page.keyboard.type("12");
+    await expect(part(page, "input", "confirm")).toHaveAttribute(
+      "value",
+      "12:30"
+    );
+    await part(page, "input", "period")
+      .locator("[data-ac-button-group-connected-part=option]")
+      .first()
+      .click();
+    await expect(input(page, "input", "hour")).toHaveValue("12");
+    await expect(part(page, "input", "confirm")).toHaveAttribute(
+      "value",
+      "00:30"
+    );
+  });
+
+  test("an hour or minute that isn't one shows Compose's error, and OK keeps the dialog open on it", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    const hour = input(page, "input", "hour");
+    await page.keyboard.type("13");
+    await expect(hour).toHaveAttribute("aria-invalid", "true");
+    await expect(error(page, "input", "hour")).toHaveText("Hour must be 1–12");
+    await expect(hour).toHaveAccessibleDescription("Hour must be 1–12");
+    await expect(error(page, "input", "hour")).toHaveAttribute(
+      "aria-live",
+      "polite"
+    );
+    // Leaving it keeps what's typed and the error
+    await page.keyboard.press("Tab");
+    await expect(hour).toHaveValue("13");
+    await part(page, "input", "confirm").click();
+    expect(await isOpen(dialog(page, "input"))).toBe(true);
+    await expect(hour).toBeFocused();
+    // Put right, the error goes at once
+    await page.keyboard.type("11");
+    await expect(hour).not.toHaveAttribute("aria-invalid");
+    await expect(error(page, "input", "hour")).toHaveText("");
+    await input(page, "input", "minute").focus();
+    await page.keyboard.type("75");
+    await expect(error(page, "input", "minute")).toHaveText(
+      "Minute must be 0–59"
+    );
+    await page.keyboard.press("Backspace");
+    await part(page, "input", "confirm").click();
+    expect(await returnValue(page, "input")).toBe("23:07");
+  });
+
+  test("a 0 starting an hour on a 12-hour clock isn't an error yet, but it is left alone", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    const hour = input(page, "input", "hour");
+    await page.keyboard.type("0");
+    await expect(hour).not.toHaveAttribute("aria-invalid");
+    await expect(error(page, "input", "hour")).toHaveText("");
+    await page.keyboard.type("9");
+    await expect(part(page, "input", "confirm")).toHaveAttribute(
+      "value",
+      "21:30"
+    );
+    await hour.fill("");
+    await page.keyboard.type("0");
+    await page.keyboard.press("Tab");
+    await expect(hour).toHaveAttribute("aria-invalid", "true");
+    await expect(error(page, "input", "hour")).toHaveText("Hour must be 1–12");
+  });
+
+  test("on a 24-hour clock, hours are 0 to 23", async ({ page }) => {
+    await open(page, "input-24");
+    await page.keyboard.type("24");
+    await expect(error(page, "input-24", "hour")).toHaveText(
+      "Hour must be 0–23"
+    );
+    await input(page, "input-24", "hour").fill("");
+    await page.keyboard.type("0");
+    await part(page, "input-24", "confirm").click();
+    expect(await returnValue(page, "input-24")).toBe("00:30");
+  });
+
+  test("only digits are typed", async ({ page }) => {
+    await open(page, "input");
+    await page.keyboard.type("a");
+    await expect(input(page, "input", "hour")).toHaveValue("07");
+    await page.keyboard.type("9");
+    await page.keyboard.type("-");
+    await expect(input(page, "input", "hour")).toHaveValue("9");
+  });
+
+  test("a digit typed into a full field starts it afresh, wherever the caret is", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    const hour = input(page, "input", "hour");
+    await hour.evaluate((el: HTMLInputElement) => el.setSelectionRange(2, 2));
+    await page.keyboard.type("4");
+    await expect(hour).toHaveValue("4");
+    await expect(part(page, "input", "confirm")).toHaveAttribute(
+      "value",
+      "16:30"
+    );
+  });
+
+  test("the language's own digits are shown and read, and Latin ones too", async ({
+    page,
+  }) => {
+    await open(page, "input-locale");
+    await expect(input(page, "input-locale", "hour")).toHaveValue("٠٨");
+    await page.keyboard.type("٩");
+    await page.keyboard.press("Enter");
+    await expect(input(page, "input-locale", "hour")).toHaveValue("٠٩");
+    await page.keyboard.type("10");
+    await part(page, "input-locale", "confirm").click();
+    expect(await returnValue(page, "input-locale")).toBe("09:10");
+  });
+
+  test("a field emptied one digit at a time and left takes back the time it had, not the digit on the way", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    const minute = input(page, "input", "minute");
+    await minute.focus();
+    await minute.evaluate((el: HTMLInputElement) => el.setSelectionRange(2, 2));
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Tab");
+    await expect(minute).toHaveValue("30");
+    await expect(part(page, "input", "confirm")).toHaveAttribute(
+      "value",
+      "19:30"
+    );
+  });
+
+  test("Enter that ends a composition, as a Japanese keyboard's, doesn't move on", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    await input(page, "input", "hour").evaluate((el) =>
+      el.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Enter",
+          isComposing: true,
+          bubbles: true,
+          cancelable: true,
+        })
+      )
+    );
+    await expect(input(page, "input", "hour")).toBeFocused();
+  });
+
+  test("a field emptied and left is written back with the time it had", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    await page.keyboard.press("Backspace");
+    await expect(input(page, "input", "hour")).toHaveValue("");
+    await expect(error(page, "input", "hour")).toHaveText("");
+    await page.keyboard.press("Tab");
+    await expect(input(page, "input", "hour")).toHaveValue("07");
+  });
+
+  test("switching to the dial keeps the time typed, on the hours, and back to the input keeps the one picked", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    await page.keyboard.type("9");
+    await toggle(page, "input").click();
+    await expect(part(page, "input", "dial")).toBeVisible();
+    await expect(input(page, "input", "hour")).toBeHidden();
+    await expect(dialog(page, "input")).toHaveAccessibleName("Select Time");
+    await expect(part(page, "input", "hour")).toBeFocused();
+    await expect(part(page, "input", "hour")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(await shown(page, "input")).toBe("09:30");
+    await expect(period(page, "input", "pm")).toBeChecked();
+    await number(page, "input", 4).click();
+    await expect(part(page, "input", "hour-value")).toHaveText("04");
+    await toggle(page, "input").click();
+    await expect(input(page, "input", "hour")).toBeFocused();
+    await expect(input(page, "input", "hour")).toHaveValue("04");
+  });
+
+  test("an hour typed that isn't one is dropped on switching, with its error", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    // The 1 is picked as it's typed, as Compose's, but 13 isn't an hour: the field goes back to
+    // the time it had as it took focus
+    await page.keyboard.type("13");
+    await toggle(page, "input").click();
+    expect(await shown(page, "input")).toBe("07:30");
+    await toggle(page, "input").click();
+    await expect(input(page, "input", "hour")).toHaveValue("07");
+    await expect(input(page, "input", "hour")).not.toHaveAttribute(
+      "aria-invalid"
+    );
+    await expect(error(page, "input", "hour")).toHaveText("");
+  });
+
+  test("cancelling puts back the mode it opens in, and the time confirmed", async ({
+    page,
+  }) => {
+    await open(page, "vertical");
+    await toggle(page, "vertical").click();
+    await page.keyboard.type("4");
+    await page.keyboard.press("Escape");
+    await expect(dialog(page, "vertical")).toBeHidden();
+    await open(page, "vertical");
+    await expect(part(page, "vertical", "dial")).toBeVisible();
+    await expect(part(page, "vertical", "hour")).toBeFocused();
+    expect(await shown(page, "vertical")).toBe("07:30");
+  });
+
+  test("Tab goes from the hour to the minute, the period, the toggle, Cancel and OK", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    const order = [
+      input(page, "input", "minute"),
+      period(page, "input", "pm"),
+      toggle(page, "input"),
+      part(page, "input", "cancel"),
+      part(page, "input", "confirm"),
+    ];
+    for (const target of order) {
+      await page.keyboard.press("Tab");
+      await expect(target).toBeFocused();
+    }
+  });
+
+  test("Specs: the dial's fields and period selector without the dial, 304 by 196px, or 240px wide on a 24-hour clock", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    const container = await box(panel(page, "input"));
+    expect([container.width, container.height]).toEqual([304, 196]);
+    const hour = await box(input(page, "input", "hour"));
+    const minute = await box(input(page, "input", "minute"));
+    expect([hour.width, hour.height]).toEqual([100, 120]);
+    expect(hour.x - container.x).toBe(12);
+    expect(hour.y - container.y).toBe(12);
+    expect(minute.x - (hour.x + hour.width)).toBe(16);
+    expect(await radii(input(page, "input", "hour"))).toEqual(
+      Array(4).fill("16px")
+    );
+    const options = part(page, "input", "period").locator(
+      "[data-ac-button-group-connected-part=option]"
+    );
+    const am = await box(options.first());
+    expect(am.x - (minute.x + minute.width)).toBe(8);
+    expect(am.y).toBe(hour.y);
+    // The toggle starts the buttons' row, 12px under the fields
+    const actions = await box(part(page, "input", "actions"));
+    expect(actions.y - (hour.y + hour.height)).toBe(12);
+    const toggleBox = await box(toggle(page, "input"));
+    expect(toggleBox.x - container.x).toBeLessThan(
+      (await box(part(page, "input", "cancel"))).x - container.x
+    );
+    expect(toggleBox.x - container.x).toBe(12);
+    await page.keyboard.press("Escape");
+    // 24 hours: the fields stay 100px wide, as Compose's input's, and its horizontal layout is
+    // the dial's only
+    await open(page, "input-24");
+    const container24 = await box(panel(page, "input-24"));
+    expect([container24.width, container24.height]).toEqual([240, 196]);
+    expect((await box(input(page, "input-24", "hour"))).width).toBe(100);
+    await expect(part(page, "input-24", "period")).toBeHidden();
+  });
+
+  test("Specs: colors in light and dark, focused, not, and with an error; Display Large, the error Body Small", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await input(page, "input", "minute").fill("30");
+      await input(page, "input", "hour").focus();
+      await settled(page);
+      const color = (token: string) =>
+        resolvedColor(page, `var(--theme-color-${token})`);
+      const hour = input(page, "input", "hour");
+      const minute = input(page, "input", "minute");
+      // Focused: a 2px primary outline, the number and caret primary
+      expect(await css(hour, "background-color")).toBe(
+        await color("surface-container-lowest")
+      );
+      expect(await css(hour, "border-top-color")).toBe(await color("primary"));
+      expect(await css(hour, "border-top-width")).toBe("2px");
+      expect(await css(hour, "color")).toBe(await color("primary"));
+      expect(await css(hour, "caret-color")).toBe(await color("primary"));
+      // Not focused: no outline, the number on-surface
+      expect(await css(minute, "border-top-color")).toBe("rgba(0, 0, 0, 0)");
+      expect(await css(minute, "color")).toBe(await color("on-surface"));
+      expect(await css(minute, "background-color")).toBe(
+        await color("surface-container-lowest")
+      );
+      // Display Large's size; Firefox keeps a text input's line height at least "normal", and
+      // the 120px field centers its number either way
+      expect(await css(minute, "font-size")).toBe("57px");
+      expect(await css(toggle(page, "input"), "color")).toBe(
+        await color("on-surface-variant")
+      );
+      // With an error: its outline, number and container error's, its message Body Small in
+      // error
+      await minute.fill("75");
+      await settled(page);
+      expect(await css(minute, "border-top-color")).toBe(await color("error"));
+      expect(await css(minute, "background-color")).toBe(
+        await color("error-container")
+      );
+      expect(await css(minute, "color")).toBe(await color("error"));
+      const message = error(page, "input", "minute");
+      expect(await css(message, "color")).toBe(await color("error"));
+      expect(await css(message, "font-size")).toBe("12px");
+      expect(await css(message, "line-height")).toBe("16px");
+    }
+  });
+
+  test("switching slides the new content in and moves the dialog's size, on fast spatial and fast effects", async ({
+    page,
+  }) => {
+    await open(page, "vertical");
+    // Each animation as it starts, as the fade on fast effects can end before it's read
+    await page.evaluate(() => {
+      const started: string[] = [];
+      (window as unknown as { started: string[] }).started = started;
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (keyframes, options) {
+        const first =
+          (Array.isArray(keyframes) ? keyframes[0] : keyframes) ?? {};
+        started.push(
+          Object.keys(first)
+            .filter((key) => !["offset", "easing", "composite"].includes(key))
+            .sort()
+            .join(",")
+        );
+        return animate.call(this, keyframes, options);
+      };
+    });
+    await toggle(page, "vertical").click();
+    const timings = await page.evaluate(
+      () => (window as unknown as { started: string[] }).started
+    );
+    expect(timings).toEqual(
+      expect.arrayContaining(["height,width", "opacity", "translate"])
+    );
+  });
+
+  test("with reduced motion, switching doesn't animate", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page, "vertical");
+    await toggle(page, "vertical").click();
+    expect(
+      await dialog(page, "vertical").evaluate(
+        (el) => el.getAnimations({ subtree: true }).length
+      )
+    ).toBe(0);
+  });
+
+  test("right to left, the period selector and the toggle mirror, but the hour stays left of the minute", async ({
+    page,
+  }) => {
+    await open(page, "input-rtl");
+    const hour = await box(input(page, "input-rtl", "hour"));
+    const minute = await box(input(page, "input-rtl", "minute"));
+    expect(hour.x).toBeLessThan(minute.x);
+    const am = await box(
+      part(page, "input-rtl", "period")
+        .locator("[data-ac-button-group-connected-part=option]")
+        .first()
+    );
+    expect(am.x).toBeLessThan(hour.x);
+    const toggleBox = await box(toggle(page, "input-rtl"));
+    const cancel = await box(part(page, "input-rtl", "cancel"));
+    expect(toggleBox.x).toBeGreaterThan(cancel.x);
+    await expect(toggle(page, "input-rtl")).toHaveAccessibleName(
+      "לעבור למצב שעון"
+    );
   });
 });

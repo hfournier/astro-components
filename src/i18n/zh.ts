@@ -39,5 +39,11 @@ export default {
     minuteOf60: "{value} 分（共 60 分）", // not in Compose
     cancel: "取消", // not in Compose
     ok: "确定", // not in Compose
+    enterTime: "输入时间",
+    inputMode: "切换到文字输入模式",
+    dialMode: "切换到时钟模式",
+    hourError: "小时值必须介于 1 到 12 间",
+    hourError24: "小时值必须介于 0 到 23 间",
+    minuteError: "分钟值必须介于 0 到 59 间",
   },
 } satisfies Strings;

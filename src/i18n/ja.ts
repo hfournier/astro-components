@@ -39,5 +39,11 @@ export default {
     minuteOf60: "{value} 分（60 分中）", // not in Compose
     cancel: "キャンセル", // not in Compose
     ok: "OK", // not in Compose
+    enterTime: "時刻の入力",
+    inputMode: "テキスト入力モードに切り替える",
+    dialMode: "時計モードに切り替える",
+    hourError: "時間は 1～12 の範囲で指定してください",
+    hourError24: "時間は 0～23 の範囲で指定してください",
+    minuteError: "分は 0～59 の範囲で指定してください",
   },
 } satisfies Strings;

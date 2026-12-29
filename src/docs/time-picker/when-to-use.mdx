@@ -1,0 +1,11 @@
+Use a time picker to pick a time of day, to the minute, such as for an alarm, a reminder or a meeting, where a dialog suits the task. It opens on M3's dial, the most engaging way to pick a time, or, with `mode="input"`, on the input, where the time is typed, and people can switch between them.
+
+- **A time, hour then minutes:** people tap or drag round the dial, or type it, and confirm.
+- **A time typed from a keyboard:** open it in the input, where the hour and minute are typed and checked as they are.
+- **12-hour or 24-hour time:** it takes its page's language's clock, or the one `is24Hour` sets.
+
+### When not to use it
+
+- **A time among a form's other fields, always shown:** the picker is a dialog; M3's inline input time picker, in the page, isn't built here yet.
+- **Preset times or intervals, such as reservation slots:** M3 suggests a [ButtonGroup](/components/button-group) or a [Menu](/components/menu) of the times that can be picked.
+- **Precise times, such as seconds or milliseconds for a stopwatch:** the picker picks hours and minutes only.

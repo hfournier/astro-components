@@ -39,5 +39,11 @@ export default {
     minuteOf60: "דקה {value} מתוך 60", // not in Compose
     cancel: "ביטול", // not in Compose
     ok: "אישור", // not in Compose
+    enterTime: "הזנת שעה",
+    inputMode: "לעבור לשיטת קלט טקסט", // Compose's, without its question marks
+    dialMode: "לעבור למצב שעון", // Compose's, without its question marks
+    hourError: "השעה חייבת להיות 1 עד 12",
+    hourError24: "השעה חייבת להיות 0 עד 23",
+    minuteError: "הדקה חייבת להיות 0 עד 59",
   },
 } satisfies Strings;
