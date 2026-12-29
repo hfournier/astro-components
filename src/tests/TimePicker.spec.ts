@@ -487,7 +487,7 @@ test.describe("TimePicker: keyboard", () => {
     await expect(part(page, "vertical", "confirm")).toBeFocused();
   });
 
-  test("Enter on a field moves on to its number on the dial; the arrows go round it, Enter picks", async ({
+  test("Enter on a field moves on to its number on the dial; the arrows go round it, Enter picks, and an hour moves on to the minutes, as a tap does", async ({
     page,
   }) => {
     await open(page, "vertical");
@@ -504,17 +504,40 @@ test.describe("TimePicker: keyboard", () => {
     await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("ArrowLeft");
     await expect(number(page, "vertical", 6)).toBeFocused();
-    // Picking with the keyboard stays on the hours, focus where it is
     await page.keyboard.press("Enter");
     expect(await shown(page, "vertical")).toBe("06:30");
-    await expect(number(page, "vertical", 6)).toHaveAttribute(
+    // After a moment on the hour picked, the minutes show, focus on the minute picked
+    await expect(part(page, "vertical", "dial")).toHaveAccessibleName(
+      "Select minutes"
+    );
+    await expect(part(page, "vertical", "minute")).toHaveAttribute(
       "aria-pressed",
       "true"
     );
-    await expect(number(page, "vertical", 6)).toBeFocused();
+    await expect(number(page, "vertical", 30)).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    expect(await shown(page, "vertical")).toBe("06:35");
+    // A minute picked stays on the minutes
+    await expect(number(page, "vertical", 35)).toBeFocused();
     await expect(part(page, "vertical", "dial")).toHaveAccessibleName(
-      "Select hour"
+      "Select minutes"
     );
+  });
+
+  test("an hour picked from the keyboard leaves focus on the minutes, so Tab goes on to the buttons once the minute's picked", async ({
+    page,
+  }) => {
+    await open(page, "vertical");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await expect(number(page, "vertical", 30)).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(part(page, "vertical", "to-input")).toBeFocused();
+    expect(await shown(page, "vertical")).toBe("08:35");
   });
 
   test("round the ends: 11 goes on to 12, and Home and End to the first and last", async ({
@@ -843,15 +866,17 @@ test.describe("TimePicker: motion", () => {
           (el as HTMLElement).style.getPropertyValue("--ac-time-picker-turn")
         )
       );
-    // From 7 to 11, 120° forward; from 11 to 1, 60° on through 12, not 300° back round
-    const atSeven = await turn();
+    // On the minutes, which a pick from the keyboard stays on: from 30 to 55, 150° forward; from
+    // 55 to 5, 60° on through 0, not 300° back round
+    await part(page, "vertical", "minute").focus();
     await page.keyboard.press("Enter");
-    await number(page, "vertical", 11).focus();
+    const atThirty = await turn();
+    await number(page, "vertical", 55).focus();
     await page.keyboard.press("Enter");
-    expect(await turn()).toBe(atSeven + 120);
-    await number(page, "vertical", 1).focus();
+    expect(await turn()).toBe(atThirty + 150);
+    await number(page, "vertical", 5).focus();
     await page.keyboard.press("Enter");
-    expect(await turn()).toBe(atSeven + 180);
+    expect(await turn()).toBe(atThirty + 210);
   });
 
   test("with reduced motion, the selector doesn't turn", async ({ page }) => {

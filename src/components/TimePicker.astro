@@ -844,14 +844,20 @@ const errorClasses =
   };
 
   // A number picked on the dial, by pointer or keyboard; the selector turns to it unless a drag
-  // turns it with the press. Moving on to the minutes after an hour is the pointer's, in
-  // watchPointer.
+  // turns it with the press
   const pick = (picker: Picker, value: number, { isTurning = true } = {}) => {
     picker.time =
       picker.mode === "minute"
         ? { ...picker.time, minute: value }
         : withDialHour(picker.time, value, picker.is24Hour);
     draw(picker, { isTurning });
+  };
+
+  // After an hour picked, by a tap or from the keyboard, a moment on it before the minutes
+  // show, as Compose's; a dial that has focus moves it to the minute picked
+  const moveOnToMinutes = (picker: Picker) => {
+    if (picker.mode !== "hour") return;
+    picker.pause = setTimeout(() => setMode(picker, "minute"), HOUR_PAUSE);
   };
 
   // Back to the last time confirmed, in the mode it opens in, on the hours, as it opens
@@ -933,12 +939,7 @@ const errorClasses =
             dialValueAt(x, y, size, picker.mode, picker.is24Hour, 5)
           );
         }
-        // As Compose, a moment on the hour picked before the minutes show
-        if (picker.mode === "hour")
-          picker.pause = setTimeout(
-            () => setMode(picker, "minute"),
-            HOUR_PAUSE
-          );
+        moveOnToMinutes(picker);
       };
       dial.addEventListener("pointermove", move);
       dial.addEventListener("pointerup", end);
@@ -1095,13 +1096,16 @@ const errorClasses =
     dialog.addEventListener("click", (event) => {
       const target = event.target as HTMLElement;
       // A press on the dial picks with the pointer above; a click from the keyboard (Enter or
-      // Space, or a screen reader's) picks the number, as M3's Accessibility page asks
+      // Space, or a screen reader's) picks the number, as M3's Accessibility page asks, and an
+      // hour moves on to the minutes, as a tap does and a screen reader's does in Compose
       const number = target.closest<HTMLButtonElement>(
         "[data-ac-time-picker-number]"
       );
       if (number) {
-        if (event.detail === 0)
+        if (event.detail === 0) {
           pick(picker, Number(number.dataset.acTimePickerNumber));
+          moveOnToMinutes(picker);
+        }
         return;
       }
       if (target.closest('[data-ac-time-picker-part="to-input"]')) {
