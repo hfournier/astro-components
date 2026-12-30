@@ -25,6 +25,18 @@ test.describe("Docs pages", () => {
       await expect(
         page.getByRole("heading", { level: 1 }).first()
       ).toBeVisible();
+
+      // Links to other components, such as those its slots take, go to pages that exist
+      const linkedIds = await page
+        .getByRole("main")
+        .first()
+        .locator('a[href^="/components/"]')
+        .evaluateAll((links) =>
+          links.map(
+            (link) => (link as HTMLAnchorElement).pathname.split("/")[2]
+          )
+        );
+      expect(linkedIds.filter((id) => !componentIds.includes(id))).toEqual([]);
     });
   }
 
