@@ -16,11 +16,6 @@ props:
     required: false
     default: '"surface-container"'
     description: The bar's background role, M3's `surface-container` by default. Text, icons and focus rings follow the chosen background.
-  - name: label
-    type: string
-    required: false
-    default: '"Main"'
-    description: The accessible name of the bar's `<nav>`. Keep the default when the bar is the page's main navigation, and pass another name when the page has other navigation landmarks shown at the same time.
 slots:
   - name: default
     description: The bar's destinations, three to five of them, as M3 requires. Any other number of NavBarItems throws an error when the page renders.
@@ -43,4 +38,4 @@ The bar is `fixed` to the bottom of the viewport at `z-30`. It adds the device's
 
 M3 uses a navigation bar in compact windows and a navigation rail from medium up. For that pattern, put a NavBar and a NavRail on the same page, hide the bar from medium up with `class="medium:hidden"`, and hide the rail below medium with `class="max-medium:hidden"` (it then never opens as a modal). Both are labelled "Main", which is fine, since only one is shown at a time.
 
-For a bar that isn't fixed, such as one inside a mockup, pass `class="static"`. The previews here do that, and give each bar its own `label`, so that they don't add more "Main" navigations to this page.
+For a bar that isn't fixed, such as one inside a mockup, pass `class="static"`. The previews here do that, and give each bar its own `aria-label`, so that they don't add more "Main" navigations to this page.

@@ -1,19 +1,23 @@
 ---
 import type { ComponentProps } from "astro/types";
 import { twMerge } from "tailwind-merge";
+import { nameOf, stringsFor } from "../i18n";
+import navBar from "../i18n/nav-bar";
 import BaseWrapper from "./BaseWrapper.astro";
 
 type BaseWrapperProps = ComponentProps<typeof BaseWrapper>;
 
-type Props = Omit<BaseWrapperProps, "as"> & {
-  label?: string;
-};
+type Props = Omit<BaseWrapperProps, "as">;
 const {
   bgColor = "surface-container",
-  label = "Main",
+  "aria-label": ariaLabel,
   class: classList,
   ...attrs
 } = Astro.props;
+
+// The landmark's name: the page's aria-label, or else the page's language's word, from
+// src/i18n/nav-bar.ts (ADR-0047), marked so the script below writes it in the page's `lang`
+const strings = stringsFor(navBar, Astro.currentLocale);
 
 // M3: a navigation bar has three to five destinations. They're counted in the rendered slot by
 // the marker attribute on each NavBarItem's opening <a> tag.
@@ -51,8 +55,18 @@ const itemWidths = `--ac-nav-bar-item-width: calc(${groupShare}% / ${itemCount})
   <nav
     class="flex min-h-16 medium:justify-center"
     style={itemWidths}
-    aria-label={label}
+    {...(ariaLabel === undefined
+      ? nameOf(strings, "main")
+      : { "aria-label": ariaLabel })}
   >
     <Fragment set:html={items} />
   </nav>
 </BaseWrapper>
+
+<script>
+  import { localizeAll } from "../i18n";
+  import navBar from "../i18n/nav-bar";
+
+  // Its landmark's name in the page's language, unless the page named it
+  localizeAll("[data-ac-nav-bar]", navBar);
+</script>

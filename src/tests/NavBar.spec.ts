@@ -14,11 +14,14 @@ import { box, expectUnselectableText, resolvedColor } from "./support/helpers";
 //   same way.
 // - reselect: "This page" (/tests/nav-bar, this page), "Tests" (/tests, current as this page's
 //   parent) and "Components"
+// - french: Accueil (current), Rechercher and Paramètres, in a section in French, with no
+//   aria-label, so its <nav> takes its translation's name
 const navNames = {
   "three-destinations": "Three destinations",
   "five-destinations": "Five destinations",
   "long-label": "Long label",
   reselect: "Re-select",
+  french: "Principale",
 } as const;
 type NavBarCaseId = keyof typeof navNames;
 
@@ -67,6 +70,13 @@ const isFullyShown = (page: Page, name: string, caseId: NavBarCaseId) =>
 test.describe("NavBar", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/tests/nav-bar");
+  });
+
+  test("names its <nav> by aria-label, or in its page's language from its translation", async ({
+    page,
+  }) => {
+    await expect(nav(page, "three-destinations")).toBeVisible();
+    await expect(nav(page, "french")).toBeVisible();
   });
 
   // As a native app's, its labels are a control's, not text to select (ADR-0050), dragged only,

@@ -63,13 +63,12 @@ description: Tests for the SheetBottom component
   </div>
 </Section>
 
-<Section data-testid="sheet-bottom-collapsed" class="p-4 space-y-4">
+<Section data-testid="sheet-bottom-collapsed" class="p-4 space-y-4" lang="fr">
   <Heading level={2}>Collapsed</Heading>
   <div class="flex h-80 flex-col justify-end overflow-y-auto border border-(--theme-color-outline-variant)">
     <SheetBottom
       aria-label="Map layers"
       isCollapsed
-      dragHandleLabels={{ handle: "Poignée de déplacement" }}
     >
       <p>Controls for the layers of the map.</p>
     </SheetBottom>

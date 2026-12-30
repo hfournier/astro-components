@@ -65,7 +65,7 @@ The month's menu button shows the months in the calendar's place, and the year's
 
 The picker writes the field's date, its pattern, the month and year, the weekdays and each day's name in its page's language, the `lang` of the nearest element that has one, and starts the week on that language's first day. A `lang` that names only a language, such as `en`, takes the region of the first of the browser's languages in the same language, as the other date pickers do. It mirrors right to left under `dir="rtl"`.
 
-Its words, the buttons' names and text, the default label and the errors, are in the same language, from the translation files in `src/i18n/`: English, French, German, Spanish, Italian, Portuguese, Japanese, Chinese, Korean, Arabic and Hebrew, in Compose's own Material 3 words where Compose has them. A language without a file takes its base language's, so `fr-CA` takes `fr`'s, and then English. Copy `src/i18n/` with the component, change any words in its files, and add a language with a file of its own, listed in `src/i18n/index.ts`.
+Its words, the buttons' names and text, the default label and the errors, are in the same language, from the date pickers' translation, `src/i18n/date-picker.ts`: English, French, German, Spanish, Italian, Portuguese, Japanese, Chinese, Korean, Arabic and Hebrew, in Compose's own Material 3 words where Compose has them. A language it doesn't have takes its base language's words, so `fr-CA` takes `fr`'s, and then English's. Copy `src/i18n/date-picker.ts` and `src/i18n/index.ts` with the component, and change any words in the first. To add a language, add its tag to the list in `src/i18n/index.ts`; the type check then names each translation that lacks it.
 
 ## Motion
 

@@ -12,7 +12,7 @@ async function activate(locator: Locator): Promise<void> {
 
 // Each case on /tests/popover is a Section with data-testid="popover-<caseId>" holding one trigger
 // and the Popover it opens. The basic case's Popover has only its id; the close-button case's sets
-// showCloseX and the fade-scale transition, and the close-label case's also sets a closeLabel. Each
+// showCloseX and the fade-scale transition, and the close-label case's too, in French. Each
 // trigger's label names its case.
 type PopoverCaseId = "basic" | "close-button" | "close-label";
 
@@ -60,7 +60,7 @@ test.describe("Popover", () => {
     await expect(trigger).toBeFocused();
   });
 
-  test('names its close button by closeLabel, or "Close" without one', async ({
+  test("names its close button in its page's language, from its translation, though built in English", async ({
     page,
   }) => {
     await activate(triggerFor(page, "close-label"));

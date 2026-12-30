@@ -1,7 +1,8 @@
 ---
 import type { ComponentProps } from "astro/types";
 import { twMerge } from "tailwind-merge";
-import { labelOf, stringOf, stringsFor, textKey } from "../i18n";
+import { labelOf, nameOf, stringsFor, textKey } from "../i18n";
+import timePicker from "../i18n/time-picker";
 import {
   displayHour,
   formatTimeNumber,
@@ -83,7 +84,7 @@ if (!time) {
   );
 }
 
-const strings = stringsFor(Astro.currentLocale);
+const strings = stringsFor(timePicker, Astro.currentLocale);
 const locale = Astro.currentLocale ?? "en-US";
 // The clock as it's built; without `is24Hour`, the script takes the page's language's
 const isBuilt24Hour = is24Hour ?? is24HourFor(locale);
@@ -93,7 +94,7 @@ const isInput = mode === "input";
 const orientation =
   !isInput && layout === "horizontal" ? "horizontal" : "vertical";
 // The name it takes when the page gives none: the dialog's title in Compose, by mode
-const nameKey = isInput ? "timePicker.enterTime" : "timePicker.selectTime";
+const nameKey = isInput ? "enterTime" : "selectTime";
 const partId = (name: string) => `${id}-${name}`;
 // The fields' numbers, in two digits, in the page's language's digits
 const hourText = formatTimeNumber(
@@ -145,9 +146,9 @@ const errorClasses =
   bgColor="surface-container"
   transition="fade-down"
   closedby="any"
-  aria-label={ariaLabel ?? (isNamed ? undefined : stringOf(strings, nameKey))}
+  aria-label={ariaLabel}
   aria-labelledby={ariaLabelledby}
-  data-ac-label={isNamed ? undefined : nameKey}
+  {...(isNamed ? {} : nameOf(strings, nameKey))}
   data-ac-time-picker
   data-ac-time-picker-value={value}
   data-ac-time-picker-hours={
@@ -184,8 +185,8 @@ const errorClasses =
             hidden={isInput}
             data-ac-time-picker-part="hour"
           >
-            <span class="sr-only" {...textKey("timePicker.hour")}>
-              {strings.timePicker.hour}
+            <span class="sr-only" {...textKey(strings, "hour")}>
+              {strings.hour}
             </span>
             <span data-ac-time-picker-part="hour-value">{hourText}</span>
           </button>
@@ -196,9 +197,8 @@ const errorClasses =
             autocomplete="off"
             spellcheck="false"
             value={hourText}
-            aria-label={strings.timePicker.hour}
+            {...nameOf(strings, "hour")}
             aria-describedby={partId("hour-error")}
-            data-ac-label="timePicker.hour"
             autofocus={isInput}
             hidden={!isInput}
             data-ac-time-picker-part="hour-input"
@@ -228,8 +228,8 @@ const errorClasses =
             hidden={isInput}
             data-ac-time-picker-part="minute"
           >
-            <span class="sr-only" {...textKey("timePicker.minute")}>
-              {strings.timePicker.minute}
+            <span class="sr-only" {...textKey(strings, "minute")}>
+              {strings.minute}
             </span>
             <span data-ac-time-picker-part="minute-value">{minuteText}</span>
           </button>
@@ -240,9 +240,8 @@ const errorClasses =
             autocomplete="off"
             spellcheck="false"
             value={minuteText}
-            aria-label={strings.timePicker.minute}
+            {...nameOf(strings, "minute")}
             aria-describedby={partId("minute-error")}
-            data-ac-label="timePicker.minute"
             hidden={!isInput}
             data-ac-time-picker-part="minute-input"
           />
@@ -266,18 +265,17 @@ const errorClasses =
         isSelectionRequired
         options={[
           {
-            label: strings.timePicker.am,
+            label: strings.am,
             value: "am",
             isSelected: time.hour < 12,
           },
           {
-            label: strings.timePicker.pm,
+            label: strings.pm,
             value: "pm",
             isSelected: time.hour >= 12,
           },
         ]}
-        aria-label={strings.timePicker.selectPeriod}
-        data-ac-label="timePicker.selectPeriod"
+        {...nameOf(strings, "selectPeriod")}
         hidden={isBuilt24Hour}
         data-ac-time-picker-part="period"
       />
@@ -291,7 +289,7 @@ const errorClasses =
       class="relative size-64 shrink-0 touch-none rounded-full bg-(--theme-color-surface-container-lowest) select-none"
       role="group"
       dir="ltr"
-      aria-label={strings.timePicker.selectHour}
+      aria-label={strings.selectHour}
       hidden={isInput}
       data-ac-time-picker-part="dial"
     >
@@ -350,14 +348,14 @@ const errorClasses =
     <ButtonIcon
       class="me-auto text-(--theme-color-on-surface-variant)"
       icon="keyboard"
-      {...labelOf(strings, "timePicker.inputMode")}
+      {...labelOf(strings, "inputMode")}
       hidden={isInput}
       data-ac-time-picker-part="to-input"
     />
     <ButtonIcon
       class="me-auto text-(--theme-color-on-surface-variant)"
       icon="schedule"
-      {...labelOf(strings, "timePicker.dialMode")}
+      {...labelOf(strings, "dialMode")}
       hidden={!isInput}
       data-ac-time-picker-part="to-dial"
     />
@@ -368,7 +366,7 @@ const errorClasses =
       variant="text"
       data-ac-time-picker-part="cancel"
     >
-      <span {...textKey("timePicker.cancel")}>{strings.timePicker.cancel}</span>
+      <span {...textKey(strings, "cancel")}>{strings.cancel}</span>
     </Button>
     <Button
       command="close"
@@ -378,14 +376,15 @@ const errorClasses =
       variant="text"
       data-ac-time-picker-part="confirm"
     >
-      <span {...textKey("timePicker.ok")}>{strings.timePicker.ok}</span>
+      <span {...textKey(strings, "ok")}>{strings.ok}</span>
     </Button>
   </div>
 </BaseOverlay>
 
 <script>
   import { pickerLocale } from "../date-picker";
-  import { stringsFor, translate, type Strings } from "../i18n";
+  import { nameOf, stringsFor, translate, type StringsOf } from "../i18n";
+  import timePicker from "../i18n/time-picker";
   import {
     dialAngle,
     dialKeyTarget,
@@ -442,7 +441,7 @@ const errorClasses =
   type Picker = {
     dialog: HTMLDialogElement;
     locale: string;
-    strings: Strings;
+    strings: StringsOf<typeof timePicker>;
     is24Hour: boolean;
     // The last time confirmed, which cancelling puts back
     committed: ClockTime;
@@ -594,9 +593,7 @@ const errorClasses =
     part<HTMLButtonElement>(picker, "confirm").value = toIsoTime(time);
     part(picker, "dial").setAttribute(
       "aria-label",
-      mode === "hour"
-        ? strings.timePicker.selectHour
-        : strings.timePicker.selectMinutes
+      mode === "hour" ? strings.selectHour : strings.selectMinutes
     );
     picker.dialog.dataset.acTimePickerClock = is24Hour ? "24" : "12";
     drawNumbers(picker);
@@ -646,13 +643,13 @@ const errorClasses =
   // minute's; none clears it. An error shown sets aria-invalid, and its words, in a polite live
   // region, are heard.
   const showError = (picker: Picker, field: DialMode, isError: boolean) => {
-    const { timePicker } = picker.strings;
+    const { strings } = picker;
     const message =
       field === "minute"
-        ? timePicker.minuteError
+        ? strings.minuteError
         : picker.is24Hour
-          ? timePicker.hourError24
-          : timePicker.hourError;
+          ? strings.hourError24
+          : strings.hourError;
     const input = inputOf(picker, field);
     if (isError) input.setAttribute("aria-invalid", "true");
     else input.removeAttribute("aria-invalid");
@@ -772,8 +769,8 @@ const errorClasses =
     inputOf(picker, "hour").autofocus = isInput;
     if (!picker.isNamedByPage) {
       const key = isInput ? "enterTime" : "selectTime";
-      picker.dialog.setAttribute("aria-label", picker.strings.timePicker[key]);
-      picker.dialog.dataset.acLabel = `timePicker.${key}`;
+      for (const [name, value] of Object.entries(nameOf(picker.strings, key)))
+        picker.dialog.setAttribute(name, value);
     }
     picker.dialog.dataset.acTimePickerMode = picker.view;
     orient(picker);
@@ -971,7 +968,7 @@ const errorClasses =
       dialog.closest("[lang]")?.getAttribute("lang") ?? null,
       navigator.languages
     );
-    const strings = stringsFor(locale);
+    const strings = stringsFor(timePicker, locale);
     translate(dialog, strings);
     // The period selector's buttons, which ButtonGroupConnected writes from its options: each
     // label's text is the span after its input, as ButtonGroupConnected renders it
@@ -979,7 +976,7 @@ const errorClasses =
       const label = dialog.querySelector(
         `[data-ac-time-picker-part="period"] input[value=${period}] ~ span`
       );
-      if (label) setText(label, strings.timePicker[period]);
+      if (label) setText(label, strings[period]);
     }
     const { dataset } = dialog;
     const committed = parseIsoTime(dataset.acTimePickerValue ?? "") ?? MIDNIGHT;

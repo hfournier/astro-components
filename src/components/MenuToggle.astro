@@ -1,15 +1,17 @@
 ---
 import type { ComponentProps } from "astro/types";
+import { labelOf, stringsFor } from "../i18n";
+import menuToggle from "../i18n/menu-toggle";
 import ButtonIcon from "./ButtonIcon.astro";
 
 type ButtonIconProps = ComponentProps<typeof ButtonIcon>;
 
-// `label` names the button and words its tooltip, as ButtonIcon's does. Set it on pages in other
-// languages.
-type Props = Omit<ButtonIconProps, "icon" | "label" | "selectedIcon"> & {
-  label?: string;
-};
-const { label = "Menu", class: classList, ...attrs } = Astro.props;
+type Props = Omit<ButtonIconProps, "icon" | "label" | "selectedIcon">;
+const { class: classList, ...attrs } = Astro.props;
+
+// Its name and tooltip are the page's language's, from src/i18n/menu-toggle.ts (ADR-0047): Astro's current
+// locale's as it's built, and the script below writes them in the page's `lang`
+const strings = stringsFor(menuToggle, Astro.currentLocale);
 ---
 
 {/* A disclosure button: it shows and hides other content (the expanded rail), so its state is
@@ -19,10 +21,18 @@ const { label = "Menu", class: classList, ...attrs } = Astro.props;
   class={classList}
   icon="menu"
   selectedIcon="menu_open"
-  label={label}
+  {...labelOf(strings, "menu")}
   size="md"
   aria-expanded="false"
   data-ac-icon-toggle="aria-expanded"
   data-ac-menu-toggle
   {...attrs}
 />
+
+<script>
+  import { localizeAll } from "../i18n";
+  import menuToggle from "../i18n/menu-toggle";
+
+  // Its name and tooltip in the page's language
+  localizeAll("[data-ac-menu-toggle]", menuToggle);
+</script>

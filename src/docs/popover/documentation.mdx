@@ -16,16 +16,11 @@ props:
     required: false
     default: '"surface-container-high"'
     description: The popover's Material 3 surface. Use `Surface Container` for a menu-like popover (M3's menu surface), `Surface Container High` for a dialog-like one, or `Inverse Surface` for a tooltip-like one. Text, links, focus rings and the close button follow the chosen surface. Any other value fails the build.
-  - name: closeLabel
-    type: string
-    required: false
-    default: '"Close"'
-    description: The close button's accessible name. Set it on pages in other languages.
   - name: showCloseX
     type: boolean
     required: false
     default: "false"
-    description: Shows a close button positioned over the popover's corner, or inside its top end corner with the `container-transform` transition, whose panel grows from the button that opened it.
+    description: Shows a close button positioned over the popover's corner, or inside its top end corner with the `container-transform` transition, whose panel grows from the button that opened it. It's named "Close", in the page's language, the `lang` of the nearest element that has one, from the popover's translation, `src/i18n/popover.ts`.
 slots:
   - name: default
     description: The content to display inside the popover.

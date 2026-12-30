@@ -382,7 +382,7 @@ test.describe("SheetSide", () => {
       await expect(tooltip).toBeVisible();
     });
 
-    test("right to left, it takes its own labels, sits on the right and its arrow flips", async ({
+    test("right to left, sits on the right and its arrow flips, its buttons named in its page's language, from its translation", async ({
       page,
     }) => {
       const rtl = sheetCase(page, "rtl").getByRole("complementary", {

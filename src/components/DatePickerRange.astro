@@ -8,7 +8,8 @@ import {
   parseIsoDate,
   toIsoDate,
 } from "../date-picker";
-import { labelOf, stringOf, stringsFor, textKey } from "../i18n";
+import { labelOf, stringsFor, textKey } from "../i18n";
+import datePicker from "../i18n/date-picker";
 import BaseOverlay from "./BaseOverlay.astro";
 import Button from "./Button.astro";
 import ButtonIcon from "./ButtonIcon.astro";
@@ -135,12 +136,12 @@ for (const [name, date] of [
 
 // An id for one of the picker's parts, unique on the page
 const partId = (name: string) => `${id}-${name}`;
-const strings = stringsFor(Astro.currentLocale);
+const strings = stringsFor(datePicker, Astro.currentLocale);
 // The range's ends' names: the page's, or else the page's language's, marked to be translated
 const endNames = { start: startLabel, end: endLabel };
 const endKeys = {
-  start: "datePicker.startDate",
-  end: "datePicker.endDate",
+  start: "startDate",
+  end: "endDate",
 } as const;
 // The save button's two copies, in the compact header and the action row, differ only in class
 const confirmProps = {
@@ -199,13 +200,13 @@ const confirmProps = {
       <ButtonIcon
         class="text-(--theme-color-on-surface)"
         icon="close"
-        {...labelOf(strings, "datePicker.cancel")}
+        {...labelOf(strings, "cancel")}
         command="request-close"
         commandfor={id}
         data-ac-date-picker-range-part="close"
       />
       <Button class="ms-auto" {...confirmProps}>
-        <span {...textKey("datePicker.save")}>{strings.datePicker.save}</span>
+        <span {...textKey(strings, "save")}>{strings.save}</span>
       </Button>
     </div>
     <p
@@ -214,8 +215,8 @@ const confirmProps = {
       data-ac-date-picker-range-part="supporting-text"
     >
       {isInput
-        ? (inputSupportingText ?? strings.datePicker.enterDates)
-        : (supportingText ?? strings.datePicker.selectDates)}
+        ? (inputSupportingText ?? strings.enterDates)
+        : (supportingText ?? strings.selectDates)}
     </p>
     <div class="flex items-center gap-1 pe-3 pt-1 pb-1 medium:pt-12">
       <p
@@ -224,28 +225,26 @@ const confirmProps = {
         data-ac-date-picker-range-part="headline"
       >
         {endNames.start ?? (
-          <span {...textKey(endKeys.start)}>
-            {stringOf(strings, endKeys.start)}
+          <span {...textKey(strings, endKeys.start)}>
+            {strings[endKeys.start]}
           </span>
         )}{" "}
         –{" "}
         {endNames.end ?? (
-          <span {...textKey(endKeys.end)}>
-            {stringOf(strings, endKeys.end)}
-          </span>
+          <span {...textKey(strings, endKeys.end)}>{strings[endKeys.end]}</span>
         )}
       </p>
       <ButtonIcon
         class="text-(--theme-color-on-surface-variant)"
         icon="edit"
-        {...labelOf(strings, "datePicker.inputMode")}
+        {...labelOf(strings, "inputMode")}
         hidden={isInput}
         data-ac-date-picker-range-part="to-input"
       />
       <ButtonIcon
         class="text-(--theme-color-on-surface-variant)"
         icon="calendar_month"
-        {...labelOf(strings, "datePicker.calendarMode")}
+        {...labelOf(strings, "calendarMode")}
         hidden={!isInput}
         data-ac-date-picker-range-part="to-calendar"
       />
@@ -299,8 +298,8 @@ const confirmProps = {
         data-ac-date-picker-range-part={`${which}-field`}
       >
         {endNames[which] ?? (
-          <span {...textKey(endKeys[which])}>
-            {stringOf(strings, endKeys[which])}
+          <span {...textKey(strings, endKeys[which])}>
+            {strings[endKeys[which]]}
           </span>
         )}
         <span
@@ -321,10 +320,10 @@ const confirmProps = {
       variant="text"
       data-ac-date-picker-range-part="cancel"
     >
-      <span {...textKey("datePicker.cancel")}>{strings.datePicker.cancel}</span>
+      <span {...textKey(strings, "cancel")}>{strings.cancel}</span>
     </Button>
     <Button {...confirmProps}>
-      <span {...textKey("datePicker.save")}>{strings.datePicker.save}</span>
+      <span {...textKey(strings, "save")}>{strings.save}</span>
     </Button>
   </div>
 
@@ -368,7 +367,8 @@ const confirmProps = {
     type DateRange,
     dayClasses,
   } from "../date-picker";
-  import { stringsFor, translate, type Strings } from "../i18n";
+  import { stringsFor, translate, type StringsOf } from "../i18n";
+  import datePicker from "../i18n/date-picker";
   import {
     animateMotion,
     closeOnScrimClick,
@@ -416,7 +416,7 @@ const confirmProps = {
     min: CalendarDate | null;
     max: CalendarDate | null;
     // The words of the language the dates are written in, and the page's own for its content
-    strings: Strings;
+    strings: StringsOf<typeof datePicker>;
     texts: { supporting: string; inputSupporting: string };
     labels: { start: string; end: string };
     // The last range saved, which cancelling puts back
@@ -624,8 +624,7 @@ const confirmProps = {
       picker.min,
       picker.max
     );
-    const { invalidFormat, notAllowed, invalidRange } =
-      picker.strings.datePicker;
+    const { invalidFormat, notAllowed, invalidRange } = picker.strings;
     const error = dateInputError(
       check,
       { invalidFormat, notAllowed },
@@ -776,7 +775,7 @@ const confirmProps = {
       dialog.closest("[lang]")?.getAttribute("lang") ?? null,
       navigator.languages
     );
-    const strings = stringsFor(locale);
+    const strings = stringsFor(datePicker, locale);
     translate(dialog, strings);
     const { dataset } = dialog;
     const committed = { start: readDate("start"), end: readDate("end") };
@@ -790,19 +789,16 @@ const confirmProps = {
       strings,
       texts: {
         supporting:
-          dataset.acDatePickerRangeSupportingText ??
-          strings.datePicker.selectDates,
+          dataset.acDatePickerRangeSupportingText ?? strings.selectDates,
         inputSupporting:
-          dataset.acDatePickerRangeInputSupportingText ??
-          strings.datePicker.enterDates,
+          dataset.acDatePickerRangeInputSupportingText ?? strings.enterDates,
       },
       firstDayOfWeek: firstDayOfWeekFor(locale),
       min: readDate("min"),
       max: readDate("max"),
       labels: {
-        start:
-          dataset.acDatePickerRangeStartLabel ?? strings.datePicker.startDate,
-        end: dataset.acDatePickerRangeEndLabel ?? strings.datePicker.endDate,
+        start: dataset.acDatePickerRangeStartLabel ?? strings.startDate,
+        end: dataset.acDatePickerRangeEndLabel ?? strings.endDate,
       },
       committed,
       range: { ...committed },

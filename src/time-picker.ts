@@ -4,7 +4,8 @@
 // tested once outside a browser, and the build-time check on `value` uses it too, an exception
 // to ADR-0021 recorded in ADR-0048.
 import { toLatinDigits } from "./date-picker";
-import type { Strings } from "./i18n";
+import type { StringsOf } from "./i18n";
+import type timePicker from "./i18n/time-picker";
 
 /**
  * A time of day, its hour from 0 to 23 and its minute from 0 to 59.
@@ -260,7 +261,7 @@ export const formatTimeNumber = (
  * it in, so its name holds what's seen.
  *
  * @param locale - The locale whose digits the dial shows.
- * @param strings - The language's strings.
+ * @param strings - The time picker's words in the language.
  * @param mode - Hours or minutes.
  * @param value - The number.
  * @param is24Hour - Whether the dial is a 24-hour one.
@@ -268,12 +269,12 @@ export const formatTimeNumber = (
  */
 export const dialNumberLabel = (
   locale: string,
-  strings: Strings,
+  strings: StringsOf<typeof timePicker>,
   mode: DialMode,
   value: number,
   is24Hour: boolean
 ) => {
-  const { hourOf12, hourOf24, minuteOf60 } = strings.timePicker;
+  const { hourOf12, hourOf24, minuteOf60 } = strings;
   const template =
     mode === "minute" ? minuteOf60 : is24Hour ? hourOf24 : hourOf12;
   return template.replace("{value}", formatTimeNumber(locale, value, 1));

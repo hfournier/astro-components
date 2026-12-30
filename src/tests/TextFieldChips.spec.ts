@@ -8,8 +8,8 @@ import {
 } from "./support/helpers";
 
 // Each case on /tests/text-field-chips is a Section with data-testid="text-field-chips-<caseId>".
-// The labels case's field sets removeLabel, editLabel and chipPositionMessage, in French, and the
-// counter case's maxlength.
+// The labels case's field is in French, from its section's lang, and the counter case's has a
+// maxlength.
 type CaseId =
   | "wrap"
   | "empty"
@@ -114,14 +114,14 @@ test.describe("TextFieldChips", () => {
   });
 
   // A translated field's new chips are named in its language, not English (the test above)
-  test("the chips it makes name their remove and edit controls by removeLabel and editLabel", async ({
+  test("the chips it makes name their remove and edit controls in its page's language, from ChipInput's translation", async ({
     page,
   }) => {
     const target = field(page, "labels", "À");
     await input(target).fill("Lisbonne");
     await input(target).press("Enter");
     await expect(
-      target.getByRole("button", { name: "Retirer Lisbonne", exact: true })
+      target.getByRole("button", { name: "Supprimer Lisbonne", exact: true })
     ).toBeVisible();
     await body(chip(target, "Lisbonne")).click();
     await expect(
@@ -130,7 +130,7 @@ test.describe("TextFieldChips", () => {
   });
 
   // The move tests below check the English default, "Alex, 2 of 3 in To"
-  test("a moved chip's place is announced in chipPositionMessage's words", async ({
+  test("a moved chip's place is announced in its page's language, from its translation", async ({
     page,
   }) => {
     const target = field(page, "labels", "À");
@@ -142,7 +142,7 @@ test.describe("TextFieldChips", () => {
     await page.keyboard.press("Shift+ArrowRight");
     expect(await labels(target)).toEqual(["Porto", "Lisbonne"]);
     await expect(target.locator("[role=status]")).toHaveText(
-      "Lisbonne, position 2 sur 2 dans À"
+      "Lisbonne, 2 sur 2 dans À"
     );
   });
 

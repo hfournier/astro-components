@@ -20,7 +20,7 @@ import NavRailSubItems from "../../components/NavRailSubItems.astro";
     description="An expandable NavRail, with centered items and a divider"
   />
   <body class="grid grid-cols-1 bg-(--theme-color-surface) text-(--theme-color-on-surface) medium:grid-cols-[auto_1fr]">
-    <NavRail label="Test rail" menuLabel="Test menu" align="center" showDivider>
+    <NavRail aria-label="Test rail" align="center" showDivider>
       <Fab icon="search" label="Search" slot="fab" />
 
       <NavRailItem

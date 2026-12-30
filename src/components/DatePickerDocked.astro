@@ -9,6 +9,7 @@ import {
   toIsoDate,
 } from "../date-picker";
 import { labelOf, stringsFor, textKey } from "../i18n";
+import datePicker from "../i18n/date-picker";
 import BaseOverlay from "./BaseOverlay.astro";
 import Button from "./Button.astro";
 import ButtonIcon from "./ButtonIcon.astro";
@@ -81,7 +82,7 @@ const calendarId = partId("calendar");
 // The field's label, which TextField gives this id, names the calendar too
 const labelId = `${fieldId}-label`;
 const isDisabled = Boolean(attrs.disabled);
-const strings = stringsFor(Astro.currentLocale);
+const strings = stringsFor(datePicker, Astro.currentLocale);
 
 // The menu buttons: Compose's 40px text buttons in on-surface-variant, Label Large, with an 18px
 // arrow that turns as its list opens. The month or year shown is set by the script.
@@ -121,12 +122,12 @@ const listClass =
       {Astro.slots.has("default") ? (
         <slot />
       ) : (
-        <span {...textKey("datePicker.date")}>{strings.datePicker.date}</span>
+        <span {...textKey(strings, "date")}>{strings.date}</span>
       )}
       <ButtonIcon
         slot="trailing-icon"
         icon="calendar_month"
-        {...labelOf(strings, "datePicker.openCalendar")}
+        {...labelOf(strings, "openCalendar")}
         commandfor={calendarId}
         command="toggle-popover"
         aria-haspopup="dialog"
@@ -177,7 +178,7 @@ const listClass =
         <ButtonIcon
           class="rtl:[&>svg]:-scale-x-100"
           icon="chevron_left"
-          {...labelOf(strings, "datePicker.previousMonth")}
+          {...labelOf(strings, "previousMonth")}
           aria-keyshortcuts="PageUp"
           data-ac-date-picker-docked-part="previous-month"
           data-ac-date-picker-docked-step={-1}
@@ -200,7 +201,7 @@ const listClass =
         <ButtonIcon
           class="rtl:[&>svg]:-scale-x-100"
           icon="chevron_right"
-          {...labelOf(strings, "datePicker.nextMonth")}
+          {...labelOf(strings, "nextMonth")}
           aria-keyshortcuts="PageDown"
           data-ac-date-picker-docked-part="next-month"
           data-ac-date-picker-docked-step={1}
@@ -210,7 +211,7 @@ const listClass =
         <ButtonIcon
           class="rtl:[&>svg]:-scale-x-100"
           icon="chevron_left"
-          {...labelOf(strings, "datePicker.previousYear")}
+          {...labelOf(strings, "previousYear")}
           aria-keyshortcuts="Shift+PageUp"
           data-ac-date-picker-docked-part="previous-year"
           data-ac-date-picker-docked-step={-12}
@@ -233,7 +234,7 @@ const listClass =
         <ButtonIcon
           class="rtl:[&>svg]:-scale-x-100"
           icon="chevron_right"
-          {...labelOf(strings, "datePicker.nextYear")}
+          {...labelOf(strings, "nextYear")}
           aria-keyshortcuts="Shift+PageDown"
           data-ac-date-picker-docked-part="next-year"
           data-ac-date-picker-docked-step={12}
@@ -290,16 +291,14 @@ const listClass =
           variant="text"
           data-ac-date-picker-docked-part="cancel"
         >
-          <span {...textKey("datePicker.cancel")}>
-            {strings.datePicker.cancel}
-          </span>
+          <span {...textKey(strings, "cancel")}>{strings.cancel}</span>
         </Button>
         <Button
           size="sm"
           variant="text"
           data-ac-date-picker-docked-part="confirm"
         >
-          <span {...textKey("datePicker.ok")}>{strings.datePicker.ok}</span>
+          <span {...textKey(strings, "ok")}>{strings.ok}</span>
         </Button>
       </div>
     </div>
@@ -359,7 +358,8 @@ const listClass =
     type CalendarDate,
     type DateInputFormat,
   } from "../date-picker";
-  import { stringsFor, translate, type Strings } from "../i18n";
+  import { stringsFor, translate, type StringsOf } from "../i18n";
+  import datePicker from "../i18n/date-picker";
   import { animateMotion, partFinder, setText } from "../utils";
 
   // A day's circle, as the modal picker's
@@ -386,7 +386,7 @@ const listClass =
     calendar: HTMLElement;
     locale: string;
     // The words of the language the dates are written in
-    strings: Strings;
+    strings: StringsOf<typeof datePicker>;
     firstDayOfWeek: number;
     min: CalendarDate | null;
     max: CalendarDate | null;
@@ -759,7 +759,7 @@ const listClass =
       picker.min,
       picker.max
     );
-    const { invalidFormat, notAllowed } = picker.strings.datePicker;
+    const { invalidFormat, notAllowed } = picker.strings;
     const error = dateInputError(
       check,
       { invalidFormat, notAllowed },
@@ -927,7 +927,7 @@ const listClass =
       root.closest("[lang]")?.getAttribute("lang") ?? null,
       navigator.languages
     );
-    const strings = stringsFor(locale);
+    const strings = stringsFor(datePicker, locale);
     translate(root, strings);
     const min = read("min");
     const max = read("max");

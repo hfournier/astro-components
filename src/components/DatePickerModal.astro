@@ -9,6 +9,7 @@ import {
   toIsoDate,
 } from "../date-picker";
 import { labelOf, stringsFor, textKey } from "../i18n";
+import datePicker from "../i18n/date-picker";
 import BaseOverlay from "./BaseOverlay.astro";
 import Button from "./Button.astro";
 import ButtonIcon from "./ButtonIcon.astro";
@@ -109,7 +110,7 @@ if (valueDate && !isDateSelectable(valueDate, minDate, maxDate)) {
 
 // An id for one of the picker's parts, unique on the page
 const partId = (name: string) => `${id}-${name}`;
-const strings = stringsFor(Astro.currentLocale);
+const strings = stringsFor(datePicker, Astro.currentLocale);
 ---
 
 <BaseOverlay
@@ -143,8 +144,8 @@ const strings = stringsFor(Astro.currentLocale);
       data-ac-date-picker-modal-part="supporting-text"
     >
       {isInput
-        ? (inputSupportingText ?? strings.datePicker.enterDate)
-        : (supportingText ?? strings.datePicker.selectDate)}
+        ? (inputSupportingText ?? strings.enterDate)
+        : (supportingText ?? strings.selectDate)}
     </p>
     <div class="flex items-center gap-1 pe-3 pb-3">
       <p
@@ -152,19 +153,19 @@ const strings = stringsFor(Astro.currentLocale);
         aria-live="polite"
         data-ac-date-picker-modal-part="headline"
       >
-        {emptyHeadline ?? strings.datePicker.selectedDate}
+        {emptyHeadline ?? strings.selectedDate}
       </p>
       <ButtonIcon
         class="text-(--theme-color-on-surface-variant)"
         icon="edit"
-        {...labelOf(strings, "datePicker.inputMode")}
+        {...labelOf(strings, "inputMode")}
         hidden={isInput}
         data-ac-date-picker-modal-part="to-input"
       />
       <ButtonIcon
         class="text-(--theme-color-on-surface-variant)"
         icon="calendar_month"
-        {...labelOf(strings, "datePicker.calendarMode")}
+        {...labelOf(strings, "calendarMode")}
         hidden={!isInput}
         data-ac-date-picker-modal-part="to-calendar"
       />
@@ -205,14 +206,14 @@ const strings = stringsFor(Astro.currentLocale);
         <ButtonIcon
           class="rtl:[&>svg]:-scale-x-100"
           icon="chevron_left"
-          {...labelOf(strings, "datePicker.previousMonth")}
+          {...labelOf(strings, "previousMonth")}
           aria-keyshortcuts="PageUp"
           data-ac-date-picker-modal-part="previous"
         />
         <ButtonIcon
           class="rtl:[&>svg]:-scale-x-100"
           icon="chevron_right"
-          {...labelOf(strings, "datePicker.nextMonth")}
+          {...labelOf(strings, "nextMonth")}
           aria-keyshortcuts="PageDown"
           data-ac-date-picker-modal-part="next"
         />
@@ -276,9 +277,7 @@ const strings = stringsFor(Astro.currentLocale);
       spellcheck="false"
       data-ac-date-picker-modal-part="field"
     >
-      {inputLabel ?? (
-        <span {...textKey("datePicker.date")}>{strings.datePicker.date}</span>
-      )}
+      {inputLabel ?? <span {...textKey(strings, "date")}>{strings.date}</span>}
       <span
         slot="supporting-text"
         data-ac-date-picker-modal-part="helper"
@@ -297,7 +296,7 @@ const strings = stringsFor(Astro.currentLocale);
       variant="text"
       data-ac-date-picker-modal-part="cancel"
     >
-      <span {...textKey("datePicker.cancel")}>{strings.datePicker.cancel}</span>
+      <span {...textKey(strings, "cancel")}>{strings.cancel}</span>
     </Button>
     <Button
       command="close"
@@ -307,7 +306,7 @@ const strings = stringsFor(Astro.currentLocale);
       variant="text"
       data-ac-date-picker-modal-part="confirm"
     >
-      <span {...textKey("datePicker.ok")}>{strings.datePicker.ok}</span>
+      <span {...textKey(strings, "ok")}>{strings.ok}</span>
     </Button>
   </div>
 </BaseOverlay>
@@ -342,7 +341,8 @@ const strings = stringsFor(Astro.currentLocale);
     type CalendarDate,
     type DateInputFormat,
   } from "../date-picker";
-  import { stringsFor, translate, type Strings } from "../i18n";
+  import { stringsFor, translate, type StringsOf } from "../i18n";
+  import datePicker from "../i18n/date-picker";
   import {
     animateMotion,
     closeOnScrimClick,
@@ -369,7 +369,7 @@ const strings = stringsFor(Astro.currentLocale);
     dialog: HTMLDialogElement;
     locale: string;
     // The words of the language the dates are written in, and the page's own for its content
-    strings: Strings;
+    strings: StringsOf<typeof datePicker>;
     texts: {
       supporting: string;
       inputSupporting: string;
@@ -659,7 +659,7 @@ const strings = stringsFor(Astro.currentLocale);
       picker.min,
       picker.max
     );
-    const { invalidFormat, notAllowed } = picker.strings.datePicker;
+    const { invalidFormat, notAllowed } = picker.strings;
     const error = dateInputError(
       check,
       { invalidFormat, notAllowed },
@@ -777,7 +777,7 @@ const strings = stringsFor(Astro.currentLocale);
       dialog.closest("[lang]")?.getAttribute("lang") ?? null,
       navigator.languages
     );
-    const strings = stringsFor(locale);
+    const strings = stringsFor(datePicker, locale);
     translate(dialog, strings);
     const { dataset } = dialog;
     const committed = read("value");
@@ -791,14 +791,11 @@ const strings = stringsFor(Astro.currentLocale);
       strings,
       texts: {
         supporting:
-          dataset.acDatePickerModalSupportingText ??
-          strings.datePicker.selectDate,
+          dataset.acDatePickerModalSupportingText ?? strings.selectDate,
         inputSupporting:
-          dataset.acDatePickerModalInputSupportingText ??
-          strings.datePicker.enterDate,
+          dataset.acDatePickerModalInputSupportingText ?? strings.enterDate,
         emptyHeadline:
-          dataset.acDatePickerModalEmptyHeadline ??
-          strings.datePicker.selectedDate,
+          dataset.acDatePickerModalEmptyHeadline ?? strings.selectedDate,
       },
       firstDayOfWeek: firstDayOfWeekFor(locale),
       min: read("min"),

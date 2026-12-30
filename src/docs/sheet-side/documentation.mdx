@@ -11,21 +11,11 @@ extends:
   tag: [aside, dialog]
 mdn: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/aside
 props:
-  - name: backLabel
-    type: string
-    required: false
-    default: '"Back"'
-    description: The back button's accessible name, also shown in its tooltip. Set it on pages in other languages.
   - name: bgColor
     type: BgColorType
     required: false
     default: '"surface" (standard) or "surface-container-low" (modal)'
     description: The sheet's background role, M3's by default. Text, links and focus rings follow the chosen background. A value that isn't one of BaseWrapper's backgrounds fails the build.
-  - name: closeLabel
-    type: string
-    required: false
-    default: '"Close"'
-    description: The close button's accessible name, also shown in its tooltip. Set it on pages in other languages.
   - name: edge
     type: '"start" | "end"'
     required: false
@@ -89,7 +79,7 @@ Put the sheet on the end edge, the default, unless there's a reason not to: navi
 
 Every sheet has a close button, since M3 requires one: without it, people can't predict how the sheet opens and closes, or tell whether it's temporary. Leave it out (`showCloseX={false}`) only when the sheet is a permanent part of the layout that can't be closed.
 
-Add a back button (`showBack`) when the sheet has views of its own to move back through, such as an item's details opened from a list in the sheet. Listen for its `back` event and show the previous view. Both buttons show their label in a tooltip; set `closeLabel` and `backLabel` on pages in other languages.
+Add a back button (`showBack`) when the sheet has views of its own to move back through, such as an item's details opened from a list in the sheet. Listen for its `back` event and show the previous view. Both buttons show their name in a tooltip. They're named "Close" and "Back" in the page's language, the `lang` of the nearest element that has one, from the sheet's translation, `src/i18n/sheet-side.ts`.
 
 ## Content
 

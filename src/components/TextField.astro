@@ -25,11 +25,6 @@ type Props = (
 ) & {
   variant?: "filled" | "outlined";
   maxlength?: number;
-  // With `maxlength`: the words screen readers hear before the count ("Character count, 5/20"),
-  // and the validation message and announcement past the limit, `{limit}` replaced with it. Set
-  // them on pages in other languages.
-  counterLabel?: string;
-  overLimitMessage?: string;
 };
 
 const {
@@ -39,8 +34,6 @@ const {
   value,
   rows,
   maxlength,
-  counterLabel = "Character count",
-  overLimitMessage = "Use {limit} characters or fewer",
   name,
   class: classList,
   ...attrs
@@ -85,15 +78,6 @@ if (limit !== undefined && !(Number.isInteger(limit) && limit >= 0)) {
     `TextField: a character limit is a whole number, from 0, but this one's \`maxlength\` is ${shown(maxlength)}.`
   );
 }
-// From Astro.props, as the destructured props carry their defaults
-for (const prop of ["counterLabel", "overLimitMessage"] as const) {
-  const given = Astro.props[prop];
-  if (given !== undefined && limit === undefined) {
-    throw new Error(
-      `TextField: \`${prop}\` words the character counter, which \`maxlength\` shows, but this one has \`${prop}\` "${given}" and no \`maxlength\`.`
-    );
-  }
-}
 
 // A multi-line field is a textarea. Without `rows`, it starts one line tall and grows with its
 // content; with `rows`, it's M3's text area, that many lines tall, and scrolls.
@@ -115,8 +99,6 @@ const label = Astro.slots.has("default")
   label={label}
   value={value}
   maxlength={limit}
-  counterLabel={counterLabel}
-  overLimitMessage={overLimitMessage}
   attrs={attrs}
   class={classList}
 >

@@ -2,6 +2,8 @@
 import type { HTMLAttributes } from "astro/types";
 import crypto from "node:crypto";
 import { twMerge } from "tailwind-merge";
+import { labelOf, stringsFor } from "../i18n";
+import search from "../i18n/search";
 import ButtonIcon from "./ButtonIcon.astro";
 import Icon from "./Icon.astro";
 
@@ -20,20 +22,11 @@ type Props = Omit<
   HTMLAttributes<"input">,
   "type" | "role" | "disabled" | "readonly"
 > & {
-  // The back button's accessible name and tooltip, for pages in other languages
-  backLabel?: string;
-  // The clear button's accessible name and tooltip, for pages in other languages
-  clearLabel?: string;
-  // What screen readers hear when suggestions or results appear, for pages in other languages
-  suggestionsLabel?: string;
   // M3's styles: contained (recommended) or divided (baseline)
   variant?: "contained" | "divided";
 };
 
 const {
-  backLabel = "Back",
-  clearLabel = "Clear",
-  suggestionsLabel = "Suggestions below",
   variant = "contained",
   class: classList,
   id: idProp,
@@ -58,6 +51,9 @@ if (!placeholder && !ariaLabel && !labelledBy) {
   );
 }
 
+// Its words are the page's language's, from src/i18n/search.ts (ADR-0047): Astro's current
+// locale's as it's built, and the script below writes them in the page's `lang`
+const strings = stringsFor(search, Astro.currentLocale);
 const key = crypto.randomUUID();
 const id = idProp ?? `ac-search-${key}`;
 const viewId = `ac-search-view-${key}`;
@@ -84,11 +80,7 @@ const inputClasses =
 const targetClasses = "grid size-12 shrink-0 place-items-center";
 ---
 
-<search
-  class={twMerge("block", classList)}
-  data-ac-search={variant}
-  data-ac-search-suggestions-label={suggestionsLabel}
->
+<search class={twMerge("block", classList)} data-ac-search={variant}>
   {/* M3's Specs: 56px tall, 360 to 720px wide (never wider than its pane), fully rounded, in
        surface-container-high. Contained, it's 24px from its pane's sides, 12px once it grows into
        the full-screen view's header. 4px between its ends, its icons' targets and its text. */}
@@ -201,7 +193,7 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
         <ButtonIcon
           class="rtl:[&>svg]:-scale-x-100"
           icon="arrow_back"
-          label={backLabel}
+          {...labelOf(strings, "back")}
           data-ac-search-back
         />
       </span>
@@ -221,7 +213,11 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
         data-ac-search-part="input"
       />
       <span class={targetClasses} hidden={!value} data-ac-search-part="clear">
-        <ButtonIcon icon="close" label={clearLabel} data-ac-search-clear />
+        <ButtonIcon
+          icon="close"
+          {...labelOf(strings, "clear")}
+          data-ac-search-clear
+        />
       </span>
     </div>
     {/* The suggestions or results, in Lists, each list item on the view's own color. Several
@@ -245,7 +241,12 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
 </search>
 
 <script>
+  import { languageOf, localizeAll, stringsFor } from "../i18n";
+  import search from "../i18n/search";
   import { breakpoints, closeOnScrimClick, springTiming } from "../utils";
+
+  // Its buttons' names in the page's language
+  localizeAll("[data-ac-search]", search);
 
   type Parts = {
     root: HTMLElement;
@@ -297,7 +298,7 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
     );
     if (hasItems && !announced.has(view)) {
       announced.add(view);
-      status.textContent = root.dataset.acSearchSuggestionsLabel ?? "";
+      status.textContent = stringsFor(search, languageOf(root)).suggestions;
     } else if (!hasItems) {
       announced.delete(view);
       status.textContent = "";

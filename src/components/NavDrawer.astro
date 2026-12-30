@@ -2,6 +2,8 @@
 import type { ComponentProps } from "astro/types";
 import crypto from "node:crypto";
 import { twMerge } from "tailwind-merge";
+import { nameOf, stringsFor } from "../i18n";
+import navDrawer from "../i18n/nav-drawer";
 import BaseWrapper from "./BaseWrapper.astro";
 
 // An M3 navigation drawer beside a collapsed (not expandable) NavRail, holding the rail's
@@ -37,9 +39,13 @@ const {
   width = "narrow",
   class: classList,
   id,
-  "aria-label": ariaLabel = "Section",
+  "aria-label": ariaLabel,
   ...attrs
 } = Astro.props;
+
+// The landmark's name: the page's aria-label, or else the page's language's word, from
+// src/i18n/nav-drawer.ts (ADR-0047), marked so the script below writes it in the page's `lang`
+const strings = stringsFor(navDrawer, Astro.currentLocale);
 
 // Values outside these fail the build, rather than drawing something other than was asked for
 // (ADR-0021)
@@ -97,7 +103,9 @@ const widthClasses = {
       the drawer has none, so the first section it shows drops its Divider */}
   <nav
     class="[&>[data-ac-nav-section]:nth-child(1_of_[data-ac-nav-section]:not([hidden]))>hr]:hidden"
-    aria-label={ariaLabel}
+    {...(ariaLabel === undefined
+      ? nameOf(strings, "section")
+      : { "aria-label": ariaLabel })}
   >
     <slot />
   </nav>
@@ -117,7 +125,12 @@ const widthClasses = {
 )}
 
 <script>
+  import { localizeAll } from "../i18n";
+  import navDrawer from "../i18n/nav-drawer";
   import { breakpoints, inertOutside, trimSlash } from "../utils";
+
+  // Its landmark's name in the page's language, unless the page named it
+  localizeAll("[data-ac-nav-drawer]", navDrawer);
 
   const medium = window.matchMedia(breakpoints.medium);
   const large = window.matchMedia(breakpoints.large);

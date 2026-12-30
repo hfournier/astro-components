@@ -1,5 +1,7 @@
 # Components take their words from translation files
 
+> **Superseded in part by ADR-0051**: the words are in one file per component, each holding every language (`src/i18n/date-picker.ts`), not one file per language with a section per component. Decision 1's `en.ts`, `Strings` type and language files are replaced, and so is the last consequence's plan for #315. Everything else below still stands.
+
 The date pickers named their icon buttons, wrote their text buttons and worded their errors through props, English by default, "for pages in other languages" (ADR-0043, ADR-0045): eight to nine props each. The library's rule is that accessible names go through aria attributes, not extra props, and that a component has only M3's parts; a prop per built-in word went against both, and left each page to translate every picker it used. A picker already writes its dates in its page's language, from `Intl`; its words should follow the same language without the page passing them.
 
 We decided:

@@ -1,5 +1,7 @@
 ---
 import { twMerge } from "tailwind-merge";
+import { stringsFor, textKey } from "../i18n";
+import textField from "../i18n/text-field";
 
 // M3's text field, around a control the component over it renders: TextField's input or
 // textarea, or TextFieldChips's chips and input (ADR-0032). It draws the filled or outlined
@@ -28,10 +30,6 @@ type Props = {
   value?: unknown;
   // The counter's limit, a whole number from 0, which the component over BaseTextField checks
   maxlength?: number;
-  // The words screen readers hear before the count, and the message past the limit, `{limit}`
-  // replaced with it
-  counterLabel: string;
-  overLimitMessage: string;
   // The page's attributes for the control: `required`, `disabled`, `aria-invalid`,
   // `placeholder` and `aria-describedby` change the field, and all of them go on the control
   attrs: Record<string, unknown>;
@@ -45,8 +43,6 @@ const {
   label,
   value,
   maxlength: limit,
-  counterLabel,
-  overLimitMessage,
   attrs: { placeholder, "aria-describedby": describedBy, ...attrs },
   class: classList,
 } = Astro.props;
@@ -65,6 +61,10 @@ if (!["single-line", "multi-line", "chips"].includes(layout)) {
 }
 
 const isChips = layout === "chips";
+
+// The counter's words are the page's language's, from src/i18n/text-field.ts (ADR-0047): Astro's
+// current locale's as it's built, and the script below writes them in the page's `lang`
+const strings = stringsFor(textField, Astro.currentLocale);
 
 // M3: a required field's label ends with an asterisk, which its accessible name includes
 const labelText = label && attrs.required ? `${label}*` : label;
@@ -125,8 +125,6 @@ const controlFor: TextFieldControlType = {
     placeholder: placeholder ?? (label ? " " : undefined),
     "aria-describedby": ariaDescribedBy,
     "data-ac-text-field-limit": limit,
-    "data-ac-text-field-over-limit-message":
-      limit === undefined ? undefined : overLimitMessage,
     ...attrs,
   },
   labelId,
@@ -276,7 +274,8 @@ const controlHtml = await Astro.slots.render("default", [controlFor]);
           class="ms-auto shrink-0 pt-1 text-(--ac-text-field-supporting) motion-safe:transition-colors"
           data-ac-text-field-part="counter"
         >
-          <span class="sr-only">{counterLabel}, </span>
+          {/* prettier-ignore */}
+          <span class="sr-only"><span {...textKey(strings, "characterCount")}>{strings.characterCount}</span>, </span>
           <span data-ac-text-field-count>{count}</span>/{limit}
         </div>
       )}
@@ -564,6 +563,8 @@ const controlHtml = await Astro.slots.render("default", [controlFor]);
 </style>
 
 <script>
+  import { languageOf, localize, stringsFor } from "../i18n";
+  import textField from "../i18n/text-field";
   import { springTiming } from "../utils";
 
   // A press anywhere in the container that isn't on the input or a control of its own (the
@@ -625,9 +626,10 @@ const controlHtml = await Astro.slots.render("default", [controlFor]);
     const count = field.querySelector("[data-ac-text-field-count]");
     const isOverLimit = count !== null && input.value.length > limit;
     const wasOverLimit = field.hasAttribute("data-ac-text-field-over-limit");
-    const message = (
-      input.dataset.acTextFieldOverLimitMessage ?? ""
-    ).replaceAll("{limit}", String(limit));
+    const message = stringsFor(
+      textField,
+      languageOf(field)
+    ).overLimit.replaceAll("{limit}", String(limit));
     if (count) count.textContent = String(input.value.length);
     field.toggleAttribute("data-ac-text-field-over-limit", isOverLimit);
     if (isOverLimit) {
@@ -681,9 +683,15 @@ const controlHtml = await Astro.slots.render("default", [controlFor]);
 
   // A value over the limit from the start makes the input invalid once the page loads, and a
   // growing field records its height then, for its first change to move from
+  // A field built in another language than its page's has its counter's words written in the
+  // page's then too
   const syncAll = () => {
-    for (const field of document.querySelectorAll("[data-ac-text-field]"))
+    for (const field of document.querySelectorAll<HTMLElement>(
+      "[data-ac-text-field]"
+    )) {
+      localize(field, textField);
       sync(field);
+    }
   };
   syncAll();
   document.addEventListener("astro:page-load", syncAll);

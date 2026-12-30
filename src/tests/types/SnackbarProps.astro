@@ -10,10 +10,14 @@ import Snackbar from "../../components/Snackbar.astro";
 <Snackbar id="copied" duration="long">
   Link copied
 </Snackbar>
-<Snackbar id="deleted" showCloseX closeLabel="Dismiss" isActionOnNewLine>
+<Snackbar id="deleted" showCloseX isActionOnNewLine>
   Email deleted
 </Snackbar>
 
+{/* @ts-expect-error Its words are its translation's, from src/i18n/snackbar.ts */}
+<Snackbar id="closed" showCloseX closeLabel="Dismiss">
+  Email deleted
+</Snackbar>
 {/* @ts-expect-error The buttons that show it point to its id */}
 <Snackbar>Email archived</Snackbar>
 {/* @ts-expect-error Not one of Compose's durations */}

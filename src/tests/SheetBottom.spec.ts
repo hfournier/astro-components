@@ -7,7 +7,7 @@ import { box, resolvedColor } from "./support/helpers";
 // bottom sheet" button), modal-scrolling (the tall sheet and its "Open tall bottom sheet" button,
 // named by its content's "Terms" heading through aria-labelledby, beside a Close button of the
 // page's own), standard ("Now playing", the last child of a scrolling region) and collapsed ("Map
-// layers", starting collapsed, with French dragHandleLabels).
+// layers", starting collapsed, in French from its section's lang).
 type SheetBottomCaseId = "modal" | "modal-scrolling" | "standard" | "collapsed";
 
 const sheetCase = (page: Page, caseId: SheetBottomCaseId) =>
@@ -89,7 +89,9 @@ test.describe("SheetBottom", () => {
       await open(page);
       const header = sheet(page).locator("header");
       await expect(header.getByRole("button")).toHaveCount(1);
-      await expect(header.getByRole("button", { name: "Close" })).toBeVisible();
+      await expect(
+        header.getByRole("button", { name: "Dismiss bottom sheet" })
+      ).toBeVisible();
       await expect(sheet(page).getByRole("heading")).toHaveCount(0);
     });
 
@@ -106,7 +108,9 @@ test.describe("SheetBottom", () => {
       page,
     }) => {
       await open(page);
-      const handle = sheet(page).getByRole("button", { name: "Close" });
+      const handle = sheet(page).getByRole("button", {
+        name: "Dismiss bottom sheet",
+      });
 
       await expect(sheet(page).locator("> *")).toHaveCSS(
         "background-color",
@@ -253,7 +257,10 @@ test.describe("SheetBottom", () => {
       await page.setViewportSize({ width: 400, height: 600 });
       await open(page);
       await expect(
-        sheet(page).getByRole("button", { name: "Close", exact: true })
+        sheet(page).getByRole("button", {
+          name: "Dismiss bottom sheet",
+          exact: true,
+        })
       ).toBeVisible();
       const grow = (height: string) =>
         sheet(page)
@@ -262,7 +269,10 @@ test.describe("SheetBottom", () => {
 
       await grow("150px");
       await expect(
-        sheet(page).getByRole("button", { name: "Close", exact: true })
+        sheet(page).getByRole("button", {
+          name: "Dismiss bottom sheet",
+          exact: true,
+        })
       ).toBeVisible();
       await grow("400px");
       await expect(
@@ -270,12 +280,12 @@ test.describe("SheetBottom", () => {
       ).toHaveAttribute("aria-expanded", "false");
     });
 
-    test("with content that fits, has one height: its handle, labelled Close, closes it", async ({
+    test("with content that fits, has one height: its handle, labelled to dismiss the sheet, closes it", async ({
       page,
     }) => {
       await open(page);
       const handle = sheet(page).getByRole("button", {
-        name: "Close",
+        name: "Dismiss bottom sheet",
         exact: true,
       });
       await expect(handle).not.toHaveAttribute("aria-expanded");
@@ -290,7 +300,10 @@ test.describe("SheetBottom", () => {
       await open(page);
       const { x, y, width } = await box(sheet(page));
       const handleBox = await box(
-        sheet(page).getByRole("button", { name: "Close", exact: true })
+        sheet(page).getByRole("button", {
+          name: "Dismiss bottom sheet",
+          exact: true,
+        })
       );
       expect(handleBox).toMatchObject({ x, y, width, height: 48 });
 
@@ -314,7 +327,9 @@ test.describe("SheetBottom", () => {
     test("closes with its drag handle, a drag down on it, Escape or a click on the scrim, each with an empty returnValue", async ({
       page,
     }) => {
-      const handle = sheet(page).getByRole("button", { name: "Close" });
+      const handle = sheet(page).getByRole("button", {
+        name: "Dismiss bottom sheet",
+      });
       // None of these is an action, so each must clear what an earlier opening's action left
       const closed = async () => {
         await expect.poll(() => isOpen(sheet(page))).toBe(false);
@@ -439,14 +454,14 @@ test.describe("SheetBottom", () => {
       await expect(content).toBeHidden();
     });
 
-    test("a collapsed sheet expands on a drag up on its handle, labelled by dragHandleLabels", async ({
+    test("a collapsed sheet expands on a drag up on its handle, labelled in its page's language, from its translation", async ({
       page,
     }) => {
       const collapsed = sheetCase(page, "collapsed").getByRole(
         "complementary",
         { name: "Map layers" }
       );
-      // this case passes French labels
+      // this case is in French
       const collapsedHandle = collapsed.getByRole("button", {
         name: "Poignée de déplacement",
       });

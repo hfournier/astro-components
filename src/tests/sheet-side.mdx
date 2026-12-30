@@ -66,10 +66,10 @@ description: Tests for the SheetSide component
 </Section>
 
 <Section data-testid="sheet-side-rtl" class="p-4 space-y-4" dir="rtl" lang="fr">
-  <Heading level={2}>Right to left, with its own labels</Heading>
+  <Heading level={2}>Right to left, in French</Heading>
   <div class="flex h-80 overflow-hidden border border-(--theme-color-outline-variant)">
     <div class="flex-1 p-4">Le contenu principal.</div>
-    <SheetSide class="h-full" headline="Détails" showBack backLabel="Retour" closeLabel="Fermer">
+    <SheetSide class="h-full" headline="Détails" showBack>
       <p>Le contenu de la feuille.</p>
     </SheetSide>
   </div>
