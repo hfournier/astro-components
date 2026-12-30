@@ -120,6 +120,10 @@ _Avoid_: heading level, page title
 A component distributed as source a consumer copies directly into their own project, rather than installed as a package dependency. The copied source is theirs to edit; there is no upstream link to keep in sync.
 _Avoid_: package component, library component
 
+**Copy dependencies**:
+What a consumer copies or installs along with a [[Copy-paste component]] for it to work: the other components, shared files and npm packages it imports, directly or through another file. Read from its imports at build time, never listed by hand (ADR-0052). Components it only takes as slot content, such as `Tabs`' `Tab`s, aren't among them.
+_Avoid_: dependsOn, requirements
+
 **Component documentation file**:
 The `documentation.mdx` file in a component's docs folder (`src/docs/<id>/`) (superseding the working name `examples.mdx`). Its frontmatter holds structured, machine-checkable facts — `name`, `description`, `role`, `meta`, the [[Prop manifest]], and `slots`/`cssProps`/`extends`/`parents` — consumed equally by a rendered props table for humans and by a coding agent. Its MDX body holds the component's own guidance prose (choosing a style, placement, behavior), rendered after Usage and before Accessibility; when to use it and accessibility notes live in its sibling [[Section file]]s, and baseline usage and live rendered examples in its [[Usage file]] and [[Example file]]s.
 _Avoid_: examples.mdx (superseded name), examples file

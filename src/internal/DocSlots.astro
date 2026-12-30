@@ -1,4 +1,5 @@
 ---
+import { getCollection } from "astro:content";
 import Heading from "../components/Heading.astro";
 import Link from "../components/Link.astro";
 import type { SlotWithHeadingType } from "../types";
@@ -12,6 +13,17 @@ type Props = {
 };
 
 const { headingId, slots } = Astro.props;
+
+const components = await getCollection("components");
+const hrefOf = (name: string) => {
+  const component = components.find(({ data }) => data.name === name);
+  if (!component) {
+    throw new Error(
+      `A slot takes "${name}", which isn't a documented component.`
+    );
+  }
+  return `/components/${component.id.replace("/documentation", "")}`;
+};
 ---
 
 <Section class="space-y-8">
@@ -42,17 +54,13 @@ const { headingId, slots } = Astro.props;
             slot.multiple ? (
               <>
                 one or more{" "}
-                <Link href={`/components/${slot.component.toLowerCase()}`}>
-                  {slot.component}
-                </Link>{" "}
+                <Link href={hrefOf(slot.component)}>{slot.component}</Link>{" "}
                 components
               </>
             ) : (
               <>
                 a single{" "}
-                <Link href={`/components/${slot.component.toLowerCase()}`}>
-                  {slot.component}
-                </Link>{" "}
+                <Link href={hrefOf(slot.component)}>{slot.component}</Link>{" "}
                 component
               </>
             )

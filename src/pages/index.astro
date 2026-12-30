@@ -1,9 +1,11 @@
 ---
 import { Code } from "astro:components";
+import { getCollection } from "astro:content";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Main from "../components/Main.astro";
 import Heading from "../components/Heading.astro";
 import Link from "../components/Link.astro";
+import { copyDependenciesOf } from "../internal/copy-dependencies";
 import Li from "../internal/mdx/Li.astro";
 import Ol from "../internal/mdx/Ol.astro";
 import P from "../internal/mdx/P.astro";
@@ -49,183 +51,52 @@ import DialogConfirm from "../components/DialogConfirm.astro";
   Your unsaved changes will be lost.
 </DialogConfirm>`;
 
-// Every documented component, the other components it imports (directly or through another
-// component), and the shared files outside src/components it needs. `id` is its docs page.
-const components = [
-  { name: "Aside", id: "aside", needs: ["BaseWrapper"], shared: ["types"] },
-  { name: "Badge", id: "badge", needs: [], shared: [] },
-  { name: "Button", id: "button", needs: [], shared: ["utils"] },
-  {
-    name: "ButtonIcon",
-    id: "button-icon",
-    needs: ["Icon", "Tooltip", "BaseWrapper"],
-    shared: ["types", "icons", "utils"],
-  },
-  {
-    name: "Details",
-    id: "details",
-    needs: ["Icon"],
-    shared: ["types", "icons"],
-  },
-  {
-    name: "Dialog",
-    id: "dialog",
-    needs: ["BaseOverlay", "BaseWrapper", "Footer", "Header", "Icon"],
-    shared: ["types", "icons"],
-  },
-  {
-    name: "DialogAcknowledge",
-    id: "dialog-acknowledge",
-    needs: [
-      "Dialog",
-      "Button",
-      "BaseOverlay",
-      "BaseWrapper",
-      "Footer",
-      "Header",
-      "Icon",
-    ],
-    shared: ["types", "icons", "utils"],
-  },
-  {
-    name: "DialogConfirm",
-    id: "dialog-confirm",
-    needs: [
-      "Dialog",
-      "Button",
-      "BaseOverlay",
-      "BaseWrapper",
-      "Footer",
-      "Header",
-      "Icon",
-    ],
-    shared: ["types", "icons", "utils"],
-  },
-  {
-    name: "DialogFullscreen",
-    id: "dialog-fullscreen",
-    needs: [
-      "Button",
-      "ButtonIcon",
-      "BaseOverlay",
-      "BaseWrapper",
-      "Footer",
-      "Header",
-      "Icon",
-      "Tooltip",
-    ],
-    shared: ["types", "icons", "utils"],
-  },
-  { name: "Divider", id: "divider", needs: [], shared: [] },
-  { name: "Fab", id: "fab", needs: ["Icon"], shared: ["icons"] },
-  { name: "Footer", id: "footer", needs: ["BaseWrapper"], shared: ["types"] },
-  { name: "Header", id: "header", needs: ["BaseWrapper"], shared: ["types"] },
-  {
-    name: "Heading",
-    id: "heading",
-    needs: ["Icon"],
-    shared: ["types", "icons", "utils"],
-  },
-  { name: "Icon", id: "icon", needs: [], shared: ["icons"] },
-  { name: "Link", id: "link", needs: [], shared: ["utils"] },
-  { name: "Main", id: "main", needs: ["BaseWrapper"], shared: ["types"] },
-  {
-    name: "MenuToggle",
-    id: "menu-toggle",
-    needs: ["ButtonIcon", "Icon", "Tooltip", "BaseWrapper"],
-    shared: ["types", "icons", "utils", "i18n", "i18n/menu-toggle"],
-  },
-  {
-    name: "NavBar",
-    id: "nav-bar",
-    needs: ["BaseWrapper"],
-    shared: ["types", "i18n", "i18n/nav-bar"],
-  },
-  {
-    name: "NavBarItem",
-    id: "nav-bar-item",
-    needs: ["Badge", "Icon"],
-    shared: ["icons", "utils"],
-  },
-  {
-    name: "NavDrawer",
-    id: "nav-drawer",
-    needs: ["BaseWrapper"],
-    shared: ["types", "utils", "i18n", "i18n/nav-drawer"],
-  },
-  {
-    name: "NavRail",
-    id: "nav-rail",
-    needs: ["MenuToggle", "ButtonIcon", "Icon", "Tooltip", "BaseWrapper"],
-    shared: [
-      "types",
-      "icons",
-      "utils",
-      "i18n",
-      "i18n/nav-rail",
-      "i18n/menu-toggle",
-    ],
-  },
-  {
-    name: "NavRailItem",
-    id: "nav-rail-item",
-    needs: ["Badge", "Icon"],
-    shared: ["icons", "utils"],
-  },
-  {
-    name: "NavRailSubItems",
-    id: "nav-rail-sub-items",
-    needs: ["NavDrawerItem", "Divider", "Icon"],
-    shared: ["icons", "utils"],
-  },
-  {
-    name: "Popover",
-    id: "popover",
-    needs: ["BaseOverlay", "BaseWrapper", "Icon"],
-    shared: ["types", "icons", "i18n", "i18n/popover"],
-  },
-  { name: "Section", id: "section", needs: ["BaseWrapper"], shared: ["types"] },
-  {
-    name: "SheetBottom",
-    id: "sheet-bottom",
-    needs: ["BaseWrapper", "Header"],
-    shared: ["types", "i18n", "i18n/sheet-bottom"],
-  },
-  {
-    name: "SheetSide",
-    id: "sheet-side",
-    needs: ["BaseWrapper", "ButtonIcon", "Footer", "Header", "Icon", "Tooltip"],
-    shared: ["types", "icons", "utils", "i18n", "i18n/sheet-side"],
-  },
-  {
-    name: "SkipToContent",
-    id: "skip-to-content",
-    needs: ["Button"],
-    shared: ["utils"],
-  },
-  {
-    name: "Tabs / Tab",
-    id: "tabs",
-    needs: ["Tab", "TabList", "TabPanels", "Badge", "BaseWrapper", "Icon"],
-    shared: ["types", "icons", "ultrahtml"],
-  },
-  {
-    name: "Tooltip",
-    id: "tooltip",
-    needs: ["BaseWrapper"],
-    shared: ["types", "utils"],
-  },
-];
+// Every file a component can import, as text
+const sources = import.meta.glob<string>(
+  [
+    "/src/components/*.{astro,css}",
+    "/src/i18n/*.ts",
+    "/src/svgs/*.ts",
+    "/src/*.ts",
+  ],
+  { query: "?raw", import: "default", eager: true }
+);
 
-const sharedLabels: Record<string, string> = {
-  types: "src/types.ts",
-  icons: "icons",
-  ultrahtml: "ultrahtml",
-  utils: "src/utils.ts",
-  i18n: "src/i18n/index.ts",
-};
-// A component's translation, "i18n/nav-bar", is its file in src/i18n
-const sharedLabel = (item: string) => sharedLabels[item] ?? `src/${item}.ts`;
+// Every documented component and what to copy with it. An internal one has no row of its own: it's
+// only copied for the components that need it.
+const components = (
+  await getCollection("components", ({ data }) => data.role !== "internal")
+)
+  .map(({ id, data: { name } }) => {
+    const dependencies = copyDependenciesOf(name, sources);
+    return {
+      name,
+      id: id.replace("/documentation", ""),
+      needs: dependencies.components,
+      // The icons' files are copied together, under one name. Every project has tailwind-merge
+      // (see Requirements), so only the other packages are worth naming.
+      filesAndPackages: [
+        ...new Set(
+          dependencies.files.map((file) =>
+            file.startsWith("src/svgs/") ? "icons" : file
+          )
+        ),
+        ...dependencies.packages.filter(
+          (packageName) => packageName !== "tailwind-merge"
+        ),
+      ],
+      packages: dependencies.packages,
+    };
+  })
+  .sort((a, b) => a.name.localeCompare(b.name, "en"));
+
+const ultrahtmlUsers = new Intl.ListFormat("en", {
+  type: "disjunction",
+}).format(
+  components
+    .filter(({ packages }) => packages.includes("ultrahtml"))
+    .map(({ name }) => name)
+);
 ---
 
 <BaseLayout
@@ -278,7 +149,7 @@ const sharedLabel = (item: string) => sharedLabels[item] ?? `src/${item}.ts`;
           class you pass overrides the component's own.
         </Li>
         <Li>
-          <code>ultrahtml</code>, only if you use Tabs.
+          <code>ultrahtml</code>, only if you use {ultrahtmlUsers}.
         </Li>
       </Ul>
       <Code
@@ -413,13 +284,23 @@ const sharedLabel = (item: string) => sharedLabels[item] ?? `src/${item}.ts`;
           page's language, the <code>lang</code> of the nearest element that has
           one; change them in its translation.
         </Li>
+        <Li>
+          Files that only a few components need, such as
+          <code>src/date-picker.ts</code>. Copy these only with the components
+          the table lists them for.
+        </Li>
       </Ul>
+      <P>
+        The table lists what each component imports. Some also take other
+        components as their content, such as a Tab for each of the Tabs: copy
+        those too. A component's page names them under Slots.
+      </P>
 
       <div class="overflow-x-auto">
         <table class="w-full border-collapse text-left text-sm">
           <caption class="sr-only">
             Each component, the other components it needs, and the shared files
-            it needs
+            and packages it needs
           </caption>
           <thead>
             <tr class="border-b border-(--theme-color-outline-variant)">
@@ -430,12 +311,12 @@ const sharedLabel = (item: string) => sharedLabels[item] ?? `src/${item}.ts`;
                 Also copy these components
               </th>
               <th scope="col" class="py-2 font-medium">
-                Shared files
+                Shared files and packages
               </th>
             </tr>
           </thead>
           <tbody>
-            {components.map(({ name, id, needs, shared }) => (
+            {components.map(({ name, id, needs, filesAndPackages }) => (
               <tr class="border-b border-(--theme-color-outline-variant) align-top">
                 <th scope="row" class="pr-4 pl-2 font-normal">
                   <Link href={`/components/${id}`}>{name}</Link>
@@ -443,16 +324,18 @@ const sharedLabel = (item: string) => sharedLabels[item] ?? `src/${item}.ts`;
                 <td class="pr-4 pl-2">
                   {needs.length > 0
                     ? needs.map((need) => (
-                        <code class="mr-1 inline-block">{need}</code>
+                        <>
+                          <code class="inline-block">{need}</code>{" "}
+                        </>
                       ))
                     : "None"}
                 </td>
                 <td class="py-2">
-                  {shared.length > 0
-                    ? shared.map((item) => (
-                        <code class="mr-1 inline-block">
-                          {sharedLabel(item)}
-                        </code>
+                  {filesAndPackages.length > 0
+                    ? filesAndPackages.map((item) => (
+                        <>
+                          <code class="inline-block">{item}</code>{" "}
+                        </>
                       ))
                     : "None"}
                 </td>
