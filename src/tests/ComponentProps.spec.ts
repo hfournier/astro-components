@@ -179,15 +179,11 @@ const expected: Record<string, string | RegExp> = {
   "text-field-maxlength-as-text": "rendered 20 characters",
   "text-field-maxlength-negative": `TextField: a character limit is a whole number, from 0, but this one's \`maxlength\` is -1.`,
   "text-field-maxlength-not-a-number": `TextField: a character limit is a whole number, from 0, but this one's \`maxlength\` is "long".`,
-  "text-field-counter-label-no-maxlength": `TextField: \`counterLabel\` words the character counter, which \`maxlength\` shows, but this one has \`counterLabel\` "Nombre de caractères" and no \`maxlength\`.`,
-  "text-field-over-limit-message-no-maxlength": `TextField: \`overLimitMessage\` words the character counter, which \`maxlength\` shows, but this one has \`overLimitMessage\` "{limit} caractères au plus" and no \`maxlength\`.`,
   "text-field-chips-type": `TextFieldChips: M3 puts input chips inline with the cursor of a single-line field, whose types are "text", "email", "number", "password", "search", "tel" and "url", but this one's \`type\` is "textarea".`,
   "text-field-chips-variant": `TextFieldChips: M3's styles are "filled" and "outlined", but this one's \`variant\` is "standard".`,
   "text-field-chips-overflow": `TextFieldChips: its overflows are "wrap" and "scroll", but this one's \`overflow\` is "hidden".`,
   "text-field-chips-maxlength-negative": `TextFieldChips: a character limit is a whole number, from 0, but this one's \`maxlength\` is -1.`,
   "text-field-chips-maxlength-not-a-number": `TextFieldChips: a character limit is a whole number, from 0, but this one's \`maxlength\` is "long".`,
-  "text-field-chips-counter-label-no-maxlength": `TextFieldChips: \`counterLabel\` words the character counter, which \`maxlength\` shows, but this one has \`counterLabel\` "Nombre de caractères" and no \`maxlength\`.`,
-  "text-field-chips-over-limit-message-no-maxlength": `TextFieldChips: \`overLimitMessage\` words the character counter, which \`maxlength\` shows, but this one has \`overLimitMessage\` "{limit} caractères au plus" and no \`maxlength\`.`,
   "text-field-chips-name":
     "TextFieldChips: its chips are a group named by the field's label, but this one has no label, `aria-label` or `aria-labelledby`.",
   "toolbar-docked-name":

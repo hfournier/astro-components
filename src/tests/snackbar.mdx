@@ -14,7 +14,7 @@ description: Tests for the Snackbar component
 <Section data-testid="snackbar-action" class="p-4 space-y-4">
   <Heading level={2}>Single line with action and close</Heading>
   <Button commandfor="snackbar-action" command="show-popover">Delete</Button>
-  <Snackbar id="snackbar-action" showCloseX closeLabel="Dismiss">Email deleted<Button slot="action" variant="text">Undo</Button></Snackbar>
+  <Snackbar id="snackbar-action" showCloseX>Email deleted<Button slot="action" variant="text">Undo</Button></Snackbar>
 </Section>
 
 <Section data-testid="snackbar-action-only" class="p-4 space-y-4">
@@ -61,8 +61,8 @@ description: Tests for the Snackbar component
   <Snackbar id="snackbar-queue-second">Second update</Snackbar>
 </Section>
 
-<Section data-testid="snackbar-rtl" class="p-4 space-y-4" dir="rtl">
-  <Heading level={2}>Right to left</Heading>
+<Section data-testid="snackbar-rtl" class="p-4 space-y-4" dir="rtl" lang="ar">
+  <Heading level={2}>Right to left, in Arabic</Heading>
   <Button commandfor="snackbar-rtl" command="show-popover">Delete RTL</Button>
-  <Snackbar id="snackbar-rtl" showCloseX closeLabel="Dismiss RTL">Email deleted<Button slot="action" variant="text">Undo RTL</Button></Snackbar>
+  <Snackbar id="snackbar-rtl" showCloseX>Email deleted<Button slot="action" variant="text">Undo RTL</Button></Snackbar>
 </Section>

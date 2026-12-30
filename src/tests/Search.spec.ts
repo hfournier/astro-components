@@ -661,6 +661,19 @@ test.describe("Search view, its suggestions", () => {
     await expect(status).toHaveText("Suggestions below");
   });
 
+  test("its words are its page's language's, from its translation, though built in English", async ({
+    page,
+  }) => {
+    await barInput(page, "rtl").click();
+    const header = part(page, "rtl", "header");
+    await expect(header.getByRole("button", { name: "رجوع" })).toBeVisible();
+    await page.keyboard.type("خ");
+    const clear = header.getByRole("button", { name: "محو" });
+    await expect(clear).toBeVisible();
+    await expect(clear.locator("[data-ac-tooltip]")).toHaveText("محو");
+    await expect(part(page, "rtl", "status")).toHaveText("إليك الاقتراحات");
+  });
+
   test("announces suggestions already showing as the view opens", async ({
     page,
   }) => {

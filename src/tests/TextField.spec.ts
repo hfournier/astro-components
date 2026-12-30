@@ -4,7 +4,7 @@ import { box, resolvedColor, settled, textBox } from "./support/helpers";
 
 // Each case on /tests/text-field is a Section with data-testid="text-field-<caseId>". Each field
 // is named by its label, which names the variant or state it shows. The counter-labels case's
-// field sets counterLabel and overLimitMessage, in French.
+// field is in French, from its section's lang.
 type TextFieldCaseId =
   | "filled"
   | "outlined"
@@ -789,7 +789,7 @@ test.describe("TextField", () => {
     ).toBeCloseTo(16, 1);
   });
 
-  test('character counter: worded by counterLabel and overLimitMessage, or "Character count" and "Use {limit} characters or fewer" without them', async ({
+  test("character counter: worded in its page's language, from its translation, though built in English", async ({
     page,
   }) => {
     const validationMessage = (input: Locator) =>
@@ -804,9 +804,11 @@ test.describe("TextField", () => {
     );
     await translated.fill("Eleven char");
     await expect(root(translated).getByRole("alert")).toHaveText(
-      "10 caractères au plus"
+      "Utilisez 10 caractères maximum"
     );
-    expect(await validationMessage(translated)).toBe("10 caractères au plus");
+    expect(await validationMessage(translated)).toBe(
+      "Utilisez 10 caractères maximum"
+    );
 
     const english = field(page, "counter", "Outlined");
     await expect(english).toHaveAccessibleDescription("Character count, 0/10");

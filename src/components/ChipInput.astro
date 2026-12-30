@@ -1,6 +1,8 @@
 ---
 import type { HTMLAttributes } from "astro/types";
 import { twMerge } from "tailwind-merge";
+import { stringsFor, textKey } from "../i18n";
+import chipInput from "../i18n/chip-input";
 import type { SvgIconNameTypes } from "../svgs";
 import { unwrapParagraph } from "../utils";
 import BaseChip from "./BaseChip.astro";
@@ -25,10 +27,6 @@ type Props = HTMLAttributes<"button"> & {
   isSelected?: boolean;
   // The id of the popover a tap opens, to show more about the chip, in place of selecting it
   popoverId?: string;
-  // The words before the label in the remove button's name, and the edit field's: "Remove
-  // Lisbon", "Edit Lisbon". Set them on pages in other languages.
-  removeLabel?: string;
-  editLabel?: string;
 };
 
 const {
@@ -36,8 +34,6 @@ const {
   isEditable = false,
   isSelected = false,
   popoverId,
-  removeLabel = "Remove",
-  editLabel = "Edit",
   class: classList,
   ...attrs
 }: Props = Astro.props;
@@ -62,6 +58,10 @@ if (icon && Astro.slots.has("avatar")) {
 
 const label = unwrapParagraph(await Astro.slots.render("default"));
 const avatar = (await Astro.slots.render("avatar"))?.trim();
+
+// Its words are the page's language's, from src/i18n/chip-input.ts (ADR-0047): Astro's current
+// locale's as it's built, and the script below writes them in the page's `lang`
+const strings = stringsFor(chipInput, Astro.currentLocale);
 
 // The remove button and the edit field are named from the label, so an edit renames them too
 const idPrefix = `ac-chip-input-${crypto.randomUUID()}`;
@@ -138,8 +138,8 @@ const bodyClasses = twMerge(
     aria-labelledby={`${idPrefix}-remove ${labelId}`}
     data-ac-chip-input-part="remove"
   >
-    <span id={`${idPrefix}-remove`} hidden>
-      {removeLabel}
+    <span id={`${idPrefix}-remove`} hidden {...textKey(strings, "remove")}>
+      {strings.remove}
     </span>
     <Icon class="size-4.5" name="close" />
   </button>
@@ -156,8 +156,8 @@ const bodyClasses = twMerge(
     />
   )}
   {isEditable && (
-    <span id={`${idPrefix}-edit`} hidden>
-      {editLabel}
+    <span id={`${idPrefix}-edit`} hidden {...textKey(strings, "edit")}>
+      {strings.edit}
     </span>
   )}
 </span>
@@ -198,6 +198,13 @@ const bodyClasses = twMerge(
 </style>
 
 <script>
+  import { localizeAll } from "../i18n";
+  import chipInput from "../i18n/chip-input";
+
+  // The words before the label in the remove button's name and the edit field's, "Remove
+  // Lisbon", in the page's language
+  localizeAll("[data-ac-chip-input]", chipInput);
+
   // The chip's controls are its body and its remove button; the edit field replaces both
   const chipOf = (target: EventTarget | null) =>
     target instanceof Element ? target.closest("[data-ac-chip-input]") : null;

@@ -133,13 +133,13 @@ const components = [
     name: "MenuToggle",
     id: "menu-toggle",
     needs: ["ButtonIcon", "Icon", "Tooltip", "BaseWrapper"],
-    shared: ["types", "icons", "utils"],
+    shared: ["types", "icons", "utils", "i18n", "i18n/menu-toggle"],
   },
   {
     name: "NavBar",
     id: "nav-bar",
     needs: ["BaseWrapper"],
-    shared: ["types"],
+    shared: ["types", "i18n", "i18n/nav-bar"],
   },
   {
     name: "NavBarItem",
@@ -151,13 +151,20 @@ const components = [
     name: "NavDrawer",
     id: "nav-drawer",
     needs: ["BaseWrapper"],
-    shared: ["types", "utils"],
+    shared: ["types", "utils", "i18n", "i18n/nav-drawer"],
   },
   {
     name: "NavRail",
     id: "nav-rail",
     needs: ["MenuToggle", "ButtonIcon", "Icon", "Tooltip", "BaseWrapper"],
-    shared: ["types", "icons", "utils"],
+    shared: [
+      "types",
+      "icons",
+      "utils",
+      "i18n",
+      "i18n/nav-rail",
+      "i18n/menu-toggle",
+    ],
   },
   {
     name: "NavRailItem",
@@ -175,20 +182,20 @@ const components = [
     name: "Popover",
     id: "popover",
     needs: ["BaseOverlay", "BaseWrapper", "Icon"],
-    shared: ["types", "icons"],
+    shared: ["types", "icons", "i18n", "i18n/popover"],
   },
   { name: "Section", id: "section", needs: ["BaseWrapper"], shared: ["types"] },
   {
     name: "SheetBottom",
     id: "sheet-bottom",
     needs: ["BaseWrapper", "Header"],
-    shared: ["types"],
+    shared: ["types", "i18n", "i18n/sheet-bottom"],
   },
   {
     name: "SheetSide",
     id: "sheet-side",
     needs: ["BaseWrapper", "ButtonIcon", "Footer", "Header", "Icon", "Tooltip"],
-    shared: ["types", "icons", "utils"],
+    shared: ["types", "icons", "utils", "i18n", "i18n/sheet-side"],
   },
   {
     name: "SkipToContent",
@@ -215,7 +222,10 @@ const sharedLabels: Record<string, string> = {
   icons: "icons",
   ultrahtml: "ultrahtml",
   utils: "src/utils.ts",
+  i18n: "src/i18n/index.ts",
 };
+// A component's translation, "i18n/nav-bar", is its file in src/i18n
+const sharedLabel = (item: string) => sharedLabels[item] ?? `src/${item}.ts`;
 ---
 
 <BaseLayout
@@ -391,6 +401,18 @@ const sharedLabels: Record<string, string> = {
           for icons there. To add an icon, drop its SVG in that folder and add
           its name to <code>src/svgs/icon-names.ts</code>.
         </Li>
+        <Li>
+          <strong>
+            <code>src/i18n/</code>
+          </strong>
+          : the built-in words of the components that have them, such as a close
+          button's name, in eleven languages. Each such component has a
+          translation of its own, named after it, such as
+          <code>src/i18n/snackbar.ts</code>, and every translation needs
+          <code>src/i18n/index.ts</code>. A component shows the words of its
+          page's language, the <code>lang</code> of the nearest element that has
+          one; change them in its translation.
+        </Li>
       </Ul>
 
       <div class="overflow-x-auto">
@@ -429,7 +451,7 @@ const sharedLabels: Record<string, string> = {
                   {shared.length > 0
                     ? shared.map((item) => (
                         <code class="mr-1 inline-block">
-                          {sharedLabels[item]}
+                          {sharedLabel(item)}
                         </code>
                       ))
                     : "None"}

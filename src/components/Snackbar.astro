@@ -1,6 +1,8 @@
 ---
 import type { HTMLAttributes } from "astro/types";
 import { twMerge } from "tailwind-merge";
+import { labelOf, stringsFor } from "../i18n";
+import snackbar from "../i18n/snackbar";
 import BaseWrapper from "./BaseWrapper.astro";
 import ButtonIcon from "./ButtonIcon.astro";
 import { unwrapParagraph } from "../utils";
@@ -23,8 +25,6 @@ import { unwrapParagraph } from "../utils";
 type Props = Omit<HTMLAttributes<"div">, "id" | "popover"> & {
   // the popover's id, which the buttons that show it point to with `commandfor`
   id: string;
-  // The close button's accessible name and tooltip, for pages in other languages
-  closeLabel?: string;
   // Compose's durations: "short" (4s, the default without an action), "long" (10s) or
   // "indefinite" (the default with one, and the only one M3 allows it)
   duration?: "short" | "long" | "indefinite";
@@ -36,7 +36,6 @@ type Props = Omit<HTMLAttributes<"div">, "id" | "popover"> & {
 
 const {
   id,
-  closeLabel = "Close",
   duration: durationProp,
   isActionOnNewLine = false,
   showCloseX = false,
@@ -55,6 +54,9 @@ if (
   );
 }
 
+// Its words are the page's language's, from src/i18n/snackbar.ts (ADR-0047): Astro's current
+// locale's as it's built, and the script below writes them in the page's `lang`
+const strings = stringsFor(snackbar, Astro.currentLocale);
 const text = unwrapParagraph(await Astro.slots.render("default"));
 const action = Astro.slots.has("action")
   ? await Astro.slots.render("action")
@@ -151,7 +153,7 @@ if (isActionOnNewLine && !hasAction) {
           <ButtonIcon
             class="mx-1"
             icon="close"
-            label={closeLabel}
+            {...labelOf(strings, "dismiss")}
             commandfor={id}
             command="hide-popover"
             data-ac-snackbar-part="close"
@@ -167,7 +169,12 @@ if (isActionOnNewLine && !hasAction) {
 <span class="sr-only" role="status" data-ac-snackbar-live={id}></span>
 
 <script>
+  import { localizeAll } from "../i18n";
+  import snackbar from "../i18n/snackbar";
   import { breakpoints } from "../utils";
+
+  // Its close button's name in the page's language
+  localizeAll("[data-ac-snackbar]", snackbar);
 
   // Compose's SnackbarDuration: short and long, in ms. Indefinite never times out.
   const durations: Record<string, number> = { short: 4000, long: 10000 };

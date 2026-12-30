@@ -15,10 +15,9 @@ const railNav = (page: Page) =>
   page.getByRole("navigation", { name: "Main", exact: true });
 const destination = (page: Page, name: string) =>
   railNav(page).getByRole("link", { name, exact: true });
-// The site rail's toggle has the default name; the expandable test rail's is its menuLabel
-const menuToggle = (page: Page, name = "Menu") =>
-  rail(page).getByRole("button", { name, exact: true });
-const testMenuToggle = (page: Page) => menuToggle(page, "Test menu");
+// Each rail's toggle is named by MenuToggle's translation
+const menuToggle = (page: Page) =>
+  rail(page).getByRole("button", { name: "Menu", exact: true });
 // The modal rail makes the rest of the page inert
 const isMainInert = (page: Page) =>
   page.locator("main").evaluate((el) => el.closest("[inert]") !== null);
@@ -238,34 +237,25 @@ test.describe("NavRail, expandable", () => {
     test("starts expanded, with its menu toggle shown and expanded", async ({
       page,
     }) => {
-      await expect(testMenuToggle(page)).toBeVisible();
-      // menuLabel words the toggle's tooltip, as well as naming it
-      await expect(
-        testMenuToggle(page).locator("[data-ac-tooltip]")
-      ).toHaveText("Test menu");
-      await expect(testMenuToggle(page)).toHaveAttribute(
-        "aria-expanded",
-        "true"
+      await expect(menuToggle(page)).toBeVisible();
+      // its name words the toggle's tooltip too
+      await expect(menuToggle(page).locator("[data-ac-tooltip]")).toHaveText(
+        "Menu"
       );
+      await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "true");
       expect((await box(rail(page))).width).toBe(220);
     });
 
     test("its menu toggle collapses it and expands it again", async ({
       page,
     }) => {
-      await testMenuToggle(page).click();
-      await expect(testMenuToggle(page)).toHaveAttribute(
-        "aria-expanded",
-        "false"
-      );
+      await menuToggle(page).click();
+      await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "false");
       await settled(page);
       expect((await box(rail(page))).width).toBe(96);
 
-      await testMenuToggle(page).click();
-      await expect(testMenuToggle(page)).toHaveAttribute(
-        "aria-expanded",
-        "true"
-      );
+      await menuToggle(page).click();
+      await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "true");
       await settled(page);
       expect((await box(rail(page))).width).toBe(220);
     });
@@ -273,39 +263,21 @@ test.describe("NavRail, expandable", () => {
     test("resizing below large and back resets it to each size's default", async ({
       page,
     }) => {
-      await testMenuToggle(page).click();
-      await expect(testMenuToggle(page)).toHaveAttribute(
-        "aria-expanded",
-        "false"
-      );
+      await menuToggle(page).click();
+      await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "false");
 
       await page.setViewportSize({ width: 1000, height: 800 });
-      await expect(testMenuToggle(page)).toHaveAttribute(
-        "aria-expanded",
-        "false"
-      );
-      await testMenuToggle(page).click();
-      await expect(testMenuToggle(page)).toHaveAttribute(
-        "aria-expanded",
-        "true"
-      );
+      await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "false");
+      await menuToggle(page).click();
+      await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "true");
 
       // within medium-to-large the user's choice holds, until large resets it
       await page.setViewportSize({ width: 900, height: 800 });
-      await expect(testMenuToggle(page)).toHaveAttribute(
-        "aria-expanded",
-        "true"
-      );
+      await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "true");
       await page.setViewportSize({ width: 1280, height: 800 });
-      await expect(testMenuToggle(page)).toHaveAttribute(
-        "aria-expanded",
-        "true"
-      );
-      await testMenuToggle(page).click();
-      await expect(testMenuToggle(page)).toHaveAttribute(
-        "aria-expanded",
-        "false"
-      );
+      await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "true");
+      await menuToggle(page).click();
+      await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "false");
 
       // collapsed at large, it's collapsed below large too, so wait for a frame there for the
       // window size to change (WebKit can skip a size it only has between frames)
@@ -317,10 +289,7 @@ test.describe("NavRail, expandable", () => {
           )
       );
       await page.setViewportSize({ width: 1280, height: 800 });
-      await expect(testMenuToggle(page)).toHaveAttribute(
-        "aria-expanded",
-        "true"
-      );
+      await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "true");
       await settled(page);
       expect((await box(rail(page))).width).toBe(220);
     });
@@ -332,12 +301,9 @@ test.describe("NavRail, expandable", () => {
     test("starts collapsed, its menu toggle 44px from the top", async ({
       page,
     }) => {
-      await expect(testMenuToggle(page)).toHaveAttribute(
-        "aria-expanded",
-        "false"
-      );
+      await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "false");
       expect((await box(rail(page))).width).toBe(96);
-      expect((await box(testMenuToggle(page))).y).toBe(44);
+      expect((await box(menuToggle(page))).y).toBe(44);
     });
 
     test("sits on surface at elevation 0 by default, as M3's standard rail", async ({
@@ -350,7 +316,7 @@ test.describe("NavRail, expandable", () => {
       await expect(rail(page)).toHaveCSS("box-shadow", "none");
     });
 
-    test("labels its navigation with `label`", async ({ page }) => {
+    test("labels its navigation with `aria-label`", async ({ page }) => {
       await expect(testNav(page)).toBeVisible();
       await expect(
         page.getByRole("navigation", { name: "Main", exact: true })
@@ -395,11 +361,8 @@ test.describe("NavRail, expandable", () => {
 
     test.describe("expanded", () => {
       test.beforeEach(async ({ page }) => {
-        await testMenuToggle(page).click();
-        await expect(testMenuToggle(page)).toHaveAttribute(
-          "aria-expanded",
-          "true"
-        );
+        await menuToggle(page).click();
+        await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "true");
         await settled(page);
       });
 
@@ -471,7 +434,7 @@ test.describe("NavRail, expandable", () => {
       page,
     }) => {
       expect((await rect(rail(page))).x).toBeGreaterThanOrEqual(400);
-      const toggle = await box(testMenuToggle(page));
+      const toggle = await box(menuToggle(page));
       expect(toggle.x + toggle.width).toBe(380);
       expect(toggle.y).toBe(20);
     });
@@ -479,11 +442,8 @@ test.describe("NavRail, expandable", () => {
     test("opens from the right edge, its rounded corners on the left", async ({
       page,
     }) => {
-      await testMenuToggle(page).click();
-      await expect(testMenuToggle(page)).toHaveAttribute(
-        "aria-expanded",
-        "true"
-      );
+      await menuToggle(page).click();
+      await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "true");
       await settled(page);
 
       const open = await box(rail(page));
@@ -498,11 +458,8 @@ test.describe("NavRail, expandable", () => {
     test("with the default bgColor, opens on surface-container, M3's modal rail", async ({
       page,
     }) => {
-      await testMenuToggle(page).click();
-      await expect(testMenuToggle(page)).toHaveAttribute(
-        "aria-expanded",
-        "true"
-      );
+      await menuToggle(page).click();
+      await expect(menuToggle(page)).toHaveAttribute("aria-expanded", "true");
       await settled(page);
 
       await expect(rail(page)).toHaveCSS(

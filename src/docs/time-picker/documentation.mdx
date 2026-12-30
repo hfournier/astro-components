@@ -68,7 +68,7 @@ Without a name, the dialog is named "Select Time" on the dial and "Enter Time" i
 
 ## Language
 
-The picker takes its clock, 12-hour or 24-hour, and its digits from its page's language, the `lang` of the nearest element that has one, with the browser's region when that `lang` names none, as the date pickers do. Give it its own `lang` to use another, or set `is24Hour`. Its words, the fields' and dial's names, AM and PM, the errors, the toggle and the buttons, are in the same language, from the translation files in `src/i18n/`. It mirrors right to left under `dir="rtl"`, but the clock doesn't: the hour stays left of the minutes, and the dial turns clockwise, as Compose's. The period selector and the toggle mirror.
+The picker takes its clock, 12-hour or 24-hour, and its digits from its page's language, the `lang` of the nearest element that has one, with the browser's region when that `lang` names none, as the date pickers do. Give it its own `lang` to use another, or set `is24Hour`. Its words, the fields' and dial's names, AM and PM, the errors, the toggle and the buttons, are in the same language, from its translation, `src/i18n/time-picker.ts`, which is copied with it, with `src/i18n/index.ts`. It mirrors right to left under `dir="rtl"`, but the clock doesn't: the hour stays left of the minutes, and the dial turns clockwise, as Compose's. The period selector and the toggle mirror.
 
 ## Layout
 

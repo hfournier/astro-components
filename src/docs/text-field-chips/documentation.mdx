@@ -26,35 +26,10 @@ props:
     required: false
     default: '"wrap"'
     description: "`wrap` puts the chips on new rows, so all of them show, and the field grows a row at a time. `scroll` keeps the field one row high and scrolls its chips and text sideways, as text overflowing a field does. M3's Guidelines page shows both. Any other value fails the build."
-  - name: removeLabel
-    type: string
-    required: false
-    default: '"Remove"'
-    description: The words before the chip's label in the accessible name of the remove button on each chip typed text becomes, such as "Remove Lisbon". It's ChipInput's `removeLabel` for the chips the field makes; give the `chips` slot's own chips theirs. Set it on pages in other languages.
-  - name: editLabel
-    type: string
-    required: false
-    default: '"Edit"'
-    description: The words before the chip's label in the accessible name of the edit field on each chip typed text becomes, such as "Edit Lisbon". It's ChipInput's `editLabel` for the chips the field makes; give the `chips` slot's own chips theirs. Set it on pages in other languages.
-  - name: chipPositionMessage
-    type: string
-    required: false
-    default: '"{chip}, {position} of {count} in {field}"'
-    description: What screen readers hear when a chip moves, such as "Blake, 2 of 2 in Cc". `{chip}` stands for the chip's label, `{position}` for its place among the field's chips, `{count}` for how many there are, and `{field}` for the field's name, its label. Set it on pages in other languages, in their words and order, such as `"{chip}, position {position} sur {count} dans {field}"`.
   - name: maxlength
     type: number
     required: false
     description: Shows M3's character counter for the typed text, the text still to become a chip, as TextField's. People can type past it, and the field then turns to the error colors and the input is invalid. A value that isn't a whole number from 0 fails the build.
-  - name: counterLabel
-    type: string
-    required: false
-    default: '"Character count"'
-    description: With `maxlength` only. The words screen readers hear before the count, as the counter describes the input ("Character count, 5/20"). Set it on pages in other languages. Given without `maxlength`, it fails the build.
-  - name: overLimitMessage
-    type: string
-    required: false
-    default: '"Use {limit} characters or fewer"'
-    description: With `maxlength` only. The input's validation message once the text goes past the limit, and the alert announced as it goes past. `{limit}` stands for the limit, `maxlength`'s value. Set it on pages in other languages. Given without `maxlength`, it fails the build.
 slots:
   - name: default
     description: The label's text, which names the input and the group of chips. It rests in the field while the field is empty, and floats above the chips while it holds one or is focused. Leave it empty only when the field is named another way, with `aria-label` or `aria-labelledby`; a field named by none of them fails the build, as its chips' group needs a name.
@@ -91,7 +66,7 @@ Every attribute except `class` and `maxlength` goes on the `<input>`: `name`, `r
 Fill the `chips` slot with [ChipInput](/components/chip-input)s for the field's starting chips, as M3's Guidelines page shows for the contacts in an email's "To" field, or the terms in a search field. The chips sit inline with the cursor, in a [ChipGroup](/components/chip-group) named by the field's label, and wrap onto new rows or, with `overflow="scroll"`, scroll sideways in one row (ADR-0026). A field can start with no chips.
 
 - **Adding:** Enter turns the typed text into an editable chip, before the cursor. First the input fires an `add` event, which bubbles and is cancelable, with `detail.value` (the text, which the chip submits) and `detail.label` (what it shows). Call `preventDefault()` to refuse the text, which stays in the field, such as an address that isn't a contact; set `aria-invalid="true"` and swap in error text to say why. Set `detail.label` to show something else, such as the contact's name for their address. Enter on an empty field submits its form, as a text field's does.
-- **Removing:** Backspace with the cursor at the start of the text selects the chip before it, and a second Backspace deletes it, as M3's Guidelines page describes. Typing instead goes on in the text, and the chip is deselected. Each chip's remove button, and Backspace or Delete on a chip, remove it too, and fire ChipInput's `remove` event. On a page in another language, name the remove buttons and edit fields of the chips the field makes with `removeLabel` and `editLabel`, and those of the `chips` slot's own chips with ChipInput's props of the same names.
+- **Removing:** Backspace with the cursor at the start of the text selects the chip before it, and a second Backspace deletes it, as M3's Guidelines page describes. Typing instead goes on in the text, and the chip is deselected. Each chip's remove button, and Backspace or Delete on a chip, remove it too, and fire ChipInput's `remove` event. Their remove buttons and edit fields are named in the page's language, from ChipInput's translation, `src/i18n/chip-input.ts`.
 - **Editing:** a tap on an editable chip turns it back into the text it stands for: its value, such as a contact's address, not the name it shows. Enter commits the edit, and the new text becomes the chip's label and value, as typed text does. To edit a contact as M3's Guidelines page shows, as `Name <address>`, write that text on ChipInput's `edit` event and split it back into the name and the address on its `change` event, as in the example below.
 - **Moving:** drag a chip to another place in the field, or into another field of the same form, such as from "To" to "Cc". From the keyboard, Shift with ArrowLeft or ArrowRight moves the focused chip a place, and Shift with ArrowUp or ArrowDown moves it to the end of the previous or next field.
 - **Submitting:** each chip submits its value under the field's `name`: its `value` attribute, such as a contact's address, or else its label, in the chips' order, whether or not it's selected. The typed text, not yet a chip, doesn't. A `required` field is satisfied by one chip.

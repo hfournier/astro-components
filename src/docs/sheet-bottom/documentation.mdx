@@ -16,11 +16,6 @@ props:
     required: false
     default: '"surface-container-low"'
     description: The sheet's background role, M3's by default. Text, links and focus rings follow the chosen background.
-  - name: dragHandleLabels
-    type: "{ handle?: string; close?: string }"
-    required: false
-    default: "{ handle: 'Drag handle', close: 'Close' }"
-    description: The drag handle's accessible names. `handle` names a handle that changes the sheet's height, whose `aria-expanded` says which height the sheet is at. `close` names a modal sheet's handle when the sheet has one height, since it then closes the sheet. They're in English by default, so a page in another language should pass both.
   - name: id
     type: string
     required: false

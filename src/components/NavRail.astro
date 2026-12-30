@@ -1,6 +1,8 @@
 ---
 import type { ComponentProps } from "astro/types";
 import { twMerge } from "tailwind-merge";
+import { nameOf, stringsFor } from "../i18n";
+import navRail from "../i18n/nav-rail";
 import BaseWrapper from "./BaseWrapper.astro";
 import MenuToggle from "./MenuToggle.astro";
 import { breakpoints } from "../utils";
@@ -15,11 +17,6 @@ type Props = Omit<BaseWrapperProps, "as"> & {
   // M3: the destinations as a group at the top, or centered in the space below the menu button
   // and FAB, which stay at the top
   align?: "top" | "center";
-  // The <nav>'s accessible name
-  label?: string;
-  // The name and tooltip of the rail's MenuToggle, below medium and when it's expandable. Set it
-  // on pages in other languages.
-  menuLabel?: string;
   // M3's optional divider on the rail's end edge, beside the page's content, from medium up
   showDivider?: boolean;
 };
@@ -28,9 +25,7 @@ const {
   expandedWidth = "narrow",
   isExpandable = true,
   align = "top",
-  label = "Main",
-  // MenuToggle's own default, "Menu", names the toggle when this is left out
-  menuLabel,
+  "aria-label": ariaLabel,
   showDivider = false,
   class: classList,
   ...attrs
@@ -48,6 +43,10 @@ if (!["top", "center"].includes(align)) {
     `NavRail: M3's alignments are "top" and "center", but this one's \`align\` is "${align}".`
   );
 }
+
+// The landmark's name: the page's aria-label, or else the page's language's word, from
+// src/i18n/nav-rail.ts (ADR-0047), marked so the script below writes it in the page's `lang`
+const strings = stringsFor(navRail, Astro.currentLocale);
 
 // M3: a navigation rail has three to seven destinations. They're counted in the rendered slot by
 // the marker attribute on each NavRailItem's opening <a> tag.
@@ -131,10 +130,7 @@ const expandedWidthClasses = {
          over whatever is behind it while the rail is closed, and blends into the rail when it's
          open. The div keeps its place in the rail. */}
     <div class:list={["size-14 shrink-0", !isExpandable && "medium:hidden"]}>
-      <MenuToggle
-        label={menuLabel}
-        class="max-medium:visible max-medium:fixed max-medium:inset-s-5 max-medium:top-5 max-medium:z-10 max-medium:bg-(--theme-color-wrapper-bg)"
-      />
+      <MenuToggle class="max-medium:visible max-medium:fixed max-medium:inset-s-5 max-medium:top-5 max-medium:z-10 max-medium:bg-(--theme-color-wrapper-bg)" />
       <script is:inline define:vars={{ large: breakpoints.large }}>
         // M3: a rail can be expanded by default on larger windows, so an expandable one starts
         // expanded from large up. Set before the rail is first painted, so it doesn't show
@@ -157,7 +153,9 @@ const expandedWidthClasses = {
         "mt-10 flex w-full flex-col gap-1 rail-expanded:gap-0",
         align === "center" && "flex-1 justify-center",
       ]}
-      aria-label={label}
+      {...(ariaLabel === undefined
+        ? nameOf(strings, "main")
+        : { "aria-label": ariaLabel })}
     >
       <Fragment set:html={items} />
 
@@ -178,7 +176,12 @@ const expandedWidthClasses = {
 ></div>
 
 <script>
+  import { localizeAll } from "../i18n";
+  import navRail from "../i18n/nav-rail";
   import { breakpoints, inertOutside } from "../utils";
+
+  // Its landmark's name in the page's language, unless the page named it
+  localizeAll("[data-ac-nav-rail]", navRail);
 
   // Below medium the rail's MenuToggle opens it as a modal: the rest of the page is inert under a
   // scrim. It closes with the toggle, Escape or a click on the scrim. The toggle stays in place, so

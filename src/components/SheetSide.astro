@@ -2,6 +2,8 @@
 import type { HTMLAttributes } from "astro/types";
 import crypto from "node:crypto";
 import { twMerge } from "tailwind-merge";
+import { labelOf, stringsFor } from "../i18n";
+import sheetSide from "../i18n/sheet-side";
 import type { BgColorType } from "../types";
 import BaseWrapper from "./BaseWrapper.astro";
 import ButtonIcon from "./ButtonIcon.astro";
@@ -25,11 +27,7 @@ import Header from "./Header.astro";
 // false, for a sheet that's a permanent part of the layout. An optional back button (showBack)
 // fires a cancelable `back` event on the sheet, for the page to move back within it.
 type Props = Omit<HTMLAttributes<"aside" | "dialog">, "id"> & {
-  // The back button's accessible name and tooltip, for pages in other languages
-  backLabel?: string;
   bgColor?: BgColorType;
-  // The close button's accessible name and tooltip, for pages in other languages
-  closeLabel?: string;
   edge?: "start" | "end";
   headline?: string;
   // Needed to open a modal sheet with commandfor; one is made up if it's left out
@@ -41,9 +39,7 @@ type Props = Omit<HTMLAttributes<"aside" | "dialog">, "id"> & {
 };
 const {
   isModal = false,
-  backLabel = "Back",
   bgColor = isModal ? "surface-container-low" : "surface",
-  closeLabel = "Close",
   edge = "end",
   headline,
   id = `ac-sheet-side-${crypto.randomUUID()}`,
@@ -62,6 +58,9 @@ if (!["start", "end"].includes(edge)) {
   );
 }
 
+// Its words are the page's language's, from src/i18n/sheet-side.ts (ADR-0047): Astro's current
+// locale's as it's built, and the script below writes them in the page's `lang`
+const strings = stringsFor(sheetSide, Astro.currentLocale);
 const Tag = isModal ? "dialog" : "aside";
 const headlineId = headline ? `${id}-headline` : undefined;
 const hasActions = Astro.slots.has("actions");
@@ -156,7 +155,7 @@ const closeAttrs = isModal
           <ButtonIcon
             class="rtl:[&>svg]:-scale-x-100"
             icon="arrow_back"
-            label={backLabel}
+            {...labelOf(strings, "back")}
             data-ac-sheet-side-back
           />
         )}
@@ -172,7 +171,7 @@ const closeAttrs = isModal
           <ButtonIcon
             class="ms-auto -me-2"
             icon="close"
-            label={closeLabel}
+            {...labelOf(strings, "close")}
             {...closeAttrs}
           />
         )}
@@ -200,7 +199,12 @@ const closeAttrs = isModal
 </Tag>
 
 <script>
+  import { localizeAll } from "../i18n";
+  import sheetSide from "../i18n/sheet-side";
   import { closeOnScrimClick } from "../utils";
+
+  // Its buttons' names in the page's language
+  localizeAll("[data-ac-sheet-side]", sheetSide);
 
   // A modal sheet closes on a click on its scrim, as Escape does: closedby="any", or
   // closeOnScrimClick where that's unsupported. Neither that nor Escape is an action, so both

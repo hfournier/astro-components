@@ -11,7 +11,7 @@ import {
 } from "./support/helpers";
 
 // Each case on /tests/chip-input is a Section with data-testid="chip-input-<caseId>". The labels
-// case's chip sets removeLabel and editLabel, in French.
+// case's chip is in French, from its section's lang.
 type ChipCaseId =
   "styles" | "disabled" | "remove" | "edit" | "popover" | "rtl" | "labels";
 
@@ -193,12 +193,12 @@ test.describe("ChipInput", () => {
     ).toHaveAttribute("aria-hidden", "true");
   });
 
-  test('names its remove and edit controls by removeLabel and editLabel, or "Remove" and "Edit" without them', async ({
+  test("names its remove and edit controls in its page's language, from its translation, though built in English", async ({
     page,
   }) => {
     const labels = page.getByTestId("chip-input-labels");
     await expect(
-      labels.getByRole("button", { name: "Retirer Lisbonne", exact: true })
+      labels.getByRole("button", { name: "Supprimer Lisbonne", exact: true })
     ).toBeVisible();
     await part(chip(page, "labels", "Lisbonne"), "body").click();
     await expect(

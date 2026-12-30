@@ -204,7 +204,7 @@ test.describe("anatomy", () => {
     expect(rect.width).toBe(400 - 24);
   });
 
-  test("it mirrors in right-to-left: at the window's right, the close button at its left end", async ({
+  test("it mirrors in right-to-left: at the window's right, the close button, named in its page's language, at its left end", async ({
     page,
   }) => {
     await page.goto("/tests/snackbar");
@@ -212,9 +212,7 @@ test.describe("anatomy", () => {
     await show(page, "rtl", "Delete RTL");
     const rect = await box(snackbar);
     expect(viewport(page).width - (rect.x + rect.width)).toBe(12);
-    const close = await box(
-      snackbar.getByRole("button", { name: "Dismiss RTL" })
-    );
+    const close = await box(snackbar.getByRole("button", { name: "إغلاق" }));
     const undo = await box(snackbar.getByRole("button", { name: "Undo RTL" }));
     const text = await box(textOf(snackbar));
     expect(close.x).toBeLessThan(undo.x);
@@ -297,9 +295,9 @@ test.describe("timing", () => {
     await show(page, "close", "Send", false);
     await page.mouse.move(600, 10);
     await page.keyboard.press("Alt+g");
-    // without a closeLabel, the close button is named "Close"
+    // the close button is named by Compose's words, "Dismiss"
     await expect(
-      snackbar.getByRole("button", { name: "Close", exact: true })
+      snackbar.getByRole("button", { name: "Dismiss", exact: true })
     ).toBeFocused();
     await page.clock.runFor(10_000);
     await expect(snackbar).toBeVisible();

@@ -30,15 +30,7 @@ props:
   - name: maxlength
     type: number
     required: false
-    description: The counter's limit, a whole number from 0, which the component over BaseTextField checks. Without it, there's no counter.
-  - name: counterLabel
-    type: string
-    required: true
-    description: The words screen readers hear before the count.
-  - name: overLimitMessage
-    type: string
-    required: true
-    description: The control's validation message and the alert past the limit, `{limit}` replaced with it.
+    description: The counter's limit, a whole number from 0, which the component over BaseTextField checks. Without it, there's no counter. The counter's words, and the message past the limit, are in the page's language, from BaseTextField's translation, `src/i18n/text-field.ts`.
   - name: attrs
     type: Record<string, unknown>
     required: true

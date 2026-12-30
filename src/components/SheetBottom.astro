@@ -2,6 +2,8 @@
 import type { HTMLAttributes } from "astro/types";
 import crypto from "node:crypto";
 import { twMerge } from "tailwind-merge";
+import { nameOf, stringsFor } from "../i18n";
+import sheetBottom from "../i18n/sheet-bottom";
 import type { BgColorType } from "../types";
 import BaseWrapper from "./BaseWrapper.astro";
 import Header from "./Header.astro";
@@ -25,10 +27,6 @@ import Header from "./Header.astro";
 // button in its content, as M3 asks, such as one with command="request-close" in a top row.
 type Props = Omit<HTMLAttributes<"aside" | "dialog">, "id"> & {
   bgColor?: BgColorType;
-  // The drag handle's accessible names, as in Compose: `handle` while it changes the sheet's
-  // height, its state in aria-expanded; `close` while it closes a modal sheet with one height.
-  // In English by default, so pass them on a page in another language.
-  dragHandleLabels?: { handle?: string; close?: string };
   // Needed to open a modal sheet with commandfor; one is made up if it's left out
   id?: string;
   // A standard sheet only: starts collapsed to its drag handle
@@ -38,7 +36,6 @@ type Props = Omit<HTMLAttributes<"aside" | "dialog">, "id"> & {
 };
 const {
   bgColor = "surface-container-low",
-  dragHandleLabels,
   id = `ac-sheet-bottom-${crypto.randomUUID()}`,
   isCollapsed = false,
   isModal = false,
@@ -49,11 +46,9 @@ const {
 
 const Tag = isModal ? "dialog" : "aside";
 const contentId = `${id}-content`;
-const labels = {
-  handle: "Drag handle",
-  close: "Close",
-  ...dragHandleLabels,
-};
+// The drag handle's names are the page's language's, from src/i18n/sheet-bottom.ts (ADR-0047):
+// Astro's current locale's as it's built, and the script below writes them in the page's `lang`
+const strings = stringsFor(sheetBottom, Astro.currentLocale);
 // A modal sheet with a handle has two heights: half the window, and full when its content is
 // taller than that. Without a handle to expand it, it keeps the full one.
 const hasHalfHeight = isModal && showDragHandle;
@@ -84,9 +79,9 @@ const modalClasses = isModal && [
 // script finds it a second height to expand to, when it opens. Its name stays put while it
 // toggles, and aria-expanded carries the state.
 const handleAttrs = isModal
-  ? { "aria-label": labels.close }
+  ? nameOf(strings, "dismiss")
   : {
-      "aria-label": labels.handle,
+      ...nameOf(strings, "dragHandle"),
       "aria-controls": contentId,
       "aria-expanded": !startsCollapsed,
     };
@@ -135,8 +130,6 @@ const heightClasses = hasHalfHeight
             class="group flex h-12 w-full cursor-grab touch-none items-center justify-center outline-none active:cursor-grabbing"
             type="button"
             data-ac-sheet-bottom-handle
-            data-label-handle={labels.handle}
-            data-label-close={labels.close}
             {...handleAttrs}
           >
             <span class="block h-1 w-8 rounded-full bg-(--theme-color-on-bg-variant)/40 group-focus-visible:ring-3 group-focus-visible:ring-(--theme-color-focus-ring-on-bg) group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-(--theme-color-wrapper-bg)" />
@@ -160,6 +153,8 @@ const heightClasses = hasHalfHeight
 </Tag>
 
 <script>
+  import { localize, nameOf } from "../i18n";
+  import sheetBottom from "../i18n/sheet-bottom";
   import { closeOnScrimClick } from "../utils";
 
   // Past this, a drag on the handle collapses or closes the sheet (or expands a collapsed one)
@@ -203,11 +198,17 @@ const heightClasses = hasHalfHeight
       const content = sheet.querySelector<HTMLElement>(
         "[data-ac-sheet-bottom-content]"
       )!;
-      const { labelHandle, labelClose } = handle.dataset;
+      // The handle's names in the page's language: "Drag handle" while it changes the sheet's
+      // height, or the words for closing it
+      const strings = localize(sheet, sheetBottom);
+      const nameHandle = (key: "dragHandle" | "dismiss") => {
+        for (const [name, value] of Object.entries(nameOf(strings, key)))
+          handle.setAttribute(name, value);
+      };
       // the handle's state, for a sheet with two heights or states
       const showExpanded = (expanded: boolean) => {
         handle.setAttribute("aria-expanded", String(expanded));
-        handle.setAttribute("aria-label", labelHandle!);
+        nameHandle("dragHandle");
       };
 
       // A standard sheet: its content shown or hidden
@@ -229,7 +230,7 @@ const heightClasses = hasHalfHeight
         if (!hasTwoHeights()) {
           delete sheet.dataset.expanded;
           handle.removeAttribute("aria-expanded");
-          handle.setAttribute("aria-label", labelClose!);
+          nameHandle("dismiss");
           return;
         }
         showExpanded("expanded" in sheet.dataset);

@@ -1,6 +1,8 @@
 ---
 import type { ComponentProps } from "astro/types";
 import { twMerge } from "tailwind-merge";
+import { nameOf, stringsFor } from "../i18n";
+import popover from "../i18n/popover";
 import BaseOverlay from "./BaseOverlay.astro";
 import Icon from "./Icon.astro";
 import { popoverBgColors, type PopoverBgColorType } from "../types";
@@ -10,7 +12,6 @@ type BaseOverlayProps = ComponentProps<typeof BaseOverlay>;
 type Props = Omit<BaseOverlayProps, "bgColor"> & {
   bgColor?: PopoverBgColorType;
   showCloseX?: boolean;
-  closeLabel?: string;
 };
 
 const {
@@ -18,7 +19,6 @@ const {
   id,
   class: classList,
   showCloseX = false,
-  closeLabel = "Close",
   transition,
   ...attrs
 } = Astro.props;
@@ -40,6 +40,10 @@ if (
   );
 }
 const isContainerTransform = transition === "container-transform";
+
+// Its words are the page's language's, from src/i18n/popover.ts (ADR-0047): Astro's current
+// locale's as it's built, and the script below writes them in the page's `lang`
+const strings = stringsFor(popover, Astro.currentLocale);
 ---
 
 <BaseOverlay
@@ -77,9 +81,18 @@ const isContainerTransform = transition === "container-transform";
       type="button"
       commandfor={id}
       command="hide-popover"
-      aria-label={closeLabel}
+      {...nameOf(strings, "close")}
+      data-ac-popover-close
     >
       <Icon class="size-4" name="close" />
     </button>
   )}
 </BaseOverlay>
+
+<script>
+  import { localizeAll } from "../i18n";
+  import popover from "../i18n/popover";
+
+  // The close button's name in the page's language
+  localizeAll("[data-ac-popover-close]", popover);
+</script>

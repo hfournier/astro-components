@@ -21,9 +21,9 @@ import {
   withDialHour,
   withPeriod,
 } from "../time-picker";
-import ar from "../i18n/ar";
-import en from "../i18n/en";
-import fr from "../i18n/fr";
+import timePicker from "../i18n/time-picker";
+
+const { ar, en, fr } = timePicker;
 
 // The time picker's clock math: times with no date, the numbers on the dial and where they
 // sit, the number under a point, and where each key moves. It's pure, so it runs once, outside a

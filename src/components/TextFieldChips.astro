@@ -20,22 +20,8 @@ type Props = Omit<HTMLAttributes<"input">, "type"> & {
   type?: "email" | "number" | "password" | "search" | "tel" | "text" | "url";
   variant?: "filled" | "outlined";
   maxlength?: number;
-  // With `maxlength`: the words screen readers hear before the count ("Character count, 5/20"),
-  // and the validation message and announcement past the limit, `{limit}` replaced with it. Set
-  // them on pages in other languages.
-  counterLabel?: string;
-  overLimitMessage?: string;
   // Wrapping onto new rows, so all the chips show, or one row that scrolls sideways
   overflow?: "wrap" | "scroll";
-  // The words before a chip's label in the names of the chips typed text becomes, their remove
-  // button's ("Remove Lisbon") and edit field's ("Edit Lisbon"). Set them on pages in other
-  // languages; the `chips` slot's own chips take ChipInput's `removeLabel` and `editLabel`.
-  removeLabel?: string;
-  editLabel?: string;
-  // What screen readers hear when a chip moves ("Alex, 2 of 3 in To"), `{chip}` replaced with its
-  // label, `{position}` with its place, `{count}` with the number of chips and `{field}` with the
-  // field's name. Set it on pages in other languages.
-  chipPositionMessage?: string;
 };
 
 const {
@@ -44,12 +30,7 @@ const {
   id: givenId,
   value,
   maxlength,
-  counterLabel = "Character count",
-  overLimitMessage = "Use {limit} characters or fewer",
   overflow = "wrap",
-  removeLabel,
-  editLabel,
-  chipPositionMessage = "{chip}, {position} of {count} in {field}",
   name,
   class: classList,
   ...attrs
@@ -86,15 +67,6 @@ if (limit !== undefined && !(Number.isInteger(limit) && limit >= 0)) {
     `TextFieldChips: a character limit is a whole number, from 0, but this one's \`maxlength\` is ${shown(maxlength)}.`
   );
 }
-// From Astro.props, as the destructured props carry their defaults
-for (const prop of ["counterLabel", "overLimitMessage"] as const) {
-  const given = Astro.props[prop];
-  if (given !== undefined && limit === undefined) {
-    throw new Error(
-      `TextFieldChips: \`${prop}\` words the character counter, which \`maxlength\` shows, but this one has \`${prop}\` "${given}" and no \`maxlength\`.`
-    );
-  }
-}
 
 // A null id, which HTML attributes allow, gets one too, as the label and description need it
 const id = givenId ?? `ac-text-field-${crypto.randomUUID()}`;
@@ -117,8 +89,6 @@ if (!label && !attrs["aria-label"] && !attrs["aria-labelledby"]) {
   label={label}
   value={value}
   maxlength={limit}
-  counterLabel={counterLabel}
-  overLimitMessage={overLimitMessage}
   attrs={attrs}
   class={classList}
 >
@@ -138,7 +108,6 @@ if (!label && !attrs["aria-label"] && !attrs["aria-labelledby"]) {
       class="flex min-w-0 flex-1"
       data-ac-text-field-chips={overflow}
       data-ac-text-field-chips-name={name}
-      data-ac-text-field-chips-position-message={chipPositionMessage}
       data-ac-text-field-part="chips"
     >
       {/* A scrolling row hides its scrollbar, as text overflowing a field shows none: the field
@@ -169,9 +138,7 @@ if (!label && !attrs["aria-label"] && !attrs["aria-labelledby"]) {
           chips, so a mistyped address can be corrected. The script gives each copy its own
           ids. */}
       <template data-ac-text-field-chips-part="template">
-        <ChipInput isEditable removeLabel={removeLabel} editLabel={editLabel}>
-          chip
-        </ChipInput>
+        <ChipInput isEditable>chip</ChipInput>
       </template>
       <div hidden data-ac-text-field-chips-part="values"></div>
       <span
@@ -184,6 +151,9 @@ if (!label && !attrs["aria-label"] && !attrs["aria-labelledby"]) {
 </BaseTextField>
 
 <script>
+  import { languageOf, stringsFor, translate } from "../i18n";
+  import chipInput from "../i18n/chip-input";
+  import textFieldChips from "../i18n/text-field-chips";
   import { springTiming } from "../utils";
 
   const FIELD = "[data-ac-text-field-chips]";
@@ -293,10 +263,9 @@ if (!label && !attrs["aria-label"] && !attrs["aria-labelledby"]) {
       "[data-ac-text-field-chips-part=status]"
     );
     const chips = chipsOf(field);
-    // The page's words, from chipPositionMessage, with each placeholder filled in and any other
-    // braces left as written
-    const message = (field as HTMLElement).dataset
-      .acTextFieldChipsPositionMessage!;
+    // The page's language's words, from src/i18n/text-field-chips.ts, with each placeholder
+    // filled in and any other braces left as written
+    const message = stringsFor(textFieldChips, languageOf(field)).chipPosition;
     const values: Record<string, string> = {
       chip: labelOf(chip),
       position: String(chips.indexOf(chip as HTMLElement) + 1),
@@ -420,6 +389,8 @@ if (!label && !attrs["aria-label"] && !attrs["aria-labelledby"]) {
     );
     if (String(detail.value) !== String(detail.label))
       bodyOf(chip).setAttribute("value", String(detail.value));
+    // ChipInput's words, from its translation, in the field's language
+    translate(chip, stringsFor(chipInput, languageOf(field)));
     input.before(chip);
     input.value = "";
     // so the counter, and the label resting or floating, follow the empty text

@@ -170,22 +170,22 @@ test.describe("NavDrawer", () => {
   });
 });
 
-// /tests/nav-drawer has its own layout with a rail ("Test rail") and a drawer ("Test section") on
-// their default backgrounds. The rail's destinations are Home (this page, current) and Components.
+// /tests/nav-drawer has its own layout, in German, with a rail and a drawer on their default
+// backgrounds, named by their translations: "Hauptnavigation" and "Abschnitt". The rail's destinations are Home (this page, current) and Components.
 // Home's section holds Overview (this page, current, with home-fill as its active icon), Inbox (a
 // count of 3) and a label too long for the drawer (a count of 1500); Components' holds Button and
 // Badge.
 const testRailItem = (page: Page, name: string) =>
   page
-    .getByRole("navigation", { name: "Test rail", exact: true })
+    .getByRole("navigation", { name: "Hauptnavigation", exact: true })
     .getByRole("link", { name, exact: true });
 const testLinks = (page: Page) =>
   page
-    .getByRole("navigation", { name: "Test section", exact: true })
+    .getByRole("navigation", { name: "Abschnitt", exact: true })
     .getByRole("link");
 const testLink = (page: Page, name: string) =>
   page
-    .getByRole("navigation", { name: "Test section", exact: true })
+    .getByRole("navigation", { name: "Abschnitt", exact: true })
     .getByRole("link", { name, exact: true });
 const longLabel = "Notifications, privacy and security settings";
 const iconPath = (name: SvgIconNameTypes) =>

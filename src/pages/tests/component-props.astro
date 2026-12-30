@@ -75,8 +75,6 @@ const baseField = {
   id: "base-field",
   layout: "single-line",
   label: "Name",
-  counterLabel: "Character count",
-  overLimitMessage: "Use {limit} characters or fewer",
   attrs: {},
 };
 const split = { menuId: "split-menu", menuLabel: "More options" };
@@ -439,14 +437,6 @@ const cases: Record<string, [AstroComponentFactory, Record<string, unknown>]> =
       TextField,
       { ...field, maxlength: "long" },
     ],
-    "text-field-counter-label-no-maxlength": [
-      TextField,
-      { ...field, counterLabel: "Nombre de caractères" },
-    ],
-    "text-field-over-limit-message-no-maxlength": [
-      TextField,
-      { ...field, overLimitMessage: "{limit} caractères au plus" },
-    ],
     "text-field-chips-type": [TextFieldChips, { ...field, type: "textarea" }],
     "text-field-chips-variant": [
       TextFieldChips,
@@ -463,14 +453,6 @@ const cases: Record<string, [AstroComponentFactory, Record<string, unknown>]> =
     "text-field-chips-maxlength-not-a-number": [
       TextFieldChips,
       { ...field, maxlength: "long" },
-    ],
-    "text-field-chips-counter-label-no-maxlength": [
-      TextFieldChips,
-      { ...field, counterLabel: "Nombre de caractères" },
-    ],
-    "text-field-chips-over-limit-message-no-maxlength": [
-      TextFieldChips,
-      { ...field, overLimitMessage: "{limit} caractères au plus" },
     ],
     "text-field-chips-name": [TextFieldChips, {}],
     "toolbar-docked-name": [ToolbarDocked, {}],

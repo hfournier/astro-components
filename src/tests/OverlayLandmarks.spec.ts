@@ -33,7 +33,7 @@ const overlays: Overlay[] = [
     trigger: "Open bottom sheet",
     name: "Bottom sheet",
     // its drag handle, which closes it, as its content fits in one height
-    inHeader: { role: "button", name: "Close" },
+    inHeader: { role: "button", name: "Dismiss bottom sheet" },
   },
 ];
 

@@ -45,7 +45,7 @@ test.describe("MenuToggle", () => {
     expect(await visibleIcon(button).innerHTML()).toBe(collapsedIcon);
   });
 
-  test("is named, and its tooltip worded, by `label`, Menu by default", async ({
+  test("is named, and its tooltip worded, in its page's language, from its translation: Menu in English", async ({
     page,
   }) => {
     await expect(toggle(page).locator("[data-ac-tooltip]")).toHaveText("Menu");
