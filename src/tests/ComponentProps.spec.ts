@@ -200,6 +200,11 @@ const expected: Record<string, string | RegExp> = {
   "tooltip-variant": `Tooltip: M3's tooltips are "plain" and "rich", but this one's \`variant\` is "tooltip".`,
 };
 
+test.skip(
+  ({ browserName }) => browserName !== "chromium",
+  "the server renders the outcomes, the same for every browser"
+);
+
 // One page load for every case, each checked softly so a run reports all that fail
 test("each component throws on a prop outside its set, naming the prop and its value", async ({
   page,

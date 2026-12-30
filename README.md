@@ -133,7 +133,7 @@ All commands are run with [pnpm](https://pnpm.io) from the root of the project:
 ### Testing
 
 Tests run with Playwright across Chromium, Firefox, and WebKit, with
-`@axe-core/playwright` scanning every test's page for WCAG 2.2 AA violations
+`@axe-core/playwright` scanning each page state the tests reach for WCAG 2.2 AA violations
 (see [`docs/adr/0002-test-framework-and-a11y-tooling.md`](./docs/adr/0002-test-framework-and-a11y-tooling.md)
 and [`docs/accessibility-checklist.md`](./docs/accessibility-checklist.md)).
 Each component's `*.spec.ts` sits in `src/tests/` beside its test page, which

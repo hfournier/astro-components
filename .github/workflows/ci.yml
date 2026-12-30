@@ -30,8 +30,10 @@ jobs:
       - run: pnpm build
 
   test:
-    # One job per browser (ADR-0019), so the three engines run side by side
-    name: Test (${{ matrix.project }})
+    # Two jobs per browser (ADR-0019, ADR-0053), so the three engines run side by side. Pull requests
+    # only: a merge to main brings in what its pull request has already tested.
+    name: Test (${{ matrix.project }}, ${{ matrix.shard }} of 2)
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Playwright's image has the browsers and their system packages installed, so a job doesn't
@@ -47,6 +49,7 @@ jobs:
       fail-fast: false
       matrix:
         project: [chromium, firefox, webkit]
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -64,10 +67,10 @@ jobs:
             echo "::error::@playwright/test is \"$installed\", but the container image is v$PLAYWRIGHT_IMAGE_VERSION. Update the image tag and PLAYWRIGHT_IMAGE_VERSION in ci.yml."
             exit 1
           fi
-      - run: pnpm test --project=${{ matrix.project }}
+      - run: pnpm test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report-${{ matrix.project }}
+          name: playwright-report-${{ matrix.project }}-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 14

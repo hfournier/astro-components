@@ -1,5 +1,7 @@
 # axe scan in Chromium only, full matrix in CI
 
+> **Extended by ADR-0053**: each page state is scanned once per run, some tests run in Chromium only, and the full matrix runs on pull requests in two jobs per browser.
+
 > **Supersedes part of ADR-0002**: the shared fixture's axe scan now runs in the Chromium project only. Every test still gets a scan, opt-out rather than opt-in, and every test still runs in Chromium, Firefox and WebKit.
 
 The full suite took about 15 minutes locally, which slowed development. Timing a quarter of it (Button, Menu and Tabs, 384 runs) showed where the time went:

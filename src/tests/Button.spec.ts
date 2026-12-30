@@ -273,7 +273,11 @@ test.describe("Button", () => {
   });
 
   for (const name of VARIANTS) {
-    test(`hovering "${name}" passes color contrast`, async ({ page }) => {
+    test(`hovering "${name}" passes color contrast`, async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(browserName !== "chromium", "only the axe scan checks it");
       await button(page, "default", name).hover();
       // The a11y fixture's automatic axe scan (ADR-0002) runs after this test body,
       // while this button is still hovered, and catches any hover-state contrast violation.
@@ -464,7 +468,11 @@ test.describe("Button", () => {
     }
   });
 
-  test('hovering as="a" passes color contrast', async ({ page }) => {
+  test('hovering as="a" passes color contrast', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "only the axe scan checks it");
     await anchorButton(page).hover();
     // The a11y fixture's automatic axe scan (ADR-0002) runs after this test body,
     // while this anchor is still hovered, and catches any hover-state contrast violation.
