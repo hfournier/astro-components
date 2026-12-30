@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import type { SvgIconNameTypes } from "../svgs";
 import { test, expect } from "./support/a11y-fixture";
-import { box, resolvedColor } from "./support/helpers";
+import { box, expectUnselectableText, resolvedColor } from "./support/helpers";
 
 // Each case on /tests/nav-bar holds one `static` NavBar, its <nav> labelled with the case's name,
 // found by that label so the spec still checks the label reaches it.
@@ -77,6 +77,18 @@ test.describe("NavBar", () => {
   }) => {
     await expect(nav(page, "three-destinations")).toBeVisible();
     await expect(nav(page, "french")).toBeVisible();
+  });
+
+  // As a native app's, its labels are a control's, not text to select (ADR-0050), dragged only,
+  // as a click follows the link; they're still links, to open or copy
+  test("its items' labels can't be selected as text, and stay links", async ({
+    page,
+  }) => {
+    const links = ["Home", "Search", "Settings"].map((name) =>
+      item(page, name)
+    );
+    await expectUnselectableText(page, links, { doubleClick: false });
+    for (const link of links) await expect(link).toHaveAttribute("href", "#");
   });
 
   test("shows the current item's activeIcon, and the others' icon", async ({

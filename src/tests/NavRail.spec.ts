@@ -2,7 +2,13 @@ import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import type { SvgIconNameTypes } from "../svgs";
 import { test, expect } from "./support/a11y-fixture";
-import { box, resolvedColor, settled, textBox } from "./support/helpers";
+import {
+  box,
+  expectUnselectableText,
+  resolvedColor,
+  settled,
+  textBox,
+} from "./support/helpers";
 
 // A NavRail can't be previewed live without taking over the site's own, so this checks the one
 // in BaseLayout, on a component page: a rail that isn't expandable (its sub-items are in a
@@ -50,6 +56,19 @@ test.describe("NavRail", () => {
 
   test.describe("large", () => {
     test.use({ viewport: { width: 1280, height: 800 } });
+
+    // As a native app's, its labels are a control's, not text to select (ADR-0050), dragged only,
+    // as a click follows the link; they're still links, to open or copy
+    test("its destinations' labels can't be selected as text, and stay links", async ({
+      page,
+    }) => {
+      const destinations = ["Start here", "Components", "Tests"].map((name) =>
+        destination(page, name)
+      );
+      await expectUnselectableText(page, destinations, { doubleClick: false });
+      for (const link of destinations)
+        await expect(link).toHaveAttribute("href");
+    });
 
     test("is M3's 96px collapsed rail, its current destination marked", async ({
       page,

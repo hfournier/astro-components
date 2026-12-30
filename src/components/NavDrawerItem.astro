@@ -44,6 +44,9 @@ const accessibleName = hasCount ? badgedName(label, badgeLabel) : undefined;
     // M3 drawer item in Label Large. Its content is 28px from the drawer's edges, as M3 sets it:
     // the drawer's 12px padding plus the item's 16px.
     "group/item relative isolate flex h-14 w-full items-center gap-3 rounded-full px-4 text-sm leading-5 font-medium tracking-[0.1px]",
+    // Its label is a control's, as a native app's, not text to select; it's still a link to copy
+    // (ADR-0050)
+    "select-none",
     "text-(--theme-color-on-surface-variant) not-aria-[current=page]:hover:text-(--theme-color-on-surface) not-aria-[current=page]:focus-visible:text-(--theme-color-on-surface) not-aria-[current=page]:active:text-(--theme-color-on-surface)",
     "aria-[current=page]:bg-(--theme-color-secondary-container) aria-[current=page]:text-(--theme-color-on-secondary-container)",
     // M3 state layer, in the content color, but on-secondary-container while an inactive item is

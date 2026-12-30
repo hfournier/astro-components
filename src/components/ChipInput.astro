@@ -148,7 +148,7 @@ const bodyClasses = twMerge(
       text by up to that pixel into the start padding instead. */}
   {isEditable && (
     <input
-      class="field-sizing-content h-8 min-w-22 rounded-lg bg-transparent ps-3 pe-3.25 text-sm leading-5 font-medium tracking-[0.1px] text-(--theme-color-on-surface) outline-none"
+      class="field-sizing-content h-8 min-w-22 rounded-lg bg-transparent ps-3 pe-3.25 text-sm leading-5 font-medium tracking-[0.1px] text-(--theme-color-on-surface) outline-none selection:bg-(--theme-color-text-selection)"
       type="text"
       hidden
       aria-labelledby={`${idPrefix}-edit ${labelId}`}

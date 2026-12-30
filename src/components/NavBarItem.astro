@@ -46,6 +46,9 @@ const accessibleName = badgedName(label, badgeLabel, badgeDescription);
   class:list={twMerge(
     // M3 vertical bar item, below medium: the items share the bar's width equally
     "group/item flex min-w-0 flex-1 justify-center py-1.5 outline-none",
+    // Its label is a control's, as a native app's, not text to select; it's still a link to copy
+    // (ADR-0050)
+    "select-none",
     // M3 horizontal bar item, from medium up: the items are grouped in the middle of the bar, each
     // as wide as NavBar sets (an equal share of 60-80% of it), or wider for its content, up to an
     // equal share of the whole bar. 12px above and below its 40px indicator, so a taller one

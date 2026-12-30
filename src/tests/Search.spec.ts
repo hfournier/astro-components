@@ -1,6 +1,13 @@
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./support/a11y-fixture";
-import { box, css, radii, resolvedColor, settled } from "./support/helpers";
+import {
+  box,
+  css,
+  expectSelectionHighlight,
+  radii,
+  resolvedColor,
+  settled,
+} from "./support/helpers";
 
 // Each case on /tests/search is a Section with data-testid="search-<caseId>" holding one Search:
 // contained ("Search messages", a trailing mic button, its view a segmented List of recent
@@ -190,6 +197,17 @@ test.describe("Search bar", () => {
     await expect(leading.locator("svg")).toHaveCount(1);
   });
 
+  test("text selected in it is highlighted in primary at 30%, in light and dark", async ({
+    page,
+    browserName,
+  }) => {
+    await expectSelectionHighlight(
+      page,
+      browserName,
+      barInput(page, "contained")
+    );
+  });
+
   test("is a combobox named by its hinted text, whose popup is the view", async ({
     page,
   }) => {
@@ -272,6 +290,19 @@ test.describe("Search view, full-screen in a compact window", () => {
     await expect(
       page.getByRole("dialog", { name: "Search messages" })
     ).toBeVisible();
+  });
+
+  test("text selected in its field is highlighted in primary at 30%, in light and dark", async ({
+    page,
+    browserName,
+  }) => {
+    await barInput(page, "contained").click();
+    await expect(viewInput(page, "contained")).toBeFocused();
+    await expectSelectionHighlight(
+      page,
+      browserName,
+      viewInput(page, "contained")
+    );
   });
 
   test("contained: the bar grows into a header 12px from the window's sides, on surface-container-low", async ({

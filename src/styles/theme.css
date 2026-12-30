@@ -146,7 +146,8 @@
   --theme-duration-medium-4: 400ms;
 
   /* Component color roles on M3 color roles, for content outside any BaseWrapper. BaseWrapper
-     (and BaseOverlay's panel, which is one) overrides each per background. */
+     (and BaseOverlay's panel, which is one) overrides each per background, but for the text
+     selection highlight, which stays primary on every background, as primary does. */
   --theme-color-link-text: var(--theme-color-primary);
   /* focus ring that contrasts with the background behind it (used by Button, Link and others) */
   --theme-color-focus-ring-on-bg: var(--theme-color-secondary);
@@ -160,4 +161,13 @@
   --theme-color-on-tonal-toggle-selected: var(--theme-color-on-secondary);
   /* the surface behind the content (the body's background), for focus-ring offsets */
   --theme-color-wrapper-bg: var(--theme-color-surface);
+  /* the highlight behind text selected in a text input: primary, as Compose's text selection
+     colors, at 30% rather than its 40%, so the selected text, which keeps its color, meets WCAG's
+     contrast. Each input applies it with selection:bg-(--theme-color-text-selection), so page
+     text keeps the browser's (ADR-0050). */
+  --theme-color-text-selection: color-mix(
+    in srgb,
+    var(--theme-color-primary) 30%,
+    transparent
+  );
 }
