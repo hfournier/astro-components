@@ -1,6 +1,6 @@
 # Copy dependencies come from a component's imports
 
-The home page's table of what to copy with each component was written by hand, and nothing checked it. By the time #64 was picked up it listed 31 of the 79 components that should have a row, and rows it did have were wrong: Button was said to need no other component, though it imports BaseButton and Icon.
+The home page's table of what to copy with each component was written by hand, and nothing checked it. By the time #64 was picked up it had 31 rows, where 79 components should have one, and rows it did have were wrong: Button was said to need no other component, though it imports BaseButton and Icon.
 
 We decided:
 

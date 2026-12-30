@@ -3,6 +3,11 @@ import { test, expect } from "../tests/support/a11y-fixture";
 import { copyDependenciesOf } from "./copy-dependencies";
 
 test.describe("copyDependenciesOf", () => {
+  test.skip(
+    ({ browserName }) => browserName !== "chromium",
+    "pure functions, the same in every browser"
+  );
+
   test("follows imports through components and shared files", () => {
     const sources = {
       "/src/components/Outer.astro": `---\nimport Inner from "./Inner.astro";\n---`,

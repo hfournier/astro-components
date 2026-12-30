@@ -68,22 +68,24 @@ const components = (
   await getCollection("components", ({ data }) => data.role !== "internal")
 )
   .map(({ id, data: { name } }) => {
-    const needs = copyDependenciesOf(name, sources);
+    const dependencies = copyDependenciesOf(name, sources);
     return {
       name,
       id: id.replace("/documentation", ""),
-      needs: needs.components,
+      needs: dependencies.components,
       // The icons' files are copied together, under one name. Every project has tailwind-merge
       // (see Requirements), so only the other packages are worth naming.
-      shared: [
+      filesAndPackages: [
         ...new Set(
-          needs.files.map((file) =>
+          dependencies.files.map((file) =>
             file.startsWith("src/svgs/") ? "icons" : file
           )
         ),
-        ...needs.packages.filter((name) => name !== "tailwind-merge"),
+        ...dependencies.packages.filter(
+          (packageName) => packageName !== "tailwind-merge"
+        ),
       ],
-      packages: needs.packages,
+      packages: dependencies.packages,
     };
   })
   .sort((a, b) => a.name.localeCompare(b.name, "en"));
@@ -314,7 +316,7 @@ const ultrahtmlUsers = new Intl.ListFormat("en", {
             </tr>
           </thead>
           <tbody>
-            {components.map(({ name, id, needs, shared }) => (
+            {components.map(({ name, id, needs, filesAndPackages }) => (
               <tr class="border-b border-(--theme-color-outline-variant) align-top">
                 <th scope="row" class="pr-4 pl-2 font-normal">
                   <Link href={`/components/${id}`}>{name}</Link>
@@ -329,8 +331,8 @@ const ultrahtmlUsers = new Intl.ListFormat("en", {
                     : "None"}
                 </td>
                 <td class="py-2">
-                  {shared.length > 0
-                    ? shared.map((item) => (
+                  {filesAndPackages.length > 0
+                    ? filesAndPackages.map((item) => (
                         <>
                           <code class="inline-block">{item}</code>{" "}
                         </>
