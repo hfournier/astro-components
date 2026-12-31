@@ -532,6 +532,27 @@ test.describe("Tooltip", () => {
       await expect.poll(() => isOpen(persistentTooltip(page))).toBe(false);
     });
 
+    test("sits below its element when the page opens it straight after a click closed it", async ({
+      page,
+    }) => {
+      // pinned near the window's top, as above
+      await persistentTrigger(page).evaluate((el) => {
+        el.style.position = "fixed";
+        el.style.top = "100px";
+      });
+      await persistentTrigger(page).click();
+      await expect(persistentTooltip(page)).toBeVisible();
+
+      // in one task, so nothing the click left for later has run
+      await persistentTrigger(page).evaluate((el) => {
+        const button = el as HTMLButtonElement;
+        button.click();
+        (button.popoverTargetElement as HTMLElement).showPopover();
+      });
+      await expect(persistentTooltip(page)).toBeVisible();
+      await expectBelow(persistentTrigger(page), persistentTooltip(page));
+    });
+
     test("Escape closes it, and a second click on its element does too", async ({
       page,
     }) => {

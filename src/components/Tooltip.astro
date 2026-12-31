@@ -374,10 +374,11 @@ const textPadding = [subhead && "pt-1", hasActions && "pb-3"];
         // as for a tooltip opened on load, has no source, so the tooltip opens again with its
         // element as the source, before it's drawn; so its showPopover() returns with the tooltip
         // still closed, opening a microtask later. The flag marks an opening that has its element
-        // as the source: a click on it, or the reopening.
+        // as the source: a click on it, or the reopening. A click while it's open closes it, so
+        // it isn't one (the browser toggles it after this listener).
         let isOpeningWithSource = false;
         trigger.addEventListener("click", () => {
-          isOpeningWithSource = true;
+          isOpeningWithSource = !isOpen();
           setTimeout(() => (isOpeningWithSource = false));
         });
         tooltip.addEventListener("beforetoggle", (event) => {
