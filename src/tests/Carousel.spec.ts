@@ -463,6 +463,8 @@ test.describe("Carousel", () => {
     await expect(region.getByRole("link", { name: "غابة" })).toBeFocused();
 
     const list = listOf(page, "rtl");
+    // The item focused scrolls into place a frame later, which would undo the scroll to the end
+    await settle(list);
     await list.evaluate((el) =>
       el.scrollTo({ left: -1e5, behavior: "instant" })
     );
