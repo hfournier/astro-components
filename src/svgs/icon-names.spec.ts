@@ -7,6 +7,11 @@ import { svgIconNames } from "./icon-names";
 // `name` intellisense - Vite's import.meta.glob only yields `string` keys. This
 // test makes forgetting to update it impossible: it must match the .svg files in
 // src/assets/svgs exactly. No browser work, so it stays in the one test suite.
+test.skip(
+  ({ browserName }) => browserName !== "chromium",
+  "reads files, not a page"
+);
+
 test("svgIconNames matches the files in src/assets/svgs", () => {
   const onDisk = readdirSync(new URL("../assets/svgs", import.meta.url))
     .filter((file) => file.endsWith(".svg"))

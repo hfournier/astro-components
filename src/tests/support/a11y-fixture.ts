@@ -1,11 +1,30 @@
 import { test as base, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import type { Result } from "axe-core";
+import { existsSync } from "node:fs";
+import { scanOnce } from "./axe-once";
+
+// BaseLayout's own parts: the same on every page it lays out, and scanned with each docs page
+const SITE_LAYOUT = [
+  "body > [data-ac-nav-rail]",
+  "body > [data-ac-nav-drawer]",
+  "body > div:has(> main) > header",
+  "body > div:has(> main) > footer",
+];
+
+/** Whether a URL is one of src/tests/'s MDX pages, which BaseLayout lays out (ADR-0015). */
+const isComponentTestPage = (url: string) => {
+  const id = /^\/tests\/([\w-]+)\/?$/.exec(
+    new URL(url, "http://localhost").pathname
+  );
+  return !!id && existsSync(new URL(`../${id[1]}.mdx`, import.meta.url));
+};
 
 /**
  * Shared fixture (ADR-0002): every test built on this `test` gets an axe-core
  * scan of the page after the test body runs, opt-out rather than opt-in. The
- * scan runs in the Chromium project only (ADR-0019).
+ * scan runs in the Chromium project only (ADR-0019), once for each state the run's tests leave a
+ * page in, and without the site's own layout on a component's test page (ADR-0053).
  * Call `test.use({ skipA11yCheck: true })` in a describe block to opt out.
  *
  * It also turns off the site's smooth scrolling (global.css). Firefox and
@@ -51,13 +70,19 @@ export const test = base.extend<{ skipA11yCheck: boolean }>({
       )
     );
 
-    const results = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-      .analyze();
+    await scanOnce(page, testInfo, async () => {
+      const axe = new AxeBuilder({ page }).withTags([
+        "wcag2a",
+        "wcag2aa",
+        "wcag21aa",
+        "wcag22aa",
+      ]);
+      if (isComponentTestPage(page.url()))
+        for (const part of SITE_LAYOUT) axe.exclude(part);
+      const { violations } = await axe.analyze();
 
-    expect(results.violations, formatViolations(results.violations)).toEqual(
-      []
-    );
+      expect(violations, formatViolations(violations)).toEqual([]);
+    });
   },
 });
 

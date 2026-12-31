@@ -16,6 +16,11 @@ const componentIds = readdirSync(docsDir, { withFileTypes: true })
   .map((entry) => entry.name)
   .sort();
 
+test.skip(
+  ({ browserName }) => browserName !== "chromium",
+  "the axe scan it's for runs in Chromium only"
+);
+
 test.describe("Docs pages", () => {
   for (const id of componentIds) {
     test(`/components/${id} renders and passes axe`, async ({ page }) => {
