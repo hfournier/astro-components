@@ -62,6 +62,14 @@ const headline = (page: Page, caseId: CaseId) =>
   part(page, caseId, "headline").evaluate((el) =>
     el.textContent!.replace(/\s/g, " ")
   );
+// How far a month is from the top of the list, in px
+const distanceFromTop = async (page: Page, caseId: CaseId, month: string) => {
+  const list = await box(part(page, caseId, "months"));
+  const section = await box(
+    dialog(page, caseId).locator(`[data-ac-date-picker-range-month="${month}"]`)
+  );
+  return Math.abs(section.y - list.y);
+};
 // The band behind a cell, its ::before, as [left, right] from the cell's left edge
 const band = (target: Locator) =>
   target.evaluate((el) => {
@@ -90,14 +98,7 @@ test.describe("DatePickerRange: opening and closing", () => {
       await dialog(page, "value").evaluate((el) => el.matches(":modal"))
     ).toBe(true);
     expect(await focusedDate(page)).toBe("2023-08-17");
-    // Its month is at the top of the list
-    const months = box(part(page, "value", "months"));
-    const august = box(
-      dialog(page, "value").locator(
-        '[data-ac-date-picker-range-month="2023-08"]'
-      )
-    );
-    expect(Math.abs((await august).y - (await months).y)).toBeLessThan(2);
+    expect(await distanceFromTop(page, "value", "2023-08")).toBeLessThan(2);
   });
 
   test("with nothing picked, opens on today, and the headline asks for both dates", async ({
@@ -105,6 +106,11 @@ test.describe("DatePickerRange: opening and closing", () => {
   }) => {
     await open(page, "default");
     expect(await focusedDate(page)).toBe("2023-08-20");
+    // Its month is at the top, also of a list with no limits, which starts in 1900
+    await expect(part(page, "default", "subhead").first()).toHaveText(
+      "January 1900"
+    );
+    expect(await distanceFromTop(page, "default", "2023-08")).toBeLessThan(2);
     expect(await headline(page, "default")).toBe("Start date – End date");
     await expect(visiblePart(page, "default", "confirm")).toBeDisabled();
   });
