@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./support/a11y-fixture";
 import {
   box,
+  closeAndReopen,
   css,
   elevation,
   expectFocusRing,
@@ -133,6 +134,38 @@ test.describe("DatePickerModal: opening and closing", () => {
     expect(await returnValue(page, "value")).toBe("");
     await open(page, "value");
     await expect(part(page, "value", "headline")).toHaveText("Aug 17, 2023");
+  });
+
+  test("closed and opened again straight away, it opens on the last date confirmed, focused", async ({
+    page,
+  }) => {
+    await open(page, "value");
+    await day(page, "value", "2023-08-03").click();
+    await closeAndReopen(part(page, "value", "cancel"));
+    expect(await focusedDate(page)).toBe("2023-08-17");
+    await expect(part(page, "value", "headline")).toHaveText("Aug 17, 2023");
+
+    await day(page, "value", "2023-08-24").click();
+    await closeAndReopen(part(page, "value", "confirm"));
+    expect(await focusedDate(page)).toBe("2023-08-24");
+    await expect(part(page, "value", "headline")).toHaveText("Aug 24, 2023");
+  });
+
+  test("closing leaves the date and the year view shown as it fades out", async ({
+    page,
+  }) => {
+    await open(page, "value");
+    await day(page, "value", "2023-08-03").click();
+    await part(page, "value", "year-button").click();
+    await part(page, "value", "cancel").click();
+    await expect(dialog(page, "value")).toBeHidden();
+    // Nothing snapped back while the dialog faded
+    await expect(part(page, "value", "headline")).toHaveText("Aug 3, 2023");
+    await expect(part(page, "value", "years")).not.toHaveAttribute("hidden");
+    await open(page, "value");
+    await expect(part(page, "value", "headline")).toHaveText("Aug 17, 2023");
+    await expect(part(page, "value", "years")).toBeHidden();
+    expect(await focusedDate(page)).toBe("2023-08-17");
   });
 
   test("Space picks a day and keeps focus on it, so the keys go on working", async ({
@@ -912,12 +945,34 @@ test.describe("DatePickerModal: the date input", () => {
     await press(page, part(page, "value", "to-input"));
     await field(page, "value").fill("09/03/2023");
     await page.keyboard.press("Escape");
-    // The mode goes back on the dialog's close event, which can come after it's no longer open.
-    // Opened again before then, the picker would be reset while it's open, and lose focus.
-    await expect(part(page, "value", "input")).toHaveAttribute("hidden");
     await open(page, "value");
     await expect(part(page, "value", "grid")).toBeVisible();
     expect(await focusedDate(page)).toBe("2023-08-17");
+  });
+
+  test("closed from the input and opened again straight away, it's back in the calendar, focused", async ({
+    page,
+  }) => {
+    await open(page, "value");
+    await press(page, part(page, "value", "to-input"));
+    await field(page, "value").fill("09/03/2023");
+    await closeAndReopen(part(page, "value", "cancel"));
+    expect(await focusedDate(page)).toBe("2023-08-17");
+
+    await press(page, part(page, "value", "to-input"));
+    await field(page, "value").fill("09/03/2023");
+    await closeAndReopen(part(page, "value", "confirm"));
+    expect(await focusedDate(page)).toBe("2023-09-03");
+  });
+
+  test("cancelling with a date half typed shows no error as it fades out", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    await page.keyboard.type("08/1");
+    await page.keyboard.press("Escape");
+    await expect(dialog(page, "input")).toBeHidden();
+    await expect(field(page, "input")).not.toHaveAttribute("aria-invalid");
   });
 
   test("in French, the hint and the date are day first", async ({ page }) => {

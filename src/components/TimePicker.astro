@@ -872,6 +872,12 @@ const errorClasses =
     picker.pause = setTimeout(() => setMode(picker, "minute"), HOUR_PAUSE);
   };
 
+  // The time the dialog last closed with, if it was confirmed, is the one cancelling puts back
+  const keepConfirmed = (picker: Picker) => {
+    const confirmed = parseIsoTime(picker.dialog.returnValue);
+    if (confirmed) picker.committed = confirmed;
+  };
+
   // Back to the last time confirmed, in the mode it opens in, on the hours, as it opens
   const reset = (picker: Picker) => {
     clearTimeout(picker.pause);
@@ -1088,14 +1094,17 @@ const errorClasses =
     // opens again. Closing ends a press still held and the move on to the minutes, but leaves
     // what's shown as it is while the dialog fades out.
     dialog.addEventListener("close", () => {
-      const confirmed = parseIsoTime(dialog.returnValue);
-      if (confirmed) picker.committed = confirmed;
+      keepConfirmed(picker);
       clearTimeout(picker.pause);
       picker.endPress?.();
     });
-    // Before it's shown, so nothing in it moves as it opens
+    // Before it's shown, so nothing in it moves as it opens. The time confirmed is kept here too, as
+    // it can open again before the closing's `close` event, and on `close`, as a page may clear
+    // returnValue after reading it there.
     dialog.addEventListener("beforetoggle", (event) => {
-      if ((event as ToggleEvent).newState === "open") reset(picker);
+      if ((event as ToggleEvent).newState !== "open") return;
+      keepConfirmed(picker);
+      reset(picker);
     });
 
     // The period selector's radios move the time into their period

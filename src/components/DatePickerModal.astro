@@ -637,11 +637,17 @@ const strings = stringsFor(datePicker, Astro.currentLocale);
     if (shouldFocus) focusedDay(picker)?.focus();
   };
 
-  // Back to the last date confirmed, on the month it's in, ready for the next opening
+  // The date the dialog last closed with, if it was confirmed, is the one cancelling puts back
+  const keepConfirmed = (picker: Picker) => {
+    const confirmed = parseIsoDate(picker.dialog.returnValue);
+    if (confirmed) picker.committed = confirmed;
+  };
+
+  // Back to the last date confirmed, on the month it's in, in the mode it opens in, as it opens
   const reset = (picker: Picker) => {
     picker.selected = picker.committed;
     picker.focused = startingDate(picker);
-    if (picker.isYearsOpen) closeYears(picker, null, false);
+    if (picker.isYearsOpen) setYearsOpen(picker, false);
     picker.mode = picker.initialMode;
     showMode(picker);
     draw(picker);
@@ -827,7 +833,10 @@ const strings = stringsFor(datePicker, Astro.currentLocale);
         showError(picker, error);
       draw(picker);
     });
-    input.addEventListener("change", () => settleInput(picker));
+    // Escape leaves the field too, as the dialog closes, but shows no error as it fades out
+    input.addEventListener("change", () => {
+      if (dialog.open) settleInput(picker);
+    });
     // OK with a date typed that can't be picked says why, rather than closing without it
     part(picker, "confirm").addEventListener("click", (event) => {
       if (picker.mode !== "input" || !readInput(picker).error) return;
@@ -845,10 +854,15 @@ const strings = stringsFor(datePicker, Astro.currentLocale);
     });
     closeOnScrimClick(dialog);
 
-    // Confirmed, the date picked is kept; cancelled, the last one confirmed comes back
-    dialog.addEventListener("close", () => {
-      if (dialog.returnValue)
-        picker.committed = parseIsoDate(dialog.returnValue);
+    // Confirmed, the date picked is kept; cancelled, the last one confirmed comes back when it
+    // opens again, leaving what's shown as it is while the dialog fades out
+    dialog.addEventListener("close", () => keepConfirmed(picker));
+    // Before it's shown, so nothing in it moves as it opens. The date confirmed is kept here too, as
+    // it can open again before the closing's `close` event, and on `close`, as a page may clear
+    // returnValue after reading it there.
+    dialog.addEventListener("beforetoggle", (event) => {
+      if ((event as ToggleEvent).newState !== "open") return;
+      keepConfirmed(picker);
       reset(picker);
     });
 
