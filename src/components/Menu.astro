@@ -109,10 +109,12 @@ const surfaceClasses = [
     // A context menu: at the pointer, or the target's top start corner, with no gap
     "data-[ac-menu-placement=point]:top-[anchor(bottom)]",
     // A submenu: 4px past its parent menu's end edge, level with its parent item; past the
-    // parent's start edge, then upward, when there isn't room
+    // parent's start edge, then upward, when there isn't room. With no room on either side, as in
+    // a compact window, it's below its parent item, or above it, over the rest of the parent menu.
     "data-[ac-menu-placement=submenu]:top-[anchor(top)] data-[ac-menu-placement=submenu]:left-[calc(anchor(var(--ac-menu-parent)_right)+4px)]",
     "rtl:data-[ac-menu-placement=submenu]:right-[calc(anchor(var(--ac-menu-parent)_left)+4px)] rtl:data-[ac-menu-placement=submenu]:left-auto",
-    "data-[ac-menu-placement=submenu]:[position-try-fallbacks:flip-inline,flip-block,flip-block_flip-inline]",
+    "data-[ac-menu-placement=submenu]:[position-try-fallbacks:flip-inline,flip-block,flip-block_flip-inline,--ac-menu-below,flip-block_--ac-menu-below]",
+    "rtl:data-[ac-menu-placement=submenu]:[position-try-fallbacks:flip-inline,flip-block,flip-block_flip-inline,--ac-menu-below-rtl,flip-block_--ac-menu-below-rtl]",
     colors.checked,
   ].join(" ")}
   showBackdrop={false}
@@ -129,6 +131,21 @@ const surfaceClasses = [
   <slot />
 </BaseOverlay>
 
+<style>
+  /* A submenu with no room beside its parent menu: 16px in from its parent item's start edge, or
+     as far in as keeps the widest menu (280px) 8px from the window's edge */
+  @position-try --ac-menu-below {
+    top: anchor(bottom);
+    left: min(anchor(left) + 1rem, 100% - 18rem);
+    right: auto;
+  }
+  @position-try --ac-menu-below-rtl {
+    top: anchor(bottom);
+    right: min(anchor(right) + 1rem, 100% - 18rem);
+    left: auto;
+  }
+</style>
+
 <script>
   // M3's menu with WAI-ARIA's menu button pattern. Each trigger is a button with commandfor set
   // to the menu's id, so the browser toggles the popover; this keeps the triggers' ARIA in step,
@@ -137,20 +154,26 @@ const surfaceClasses = [
   const typeAheadResetMs = 500; // after the last letter before type-ahead starts over
   const hoverOpenMs = 200; // on a parent item before its submenu opens
   const hoverCloseMs = 300; // off it before its submenu closes, to cross diagonally into it
+  const hoverSlack = 4; // px either side of the way there, for a hand that isn't steady
   const keyboardContextMs = 500; // after the keyboard opens a context menu, for its own event
 
   // The one submenu a hover is about to open, shared, so the pointer crossing other parent items
   // on its way into an open submenu doesn't open theirs
   let hoverOpenTimer: number | undefined;
   let hoverOpenItem: HTMLElement | undefined;
-  const hoverOpen = (item: HTMLElement, open: () => void) => {
-    if (hoverOpenItem === item) return;
+  let hoverOpenNow: () => void;
+  const restartHoverOpen = () => {
     clearTimeout(hoverOpenTimer);
-    hoverOpenItem = item;
     hoverOpenTimer = window.setTimeout(() => {
       hoverOpenItem = undefined;
-      open();
+      hoverOpenNow();
     }, hoverOpenMs);
+  };
+  const hoverOpen = (item: HTMLElement, open: () => void) => {
+    if (hoverOpenItem === item) return;
+    hoverOpenItem = item;
+    hoverOpenNow = open;
+    restartHoverOpen();
   };
   // Cancels the pending one, or only the given item's
   const cancelHoverOpen = (item?: HTMLElement) => {
@@ -224,16 +247,13 @@ const surfaceClasses = [
     };
 
     // The menu is as tall as the room on the roomier side of its anchor, less any gap and 48px
-    // from the window's edge, set before it opens, so it fits below or above. A submenu is level
-    // with its parent item's top, or its bottom when it opens upward.
+    // from the window's edge, set before it opens, so it fits below or above. A submenu gets the
+    // room past its parent item, though it's level with it, as it opens there with none beside.
     const fitToWindow = () => {
       if (!anchor) return;
       const { top, bottom } = anchor.getBoundingClientRect();
       const gap = menu.dataset.acMenuPlacement ? 0 : 4;
-      const [below, above] = isSubmenu
-        ? [innerHeight - top, bottom]
-        : [innerHeight - bottom - gap, top - gap];
-      const room = Math.max(below, above) - 48;
+      const room = Math.max(innerHeight - bottom, top) - gap - 48;
       menu.style.setProperty("--ac-menu-max-height", `${room}px`);
     };
 
@@ -373,6 +393,31 @@ const surfaceClasses = [
       clearTimeout(hoverCloseTimer);
       hoverCloseTimer = undefined;
     };
+    const startHoverClose = () => {
+      clearTimeout(hoverCloseTimer);
+      hoverCloseTimer = window.setTimeout(() => {
+        hoverCloseTimer = undefined;
+        menu.hidePopover();
+      }, hoverCloseMs);
+    };
+    // Where the pointer last was on the parent item, and how far it has got from there toward the
+    // submenu's near edge, from 0 to 1. It's on its way while it gets nearer inside the triangle
+    // between that point and the edge's corners.
+    let leftFrom = { x: 0, y: 0 };
+    let progress = 0;
+    const isOnItsWay = ({ clientX, clientY }: PointerEvent) => {
+      const { left, right, top, bottom } = menu.getBoundingClientRect();
+      const { x, y } = leftFrom;
+      const edge = x < left ? left : right;
+      const reached = (clientX - x) / (edge - x);
+      const isNearer = reached > progress;
+      progress = reached;
+      return (
+        isNearer &&
+        clientY >= y + (top - y) * reached - hoverSlack &&
+        clientY <= y + (bottom - y) * reached + hoverSlack
+      );
+    };
     parentItems.forEach((item) => {
       item.addEventListener("click", () => openFrom(item, true));
       item.addEventListener("keydown", (event) => {
@@ -394,11 +439,20 @@ const surfaceClasses = [
           return;
         }
         cancelHoverOpen(item);
-        if (isShowingItem && hoverCloseTimer === undefined)
-          hoverCloseTimer = window.setTimeout(() => {
-            hoverCloseTimer = undefined;
-            menu.hidePopover();
-          }, hoverCloseMs);
+        if (isShowingItem && hoverCloseTimer === undefined) startHoverClose();
+      });
+      // On its way to the submenu, however slowly, the pointer neither closes it nor opens another
+      // parent item's, until it stops or turns away
+      parent?.addEventListener("pointermove", (event) => {
+        if (!isOpen() || trigger !== item || event.pointerType === "touch")
+          return;
+        if (item.contains(event.target as Node)) {
+          leftFrom = { x: event.clientX, y: event.clientY };
+          progress = 0;
+        } else if (hoverCloseTimer !== undefined && isOnItsWay(event)) {
+          startHoverClose();
+          if (hoverOpenItem) restartHoverOpen();
+        }
       });
       // Focus moving to another item in the parent menu closes it
       parent?.addEventListener("focusin", (event) => {
