@@ -1298,6 +1298,33 @@ test.describe("TimePicker: input", () => {
     expect(await shown(page, "vertical")).toBe("07:30");
   });
 
+  test("closing with Escape leaves an emptied field empty as it fades out", async ({
+    page,
+  }) => {
+    const hour = part(page, "input", "hour-input");
+    await open(page, "input");
+    await page.keyboard.press("Backspace");
+    await expect(hour).toHaveValue("");
+    await page.keyboard.press("Escape");
+    await expect(dialog(page, "input")).toBeHidden();
+    await expect(hour).toHaveValue("");
+    await open(page, "input");
+    await expect(hour).toHaveValue("07");
+  });
+
+  test("closing with Escape on a 0 starting an hour shows no error as it fades out", async ({
+    page,
+  }) => {
+    const hour = part(page, "input", "hour-input");
+    await open(page, "input");
+    await page.keyboard.type("0");
+    await page.keyboard.press("Escape");
+    await expect(dialog(page, "input")).toBeHidden();
+    await expect(hour).toHaveValue("0");
+    await expect(hour).not.toHaveAttribute("aria-invalid");
+    await expect(error(page, "input", "hour")).toHaveText("");
+  });
+
   test("Tab goes from the hour to the minute, the period, the toggle, Cancel and OK", async ({
     page,
   }) => {

@@ -1063,7 +1063,10 @@ const errorClasses =
             input.select();
         });
       });
-      input.addEventListener("blur", () => settle(picker, field));
+      // Escape leaves the field too, as the dialog closes, but what's typed stays as it fades out
+      input.addEventListener("blur", () => {
+        if (dialog.open) settle(picker, field);
+      });
       input.addEventListener("keydown", (event) => {
         if (event.key !== "Enter" || event.isComposing) return;
         event.preventDefault();
