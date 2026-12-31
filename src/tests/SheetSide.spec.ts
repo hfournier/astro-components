@@ -199,7 +199,9 @@ test.describe("SheetSide", () => {
       await recordEvents(sheet(page));
       await page.mouse.click(100, 300);
       await expect.poll(() => isOpen(sheet(page))).toBe(false);
-      expect(await recordedEvents(sheet(page))).toEqual(["cancel", "close:"]);
+      await expect
+        .poll(() => recordedEvents(sheet(page)))
+        .toEqual(["cancel", "close:"]);
     });
 
     test("stays open when a press starts in its content and ends on the scrim", async ({

@@ -192,7 +192,9 @@ test.describe("Dialog", () => {
     await page.mouse.click(5, 5);
 
     await expect(dialog).toBeHidden();
-    expect(await recordedEvents(dialog)).toEqual(["cancel", "close:"]);
+    await expect
+      .poll(() => recordedEvents(dialog))
+      .toEqual(["cancel", "close:"]);
     await expect(opener).toBeFocused();
   });
 
@@ -259,7 +261,9 @@ test.describe("Dialog", () => {
       await page.mouse.click(5, 5);
 
       await expect(dialog).toBeHidden();
-      expect(await recordedEvents(dialog)).toEqual(["cancel", "close:"]);
+      await expect
+        .poll(() => recordedEvents(dialog))
+        .toEqual(["cancel", "close:"]);
     });
 
     test("stays open on a scrim click when the page prevents cancel", async ({
@@ -480,7 +484,9 @@ test.describe("DialogConfirm", () => {
     await page.keyboard.press("Enter");
 
     await expect(dialog).toBeHidden();
-    expect(await recordedEvents(dialog)).toEqual(["cancel", "close:cancel"]);
+    await expect
+      .poll(() => recordedEvents(dialog))
+      .toEqual(["cancel", "close:cancel"]);
     await expect(opener).toBeFocused();
   });
 
@@ -497,7 +503,7 @@ test.describe("DialogConfirm", () => {
     await activate(dialog.getByRole("button", { name: "Yes", exact: true }));
 
     await expect(dialog).toBeHidden();
-    expect(await recordedEvents(dialog)).toEqual(["close:yes"]);
+    await expect.poll(() => recordedEvents(dialog)).toEqual(["close:yes"]);
     await expect(opener).toBeFocused();
   });
 
@@ -518,7 +524,9 @@ test.describe("DialogConfirm", () => {
     await page.keyboard.press("Escape");
 
     await expect(dialog).toBeHidden();
-    expect(await recordedEvents(dialog)).toEqual(["cancel", "close:"]);
+    await expect
+      .poll(() => recordedEvents(dialog))
+      .toEqual(["cancel", "close:"]);
   });
 
   test("a click on the scrim cancels it like Escape, not like either action", async ({
@@ -532,7 +540,9 @@ test.describe("DialogConfirm", () => {
     await page.mouse.click(5, 5);
 
     await expect(dialog).toBeHidden();
-    expect(await recordedEvents(dialog)).toEqual(["cancel", "close:"]);
+    await expect
+      .poll(() => recordedEvents(dialog))
+      .toEqual(["cancel", "close:"]);
   });
 });
 
@@ -557,7 +567,7 @@ test.describe("DialogAcknowledge", () => {
     await page.keyboard.press("Enter");
 
     await expect(dialog).toBeHidden();
-    expect(await recordedEvents(dialog)).toEqual(["close:ok"]);
+    await expect.poll(() => recordedEvents(dialog)).toEqual(["close:ok"]);
     await expect(opener).toBeFocused();
   });
 

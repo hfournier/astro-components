@@ -912,6 +912,9 @@ test.describe("DatePickerModal: the date input", () => {
     await press(page, part(page, "value", "to-input"));
     await field(page, "value").fill("09/03/2023");
     await page.keyboard.press("Escape");
+    // The mode goes back on the dialog's close event, which can come after it's no longer open.
+    // Opened again before then, the picker would be reset while it's open, and lose focus.
+    await expect(part(page, "value", "input")).toHaveAttribute("hidden");
     await open(page, "value");
     await expect(part(page, "value", "grid")).toBeVisible();
     expect(await focusedDate(page)).toBe("2023-08-17");
