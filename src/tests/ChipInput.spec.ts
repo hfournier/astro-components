@@ -518,6 +518,37 @@ test.describe("ChipInput", () => {
     ]);
   });
 
+  // The keydown a Japanese keyboard sends as Enter picks a conversion, or Escape drops it
+  test("Enter or Escape that ends a composition, as a Japanese keyboard's, leaves the edit open", async ({
+    page,
+  }) => {
+    await page.goto("/tests/chip-input");
+    const target = chip(page, "edit", "ziad@example.com");
+    await part(target, "body").click();
+    const field = part(target, "edit");
+    await field.fill("にほん");
+    for (const key of ["Enter", "Escape"]) {
+      const isPrevented = await field.evaluate(
+        (el, k) =>
+          !el.dispatchEvent(
+            new KeyboardEvent("keydown", {
+              key: k,
+              isComposing: true,
+              bubbles: true,
+              cancelable: true,
+            })
+          ),
+        key
+      );
+      expect(isPrevented).toBe(false);
+      await expect(field).toBeFocused();
+      await expect(field).toHaveValue("にほん");
+    }
+    // Enter once the text is composed commits it
+    await field.press("Enter");
+    await expect(part(chip(page, "edit", "にほん"), "body")).toBeFocused();
+  });
+
   test("text selected in the edit field is highlighted in primary at 30%, in light and dark", async ({
     page,
     browserName,

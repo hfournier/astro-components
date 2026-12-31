@@ -348,6 +348,8 @@ const bodyClasses = twMerge(
     const chip = chipOf(target);
     if (!chip) return;
     if (target.matches("[data-ac-chip-input-part=edit]")) {
+      // Enter and Escape are the input method's while it composes, as a Japanese keyboard's
+      if (event.isComposing) return;
       if (event.key === "Enter") {
         event.preventDefault();
         commit(chip);
