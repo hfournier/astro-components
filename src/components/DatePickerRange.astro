@@ -750,8 +750,14 @@ const confirmProps = {
       "fast-spatial"
     );
     animateMotion(content, [{ opacity: 0 }, { opacity: 1 }], "fast-effects");
-    if (mode === "input") field(picker, "start").focus();
-    else dayButton(picker, picker.focused)?.focus({ preventScroll: true });
+    if (mode === "input") {
+      field(picker, "start").focus();
+      return;
+    }
+    dayButton(picker, picker.focused)?.focus({ preventScroll: true });
+    // Switched from the keyboard, WebKit scrolls the day into view all the same, in a list still
+    // short as the dialog grows, so the month goes back to the top before that's painted
+    requestAnimationFrame(() => scrollToFocused(picker));
   };
 
   // The range the dialog last closed with, if it was saved, is the one cancelling puts back
