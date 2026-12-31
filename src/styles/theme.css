@@ -56,6 +56,23 @@
 @custom-variant card-active (&:has(> [data-ac-card-part="action"]:not(:disabled):active));
 @custom-variant card-disabled (&:has(> [data-ac-card-part="action"]:disabled));
 
+/* Forced colors (Windows contrast themes) drop box shadows, and the focus ring with them, so beside
+   each ring goes the same variant with one of these: the ring's 3px, drawn as an outline, only in
+   that mode (ADR-0055). Offset 2px, or inset as the ring is. Not outline-* or ring-*, so
+   tailwind-merge never takes it for one of those utilities. */
+@utility forced-focus-ring {
+  @media (forced-colors: active) {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+@utility forced-focus-ring-inset {
+  @media (forced-colors: active) {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+
 /* M3's enter and exit pattern, the timing of an overlay (BaseOverlay, the modal sheets) entering
    and leaving the screen: in on emphasized decelerate over medium 4, out on emphasized accelerate
    over short 4 (ADR-0018). A transition takes the timing of the state it goes to, so the open

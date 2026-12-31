@@ -48,7 +48,7 @@ const isBare = Tag === "span";
         "absolute cursor-[inherit] appearance-none rounded-full outline-none",
         isBare
           ? "inset-0 size-full"
-          : "size-10 focus-visible:ring-3 focus-visible:ring-(--theme-color-focus-ring-on-bg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-color-wrapper-bg)",
+          : "size-10 focus-visible:ring-3 focus-visible:ring-(--theme-color-focus-ring-on-bg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-color-wrapper-bg) focus-visible:forced-focus-ring",
       ]}
       type="radio"
       {...attrs}
