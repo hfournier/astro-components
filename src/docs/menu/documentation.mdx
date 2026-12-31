@@ -73,13 +73,13 @@ A MenuItem with `submenu` set to another Menu's `id` opens that menu as a submen
 ```
 
 - **Opening:** a click, Enter, Space or the arrow key toward it (ArrowRight, or ArrowLeft right to left) opens the submenu and focuses its first item. Hovering the parent item opens it after 200ms, leaving focus where it is.
-- **Closing:** the arrow key back toward the parent, or Escape, closes the submenu and returns focus to its parent item. Hovering another item in the parent menu closes it after 300ms, which reaching the submenu cancels, so the pointer can cross other items on the way. Choosing an action in it, Tab, or a click outside closes every menu, and an action returns focus to the first menu's trigger.
-- **Placement:** 4px past the parent menu's end edge, level with the parent item, so it never overlaps its parent. When there isn't room, it opens past the parent's start edge, then upward, level with the parent item's bottom.
+- **Closing:** the arrow key back toward the parent, or Escape, closes the submenu and returns focus to its parent item. Hovering another item in the parent menu closes it after 300ms, which reaching the submenu cancels. While the pointer is on its way to the submenu, however slowly, it can cross other items without closing it or opening theirs. Choosing an action in it, Tab, or a click outside closes every menu, and an action returns focus to the first menu's trigger.
+- **Placement:** 4px past the parent menu's end edge, level with the parent item, so it never overlaps its parent. When there isn't room, it opens past the parent's start edge, then upward, level with the parent item's bottom. With no room on either side, it opens below its parent item, or above it, over the rest of the parent menu.
 - **Shape:** while a submenu is open, the menu holding focus or the pointer has 16px corners and the others 8px, as M3's active and inactive shapes, morphing on M3's fast spatial spring (none with reduced motion). The parent item keeps an 8% state layer while its submenu is open.
 
 The submenu is a popover nested in its parent's, shown with its parent item as its `source`, so its parent stays open beneath it, and a click outside closes them both.
 
-Submenus are for medium windows and up, where there's room beside the parent menu, as M3 advises. In a compact window, the submenu still opens, past whichever edge has room, but may cover its parent; there, prefer a flatter menu or a SheetBottom.
+Submenus are for medium windows and up, where there's room beside the parent menu, as M3 advises. In a compact window, the submenu still opens, but may cover part of its parent; there, prefer a flatter menu or a SheetBottom.
 
 ## Context menus
 

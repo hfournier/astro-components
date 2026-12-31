@@ -191,6 +191,42 @@ test.describe("Menu submenus", () => {
     await page.keyboard.press("Escape");
   });
 
+  // On a paused clock, as a slow machine's own pauses would close it
+  test("a slow pointer on its way into an open submenu keeps it open, crossing another parent item", async ({
+    page,
+  }) => {
+    await fileTrigger(page).click();
+    await recent(page).hover();
+    await expect(recentMenu(page)).toBeVisible();
+    await settled(page);
+    const from = await box(recent(page));
+    const to = await box(item(recentMenu(page), "Notes.txt"));
+    const start = { x: from.x + 40, y: from.y + from.height * 0.6 };
+    const end = { x: to.x + 20, y: to.y + to.height * 0.6 };
+    await page.mouse.move(start.x, start.y);
+    await page.clock.install({ time: 0 });
+    await page.clock.pauseAt(60_000);
+    // 2 seconds, against the 300ms that closes it and the 200ms that opens Share's
+    const steps = 40;
+    for (let step = 1; step <= steps; step++) {
+      await page.mouse.move(
+        start.x + ((end.x - start.x) * step) / steps,
+        start.y + ((end.y - start.y) * step) / steps
+      );
+      await page.clock.runFor(50);
+    }
+    await page.clock.runFor(1000);
+    await expect(recentMenu(page)).toBeVisible();
+    await expect(shareMenu(page)).toBeHidden();
+    // Back on Share, and still there, it closes, and Share's opens
+    await item(fileMenu(page), "Share").hover();
+    await page.clock.runFor(1000);
+    await expect(recentMenu(page)).toBeHidden();
+    await expect(shareMenu(page)).toBeVisible();
+    await page.clock.resume();
+    await page.keyboard.press("Escape");
+  });
+
   test("hovering another parent item opens its submenu in place of the first", async ({
     page,
   }) => {
@@ -218,6 +254,32 @@ test.describe("Menu submenus", () => {
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
   });
+
+  for (const dir of ["ltr", "rtl"] as const) {
+    test(`with no room on either side, it opens below its parent item, in the window (${dir})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 375, height: 800 });
+      await page.evaluate((d) => (document.documentElement.dir = d), dir);
+      await page.addStyleTag({
+        content: "[data-ac-menu] > [data-ac-wrapper] { min-width: 240px }",
+      });
+      await focusRecent(page);
+      await page.keyboard.press(dir === "rtl" ? "ArrowLeft" : "ArrowRight");
+      await settled(page);
+      const parentItem = await box(recent(page));
+      const opened = await box(surface(recentMenu(page)));
+      expect(opened.x).toBeGreaterThanOrEqual(0);
+      expect(opened.x + opened.width).toBeLessThanOrEqual(375);
+      // clear of its parent item, below it or, near the window's bottom, above
+      const isClear =
+        opened.y >= parentItem.y + parentItem.height - 0.5 ||
+        opened.y + opened.height <= parentItem.y + 0.5;
+      expect(isClear).toBe(true);
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+    });
+  }
 
   test("right to left, it opens on the parent menu's left", async ({
     page,
