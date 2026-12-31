@@ -73,7 +73,7 @@ M3's date picker for medium windows and up, `DatePickerDocked`: an outlined text
 _Avoid_: dropdown date picker, inline calendar
 
 **Date range picker**:
-M3's full-screen modal date picker for a start and an end date, `DatePickerRange`: a header with both dates as its headline, the weekdays, then a scrolling list of months whose days between the two ends sit on a band. Full-screen in a compact window, a dialog from medium up. Its script lists the allowed months and fills each as it scrolls near, and returns the range saved as the dialog's `returnValue`, written `YYYY-MM-DD/YYYY-MM-DD` (ADR-0044). Compose calls it `DateRangePicker`.
+M3's full-screen modal date picker for a start and an end date, `DatePickerRange`: a header with both dates as its headline, the weekdays, then a scrolling list of months whose days between the two ends sit on a band. Full-screen in a compact window, a dialog from medium up. Its script lists the allowed months as it first opens and fills each as it scrolls near, and returns the range saved as the dialog's `returnValue`, written `YYYY-MM-DD/YYYY-MM-DD` (ADR-0044). Compose calls it `DateRangePicker`.
 _Avoid_: range calendar, date span picker
 
 **Date input**:

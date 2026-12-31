@@ -79,7 +79,9 @@ The first day clicked starts the range and the next one on or after it ends it, 
 
 ## The list of months
 
-The months scroll, each under its month and year, the weekdays fixed above them. The list runs through every month `min` and `max` allow, and opens on the month the range starts in, or today's. Its script fills each month's days as it scrolls near, so a long list costs little until it's used.
+The months scroll, each under its month and year, the weekdays fixed above them. The list runs through every month `min` and `max` allow, and opens on the month the range starts in, or today's. Its script lists the months when the picker first opens, so a closed one adds none to the page, and fills each month's days as it scrolls near.
+
+Set `min` and `max` whenever the page knows its limits, such as the dates a hotel takes bookings for. Without them, the list is 2,412 months, from 1900 to 2100: people can scroll far from the dates they need, and the first opening is slower.
 
 ## The date input
 

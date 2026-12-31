@@ -18,9 +18,9 @@ import {
 // allowed), locale (in French, August 17 to 24 picked) and rtl (in Hebrew, right to left, August
 // 17 to 24 picked). The clock is fixed at August 20, 2023, a Sunday.
 //
-// Only default lists every month from 1900 to 2100; value, locale and rtl allow 2023 alone. Each
-// full list adds about 7,000 elements to the page, and four of them made each axe scan with a
-// dialog open take over 20 seconds.
+// Only default lists every month from 1900 to 2100, once it's opened; value, locale and rtl allow
+// 2023 alone. Each full list adds about 7,000 elements to the page, and four of them made each axe
+// scan with a dialog open take over 20 seconds, when lists were built as the page loaded.
 type CaseId = "default" | "value" | "allowed" | "input" | "locale" | "rtl";
 
 const TODAY = new Date("2023-08-20T10:00:00");
@@ -35,6 +35,8 @@ const part = (page: Page, caseId: CaseId, name: string) =>
   dialog(page, caseId).locator(`[data-ac-date-picker-range-part="${name}"]`);
 const visiblePart = (page: Page, caseId: CaseId, name: string) =>
   part(page, caseId, name).filter({ visible: true });
+const field = (page: Page, caseId: CaseId, which: "start" | "end") =>
+  part(page, caseId, `${which}-field`);
 const day = (page: Page, caseId: CaseId, iso: string) =>
   dialog(page, caseId).locator(`[data-ac-date-picker-range-date="${iso}"]`);
 const cell = (page: Page, caseId: CaseId, iso: string) =>
@@ -289,6 +291,55 @@ test.describe("DatePickerRange: picking a range", () => {
 });
 
 test.describe("DatePickerRange: the list of months", () => {
+  test("lists no months until it first opens, then keeps them", async ({
+    page,
+  }) => {
+    const months = part(page, "default", "months").locator("> *");
+    // Its script has run, as the weekdays are written
+    await expect(
+      part(page, "default", "weekdays").locator("span").first()
+    ).toHaveText("S");
+    await expect(months).toHaveCount(0);
+    await open(page, "default");
+    // January 1900 to December 2100
+    await expect(months).toHaveCount(2412);
+    await page.keyboard.press("Escape");
+    await expect(dialog(page, "default")).toBeHidden();
+    await open(page, "default");
+    await expect(months).toHaveCount(2412);
+    expect(await distanceFromTop(page, "default", "2023-08")).toBeLessThan(2);
+  });
+
+  test("first opened in the date input, the calendar it switches to is on today, its month at the top", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    await expect(field(page, "input", "start")).toBeFocused();
+    await press(page, part(page, "input", "to-calendar"));
+    await settled(page);
+    expect(await focusedDate(page)).toBe("2023-08-20");
+    expect(await distanceFromTop(page, "input", "2023-08")).toBeLessThan(2);
+  });
+
+  test("opened before its script runs, it lists its months once it does", async ({
+    page,
+  }) => {
+    let runScript = () => {};
+    const held = new Promise<void>((resolve) => (runScript = resolve));
+    await page.route(/DatePickerRange\.astro\?.*type=script/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.reload({ waitUntil: "commit" });
+    await dialog(page, "value").evaluate((el) =>
+      (el as HTMLDialogElement).showModal()
+    );
+    await expect(part(page, "value", "subhead")).toHaveCount(0);
+    runScript();
+    await expect(part(page, "value", "subhead")).toHaveCount(12);
+    await expect(day(page, "value", "2023-08-17")).toBeAttached();
+  });
+
   test("lists each allowed month under its subhead, across the new year", async ({
     page,
   }) => {
@@ -566,8 +617,6 @@ test.describe("DatePickerRange: languages and direction", () => {
 });
 
 test.describe("DatePickerRange: the date input", () => {
-  const field = (page: Page, caseId: CaseId, which: "start" | "end") =>
-    part(page, caseId, `${which}-field`);
   const error = (page: Page, caseId: CaseId, which: "start" | "end") =>
     part(page, caseId, `${which}-helper`);
 
