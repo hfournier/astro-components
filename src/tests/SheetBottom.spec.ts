@@ -231,7 +231,9 @@ test.describe("SheetBottom", () => {
       await close.click();
 
       await expect.poll(() => isOpen(tall)).toBe(false);
-      expect(await recordedEvents(tall)).toEqual(["cancel", "close:"]);
+      await expect
+        .poll(() => recordedEvents(tall))
+        .toEqual(["cancel", "close:"]);
     });
 
     test("opens at half height again after closing at full height", async ({
@@ -377,7 +379,9 @@ test.describe("SheetBottom", () => {
       await recordEvents(sheet(page));
       await page.mouse.click(10, 10);
       await expect.poll(() => isOpen(sheet(page))).toBe(false);
-      expect(await recordedEvents(sheet(page))).toEqual(["cancel", "close:"]);
+      await expect
+        .poll(() => recordedEvents(sheet(page)))
+        .toEqual(["cancel", "close:"]);
     });
 
     test("stays open when a press starts in its content and ends on the scrim", async ({
