@@ -11,9 +11,11 @@ type Props = {
   randomId: string;
   tabs: TabType[];
   variant: TabVariantType;
+  "aria-label"?: string | null;
+  "aria-labelledby"?: string | null;
 };
 
-const { align, isScrollable, randomId, tabs, variant } = Astro.props;
+const { align, isScrollable, randomId, tabs, variant, ...attrs } = Astro.props;
 ---
 
 {/* The tab row spans the full width with M3's divider, and scrolls the tabs when they're
@@ -41,6 +43,7 @@ const { align, isScrollable, randomId, tabs, variant } = Astro.props;
           ["auto-cols-fr medium:w-fit", align === "center" && "medium:mx-auto"],
     ]}
     role="tablist"
+    {...attrs}
   >
     {tabs.map((tab, index) => {
       const hasBadge = tab.badgeLabel !== undefined;

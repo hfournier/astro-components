@@ -102,6 +102,29 @@ test.describe("Tabs", () => {
     await expect(tab3).toHaveAttribute("tabindex", "0");
   });
 
+  test("coming back to the tabs lands on the selected one, not the last one focused", async ({
+    page,
+  }) => {
+    const tabs = tablist(page, "default").getByRole("tab");
+    await tabs.nth(0).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(tabs.nth(1)).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(tabsCase(page, "default").getByRole("tabpanel")).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(tabs.nth(0)).toBeFocused();
+    await expect(tabs.nth(1)).toHaveAttribute("tabindex", "-1");
+  });
+
+  test("its aria-label names the tablist, not the wrapper", async ({
+    page,
+  }) => {
+    await expect(tablist(page, "icons")).toHaveAccessibleName("Trip");
+    await expect(
+      tabsCase(page, "icons").locator("[data-ac-tablist-container]")
+    ).not.toHaveAttribute("aria-label");
+  });
+
   test("Home and End move focus to the first and last tab", async ({
     page,
   }) => {

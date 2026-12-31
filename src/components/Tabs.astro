@@ -35,6 +35,9 @@ const {
   align = "start",
   isScrollable = false,
   variant = "primary",
+  // The set's name is the tablist's: the wrapper around it has no role to name
+  "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledby,
   class: classList,
   ...attrs
 } = Astro.props;
@@ -122,7 +125,15 @@ if (tabs.length === 0) {
   data-ac-tablist-container
   {...attrs}
 >
-  <TabList {align} {isScrollable} {tabs} {randomId} {variant} />
+  <TabList
+    {align}
+    {isScrollable}
+    {tabs}
+    {randomId}
+    {variant}
+    aria-label={ariaLabel}
+    aria-labelledby={ariaLabelledby}
+  />
 
   <TabPanels>
     {tabContents.map((content) => (
@@ -204,6 +215,14 @@ if (tabs.length === 0) {
         tab.tabIndex = index === newIndex ? 0 : -1;
       });
       focusTab(tabs[newIndex]!);
+    });
+
+    // Once focus leaves the tabs, the selected one is the tab stop again, so coming back lands on
+    // it (WAI-ARIA's tabs pattern), not on the last one focused
+    tabList!.addEventListener("focusout", (e) => {
+      if (tabList!.contains(e.relatedTarget as Node | null)) return;
+      for (const tab of tabs)
+        tab.tabIndex = tab.getAttribute("aria-selected") === "true" ? 0 : -1;
     });
 
     const showTab = (targetTab: HTMLButtonElement) => {
