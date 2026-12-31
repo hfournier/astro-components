@@ -17,6 +17,10 @@ import {
 // allowed), input (opening in the date input, nothing picked, August 10 to September 20, 2023
 // allowed), locale (in French, August 17 to 24 picked) and rtl (in Hebrew, right to left, August
 // 17 to 24 picked). The clock is fixed at August 20, 2023, a Sunday.
+//
+// Only default lists every month from 1900 to 2100; value, locale and rtl allow 2023 alone. Each
+// full list adds about 7,000 elements to the page, and four of them made each axe scan with a
+// dialog open take over 20 seconds.
 type CaseId = "default" | "value" | "allowed" | "input" | "locale" | "rtl";
 
 const TODAY = new Date("2023-08-20T10:00:00");
@@ -503,7 +507,7 @@ test.describe("DatePickerRange: languages and direction", () => {
     ).toHaveAttribute("title", "lundi");
     expect(await headline(page, "locale")).toBe("17–24 août 2023");
     await expect(part(page, "locale", "subhead").first()).toHaveText(
-      "janvier 1900"
+      "janvier 2023"
     );
   });
 
