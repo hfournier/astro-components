@@ -753,8 +753,13 @@ const confirmProps = {
     else dayButton(picker, picker.focused)?.focus({ preventScroll: true });
   };
 
-  // Back to the last range saved, on the month it starts in, in the mode it opens in, ready for
-  // the next opening
+  // The range the dialog last closed with, if it was saved, is the one cancelling puts back
+  const keepConfirmed = (picker: Picker) => {
+    const [start, end] = picker.dialog.returnValue.split("/").map(parseIsoDate);
+    if (start && end) picker.committed = { start, end };
+  };
+
+  // Back to the last range saved, on the month it starts in, in the mode it opens in, as it opens
   const reset = (picker: Picker) => {
     picker.range = { ...picker.committed };
     picker.focused = startingDate(picker);
@@ -870,7 +875,10 @@ const confirmProps = {
             showError(picker, each, readField(picker, each).error);
         draw(picker);
       });
-      input.addEventListener("change", () => settleField(picker, which));
+      // Escape leaves the field too, as the dialog closes, but shows no error as it fades out
+      input.addEventListener("change", () => {
+        if (dialog.open) settleField(picker, which);
+      });
       input.addEventListener("keydown", (event) => {
         if (event.key === "Enter") settleField(picker, which);
       });
@@ -891,10 +899,15 @@ const confirmProps = {
     });
     closeOnScrimClick(dialog);
 
-    // Saved, the range picked is kept; cancelled, the last one saved comes back
-    dialog.addEventListener("close", () => {
-      const [start, end] = dialog.returnValue.split("/").map(parseIsoDate);
-      if (start && end) picker.committed = { start, end };
+    // Saved, the range picked is kept; cancelled, the last one saved comes back when it opens
+    // again, leaving what's shown as it is while the dialog fades out
+    dialog.addEventListener("close", () => keepConfirmed(picker));
+    // Before it's shown, so nothing in it moves as it opens. The range saved is kept here too, as
+    // it can open again before the closing's `close` event, and on `close`, as a page may clear
+    // returnValue after reading it there.
+    dialog.addEventListener("beforetoggle", (event) => {
+      if ((event as ToggleEvent).newState !== "open") return;
+      keepConfirmed(picker);
       reset(picker);
     });
 

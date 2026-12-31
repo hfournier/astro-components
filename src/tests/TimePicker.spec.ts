@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./support/a11y-fixture";
 import {
   box,
+  closeAndReopen,
   css,
   elevation,
   expectFocusRing,
@@ -178,6 +179,21 @@ test.describe("TimePicker: opening and closing", () => {
     expect(await returnValue(page, "vertical")).toBe("");
     await open(page, "vertical");
     expect(await shown(page, "vertical")).toBe("07:30");
+  });
+
+  test("closed and opened again straight away, it opens on the last time confirmed, the hour focused", async ({
+    page,
+  }) => {
+    await open(page, "vertical");
+    await number(page, "vertical", 9).click();
+    await closeAndReopen(part(page, "vertical", "cancel"));
+    expect(await shown(page, "vertical")).toBe("07:30");
+    await expect(part(page, "vertical", "hour")).toBeFocused();
+
+    await number(page, "vertical", 4).click();
+    await closeAndReopen(part(page, "vertical", "confirm"));
+    expect(await shown(page, "vertical")).toBe("04:30");
+    await expect(part(page, "vertical", "hour")).toBeFocused();
   });
 
   test("closing leaves the time shown as it fades out, and it opens again on the last one confirmed", async ({

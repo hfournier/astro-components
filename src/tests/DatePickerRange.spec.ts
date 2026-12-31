@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./support/a11y-fixture";
 import {
   box,
+  closeAndReopen,
   css,
   elevation,
   expectFocusRing,
@@ -131,6 +132,31 @@ test.describe("DatePickerRange: opening and closing", () => {
     expect(await returnValue(page, "value")).toBe("");
     await open(page, "value");
     expect(await headline(page, "value")).toBe("Aug 17 – Sep 5, 2023");
+  });
+
+  test("closed and opened again straight away, it opens on the last range saved, its start focused", async ({
+    page,
+  }) => {
+    await open(page, "value");
+    await day(page, "value", "2023-08-25").click();
+    await closeAndReopen(visiblePart(page, "value", "cancel"));
+    expect(await focusedDate(page)).toBe("2023-08-17");
+    expect(await headline(page, "value")).toBe("Aug 17 – Sep 5, 2023");
+
+    await day(page, "value", "2023-08-22").click();
+    await day(page, "value", "2023-08-24").click();
+    await closeAndReopen(visiblePart(page, "value", "confirm"));
+    expect(await focusedDate(page)).toBe("2023-08-22");
+    expect(await headline(page, "value")).toBe("Aug 22 – 24, 2023");
+  });
+
+  test("closing leaves the range shown as it fades out", async ({ page }) => {
+    await open(page, "value");
+    await day(page, "value", "2023-08-25").click();
+    await visiblePart(page, "value", "cancel").click();
+    await expect(dialog(page, "value")).toBeHidden();
+    // Nothing snapped back while the dialog faded
+    expect(await headline(page, "value")).toBe("Aug 25, 2023 – End date");
   });
 });
 
@@ -712,6 +738,35 @@ test.describe("DatePickerRange: the date input", () => {
     await open(page, "value");
     await expect(part(page, "value", "months")).toBeVisible();
     expect(await headline(page, "value")).toBe("Aug 17 – Sep 5, 2023");
+  });
+
+  test("closed from the input and opened again straight away, it's back in the calendar, focused", async ({
+    page,
+  }) => {
+    await open(page, "value");
+    await press(page, part(page, "value", "to-input"));
+    await field(page, "value", "end").fill("09/10/2023");
+    await closeAndReopen(visiblePart(page, "value", "cancel"));
+    expect(await focusedDate(page)).toBe("2023-08-17");
+    expect(await headline(page, "value")).toBe("Aug 17 – Sep 5, 2023");
+
+    await press(page, part(page, "value", "to-input"));
+    await field(page, "value", "start").fill("08/22/2023");
+    await closeAndReopen(visiblePart(page, "value", "confirm"));
+    expect(await focusedDate(page)).toBe("2023-08-22");
+    expect(await headline(page, "value")).toBe("Aug 22 – Sep 5, 2023");
+  });
+
+  test("cancelling with a date half typed shows no error as it fades out", async ({
+    page,
+  }) => {
+    await open(page, "input");
+    await page.keyboard.type("08/1");
+    await page.keyboard.press("Escape");
+    await expect(dialog(page, "input")).toBeHidden();
+    await expect(field(page, "input", "start")).not.toHaveAttribute(
+      "aria-invalid"
+    );
   });
 
   test("its header is still 128px, the toggle at the headline's end", async ({

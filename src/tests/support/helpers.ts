@@ -63,6 +63,22 @@ export const settled = (page: Page) =>
   );
 
 /**
+ * Clicks a button that closes its dialog and opens the dialog again straight away, as a script
+ * can: before the closing's `close` event, which is waited for here.
+ */
+export const closeAndReopen = (button: Locator) =>
+  button.evaluate(async (el) => {
+    const dialog = el.closest("dialog")!;
+    const closed = new Promise((resolve) =>
+      dialog.addEventListener("close", resolve, { once: true })
+    );
+    (el as HTMLButtonElement).click();
+    if (dialog.open) throw new Error("The button didn't close its dialog");
+    dialog.showModal();
+    await closed;
+  });
+
+/**
  * Replaces every wavy progress indicator on the page with one undrawn copy of `root`, named
  * `name`, in `root`'s place, a few frames after the others have gone so nothing is still drawing.
  */
