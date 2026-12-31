@@ -27,9 +27,9 @@ type BaseOverlayProps = ComponentProps<typeof BaseOverlay>;
 // rendered in both places and the one that doesn't apply is display: none.
 //
 // The script draws the months in the browser, as only it knows today's date and the page's
-// locale, filling each as it scrolls near. Saving closes the dialog with the range as its
-// returnValue, written `YYYY-MM-DD/YYYY-MM-DD`; cancelling closes it with an empty one and puts
-// the last range saved back.
+// locale: it lists them as the picker first opens, and fills each as it scrolls near. Saving
+// closes the dialog with the range as its returnValue, written `YYYY-MM-DD/YYYY-MM-DD`;
+// cancelling closes it with an empty one and puts the last range saved back.
 //
 // Its mode toggle, the icon button at the headline's end, switches to M3's date range input,
 // where the dates are typed in two outlined text fields instead, and back; the range picked or
@@ -274,7 +274,8 @@ const confirmProps = {
     </div>
 
     {/* The months, scrolling, each under its subhead, as M3's range picker lists them. The script
-       lists every allowed month, and fills each with its days as it scrolls near. */}
+       lists every allowed month as the picker first opens, and fills each with its days as it
+       scrolls near. */}
     <div
       class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4"
       data-ac-date-picker-range-part="months"
@@ -749,8 +750,14 @@ const confirmProps = {
       "fast-spatial"
     );
     animateMotion(content, [{ opacity: 0 }, { opacity: 1 }], "fast-effects");
-    if (mode === "input") field(picker, "start").focus();
-    else dayButton(picker, picker.focused)?.focus({ preventScroll: true });
+    if (mode === "input") {
+      field(picker, "start").focus();
+      return;
+    }
+    dayButton(picker, picker.focused)?.focus({ preventScroll: true });
+    // Switched from the keyboard, WebKit scrolls the day into view all the same, in a list still
+    // short as the dialog grows, so the month goes back to the top before that's painted
+    requestAnimationFrame(() => scrollToFocused(picker));
   };
 
   // The range the dialog last closed with, if it was saved, is the one cancelling puts back
@@ -767,6 +774,49 @@ const confirmProps = {
     picker.mode = picker.initialMode;
     showMode(picker);
     draw(picker);
+  };
+
+  // Lists every allowed month, once, as the picker first opens: a list with no limits is 2,412
+  // months, too many to add to a page whose picker may never open. Each is empty until it scrolls
+  // near: its subhead, then a block as tall as its weeks, so the list's height, and where each
+  // month is in it, never change as they fill.
+  // M3's subhead: Title Small in on-surface-variant, 24px in from the grid, as Compose's.
+  const listMonths = (picker: Picker) => {
+    const months = part(picker, "months");
+    if (months.firstElementChild) return;
+    const observer = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          fillMonth(picker, entry.target as HTMLElement);
+          observer.unobserve(entry.target);
+        }),
+      { root: months, rootMargin: "100% 0px" }
+    );
+    months.append(
+      ...allowedMonths(picker.min, picker.max).map((month) => {
+        const section = document.createElement("div");
+        section.dataset.acDatePickerRangeMonth = monthKey(month);
+        const subhead = document.createElement("div");
+        subhead.id = `${picker.dialog.id}-month-${monthKey(month)}`;
+        subhead.className =
+          "h-12 ps-6 pt-5 pb-2 text-sm leading-5 font-medium tracking-[0.1px] text-(--theme-color-on-surface-variant)";
+        subhead.dataset.acDatePickerRangePart = "subhead";
+        subhead.textContent = formatDate(
+          picker.locale,
+          { ...month, day: 1 },
+          { month: "long", year: "numeric" }
+        );
+        const placeholder = document.createElement("div");
+        placeholder.className =
+          weekHeights[
+            weeksInMonth(month.year, month.month, picker.firstDayOfWeek)
+          ];
+        section.append(subhead, placeholder);
+        observer.observe(section);
+        return section;
+      })
+    );
   };
 
   const setUp = (dialog: HTMLDialogElement) => {
@@ -822,43 +872,6 @@ const confirmProps = {
       cell.setAttribute("title", names[index].long);
     });
 
-    // Every allowed month, empty until it scrolls near: its subhead, then a block as tall as its
-    // weeks, so the list's height, and where each month is in it, never change as they fill.
-    // M3's subhead: Title Small in on-surface-variant, 24px in from the grid, as Compose's.
-    const months = part(picker, "months");
-    const observer = new IntersectionObserver(
-      (entries) =>
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          fillMonth(picker, entry.target as HTMLElement);
-          observer.unobserve(entry.target);
-        }),
-      { root: months, rootMargin: "100% 0px" }
-    );
-    months.append(
-      ...allowedMonths(picker.min, picker.max).map((month) => {
-        const section = document.createElement("div");
-        section.dataset.acDatePickerRangeMonth = monthKey(month);
-        const subhead = document.createElement("div");
-        subhead.id = `${dialog.id}-month-${monthKey(month)}`;
-        subhead.className =
-          "h-12 ps-6 pt-5 pb-2 text-sm leading-5 font-medium tracking-[0.1px] text-(--theme-color-on-surface-variant)";
-        subhead.dataset.acDatePickerRangePart = "subhead";
-        subhead.textContent = formatDate(
-          locale,
-          { ...month, day: 1 },
-          { month: "long", year: "numeric" }
-        );
-        const placeholder = document.createElement("div");
-        placeholder.className =
-          weekHeights[
-            weeksInMonth(month.year, month.month, picker.firstDayOfWeek)
-          ];
-        section.append(subhead, placeholder);
-        observer.observe(section);
-        return section;
-      })
-    );
     for (const which of ["start", "end"] as const) {
       const input = field(picker, which);
       // The pattern is each field's placeholder once it's focused, as Compose's, and its helper
@@ -883,6 +896,8 @@ const confirmProps = {
         if (event.key === "Enter") settleField(picker, which);
       });
     }
+    // Its button can open it before this script runs, with no `beforetoggle` left to hear
+    if (dialog.open) listMonths(picker);
     showMode(picker);
     draw(picker);
 
@@ -908,6 +923,7 @@ const confirmProps = {
     dialog.addEventListener("beforetoggle", (event) => {
       if ((event as ToggleEvent).newState !== "open") return;
       keepConfirmed(picker);
+      listMonths(picker);
       reset(picker);
     });
 
