@@ -20,13 +20,11 @@ Nothing here has been implemented. Each change still needs its spec run in all t
 
 ### The support bar this review assumes
 
-No ADR sets a browser baseline. The code already sets one in practice: it relies on invoker commands (`commandfor`), anchor positioning, `@starting-style`, `transition-behavior: allow-discrete` and `field-sizing`, and it uses `scroll-state()` container queries and `interpolate-size` as Chromium-only enhancements (the scroll-state variants in `theme.css`, `Fab`). Its comments also work around single-engine bugs (Firefox's right-to-left `position-area`, WebKit's focus return). This review judges each feature in three tiers:
+ADR-0054, written after this review, sets the browsers the components target. When this was written, no ADR did, but the code already set a baseline in practice: it relies on invoker commands (`commandfor`), anchor positioning, `@starting-style`, `transition-behavior: allow-discrete` and `field-sizing`, and it uses `scroll-state()` container queries and `interpolate-size` as Chromium-only enhancements (the scroll-state variants in `theme.css`, `Fab`). Its comments also work around single-engine bugs (Firefox's right-to-left `position-area`, WebKit's focus return). This review judges each feature in three tiers:
 
 - **All three engines.** Safe to replace JS outright.
 - **Two engines, or all three only recently.** Replace the JS where the feature exists, and keep a feature-detected fallback until the third engine ships.
 - **Chromium only.** An enhancement at most. The JS stays, so the page carries more code, not less.
-
-Recording this as an ADR ("evergreen engines; a feature in one engine is an enhancement with a fallback") would settle future decisions of this kind.
 
 ### Prioritised summary
 

@@ -20,6 +20,17 @@ Single-context: one `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agent
 
 `docs/m3-documentation-links.md` lists every page on m3.material.io. Check it for the page that settles a design or implementation question. The pages render client-side, so read them with Playwright rather than a plain fetch, including image alt text, which often carries guidance the prose doesn't.
 
+### Modern Web Guidance
+
+Before writing or changing a component's script, or using a newer browser feature, search Chrome's Modern Web Guidance for the task, then read the guides that fit:
+
+```sh
+pnpm dlx modern-web-guidance@latest search "dismiss dialog on outside click" --telemetry=false
+pnpm dlx modern-web-guidance@latest retrieve light-dismiss-a-dialog --telemetry=false
+```
+
+Treat a guide as a second opinion, even where it says "MANDATORY": the M3 Specs and this repo's ADRs win. Its browser support advice assumes older browsers than ours, so follow ADR-0054 instead (current browsers, no polyfills). Keep project details out of the search text.
+
 ## Package manager
 
 This repo uses `pnpm`. Use `pnpm <script>` (e.g. `pnpm test`, `pnpm dev`) and `pnpm dlx` in place of `npm run` / `npx`.
