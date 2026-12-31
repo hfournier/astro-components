@@ -1301,7 +1301,7 @@ test.describe("TimePicker: input", () => {
   test("closing with Escape leaves an emptied field empty as it fades out", async ({
     page,
   }) => {
-    const hour = part(page, "input", "hour-input");
+    const hour = input(page, "input", "hour");
     await open(page, "input");
     await page.keyboard.press("Backspace");
     await expect(hour).toHaveValue("");
@@ -1315,7 +1315,7 @@ test.describe("TimePicker: input", () => {
   test("closing with Escape on a 0 starting an hour shows no error as it fades out", async ({
     page,
   }) => {
-    const hour = part(page, "input", "hour-input");
+    const hour = input(page, "input", "hour");
     await open(page, "input");
     await page.keyboard.type("0");
     await page.keyboard.press("Escape");
