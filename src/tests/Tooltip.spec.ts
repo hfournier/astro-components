@@ -41,6 +41,13 @@ const persistentTrigger = (page: Page) =>
   });
 const persistentTooltip = (page: Page) =>
   tooltipCase(page, "rich-persistent").locator("[data-ac-tooltip-rich]");
+// Pins the element near the window's top, as its case is last on the page, so its tooltip has room
+// below and doesn't flip
+const pinPersistentTrigger = (page: Page) =>
+  persistentTrigger(page).evaluate((el) => {
+    el.style.position = "fixed";
+    el.style.top = "100px";
+  });
 
 const isOpen = (tooltip: Locator) =>
   tooltip.evaluate((el) => el.matches(":popover-open"));
@@ -509,12 +516,7 @@ test.describe("Tooltip", () => {
     test("sits 4px below its element, whether its element or the page opened it", async ({
       page,
     }) => {
-      // the element pinned near the window's top, as the case is last on the page, so the
-      // tooltip has room below and doesn't flip
-      await persistentTrigger(page).evaluate((el) => {
-        el.style.position = "fixed";
-        el.style.top = "100px";
-      });
+      await pinPersistentTrigger(page);
       await persistentTrigger(page).click();
       await expect(persistentTooltip(page)).toBeVisible();
       await expectBelow(persistentTrigger(page), persistentTooltip(page));
@@ -530,6 +532,22 @@ test.describe("Tooltip", () => {
       // still its element's: a click on it closes it, rather than light dismiss reopening it
       await persistentTrigger(page).click();
       await expect.poll(() => isOpen(persistentTooltip(page))).toBe(false);
+    });
+
+    test("sits below its element when the page opens it straight after a click closed it", async ({
+      page,
+    }) => {
+      await pinPersistentTrigger(page);
+      await persistentTrigger(page).click();
+      await expect(persistentTooltip(page)).toBeVisible();
+
+      // in one task, so nothing the click left for later has run
+      await persistentTrigger(page).evaluate((el: HTMLButtonElement) => {
+        el.click();
+        (el.popoverTargetElement as HTMLElement).showPopover();
+      });
+      await expect(persistentTooltip(page)).toBeVisible();
+      await expectBelow(persistentTrigger(page), persistentTooltip(page));
     });
 
     test("Escape closes it, and a second click on its element does too", async ({
