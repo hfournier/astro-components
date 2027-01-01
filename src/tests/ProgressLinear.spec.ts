@@ -548,3 +548,68 @@ test.describe("ProgressLinear props", () => {
     );
   });
 });
+
+// Windows contrast themes, which replace every color that isn't a system color (ADR-0055)
+test.describe("ProgressLinear: forced colors", () => {
+  test.use({
+    contextOptions: { forcedColors: "active", reducedMotion: "reduce" },
+  });
+
+  test.beforeEach(({ page }) => page.goto("/tests/progress-linear"));
+
+  test("the active indicator is filled, flat or wavy, and the track outlined", async ({
+    page,
+  }) => {
+    const highlight = await resolvedColor(page, "Highlight");
+    const flat = indicator(page, "determinate", "Uploading photos");
+    expect(
+      await style(part(flat, "active-indicator").first(), "background-color")
+    ).toBe(highlight);
+    expect(await style(part(flat, "stop-indicator"), "background-color")).toBe(
+      highlight
+    );
+    expect(
+      await part(flat, "track")
+        .first()
+        .evaluate((el) => {
+          const { borderTopWidth, borderTopColor } = getComputedStyle(
+            el,
+            "::before"
+          );
+          return [borderTopWidth, borderTopColor];
+        })
+    ).toEqual(["1px", await resolvedColor(page, "CanvasText")]);
+    expect(
+      await style(
+        wave(indicator(page, "wavy", "Wavy, halfway")).first(),
+        "stroke"
+      )
+    ).toBe(highlight);
+  });
+
+  test("in a button, the active indicator is the button's text color", async ({
+    page,
+  }) => {
+    const buttonText = await resolvedColor(page, "ButtonText");
+    expect(
+      await style(
+        part(
+          indicator(page, "in-button", "Uploading, 40%"),
+          "active-indicator"
+        ).first(),
+        "background-color"
+      )
+    ).toBe(buttonText);
+    expect(
+      await style(
+        wave(indicator(page, "in-button", "Uploading, wavy")).first(),
+        "stroke"
+      )
+    ).toBe(
+      await style(
+        section(page, "in-button").getByRole("button").last(),
+        "color"
+      )
+    );
+  });
+});

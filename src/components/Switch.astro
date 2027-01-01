@@ -42,7 +42,7 @@ const isBare = Tag === "span";
   class:list={twMerge(
     "inline-flex cursor-pointer items-center gap-4 align-middle text-base leading-6 tracking-[0.5px]",
     // M3: a disabled label is on-surface at 38%
-    "has-disabled:cursor-default has-disabled:text-(--theme-color-on-surface)/38",
+    "has-disabled:cursor-default has-disabled:text-(--theme-color-on-surface)/38 forced-colors:has-disabled:text-[GrayText]",
     classList
   )}
   data-ac-switch
@@ -243,6 +243,44 @@ const isBare = Tag === "span";
   /* Scoped under the label to outrank its :hover and :active */
   label[data-ac-switch] input:disabled ~ [data-ac-switch-part="state-layer"] {
     opacity: 0;
+  }
+
+  /* Forced colors replace the track's and handle's fills, so there the roles they draw from are
+     system colors, in every state (ADR-0055) */
+  @media (forced-colors: active) {
+    [data-ac-switch] {
+      --ac-switch-disabled-track: GrayText;
+      --ac-switch-disabled: GrayText;
+    }
+
+    [data-ac-switch-part="target"] {
+      --theme-color-outline: ButtonText;
+      --theme-color-on-surface-variant: ButtonText;
+      --theme-color-surface-container-highest: Canvas;
+      --theme-color-surface: Canvas;
+      --theme-color-primary: Highlight;
+      --theme-color-on-primary: HighlightText;
+      --theme-color-primary-container: HighlightText;
+      --theme-color-on-primary-container: Highlight;
+    }
+
+    /* The mode would draw a transparent border in the text's color */
+    input:checked ~ [data-ac-switch-part="track"] {
+      border-color: Highlight;
+    }
+
+    input:disabled ~ [data-ac-switch-part="track"] {
+      background-color: Canvas;
+    }
+
+    input:disabled:checked ~ [data-ac-switch-part="track"] {
+      border-color: GrayText;
+      background-color: GrayText;
+    }
+
+    input:disabled ~ * [data-ac-switch-icon="unselected"] {
+      color: Canvas;
+    }
   }
 
   /* ADR-0018: the handle and state layer move and resize on fast spatial, so they briefly

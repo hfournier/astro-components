@@ -405,3 +405,28 @@ test.describe("RadioButton", () => {
     });
   });
 });
+
+// Windows contrast themes, which replace every color that isn't a system color (ADR-0055)
+test.describe("RadioButton: forced colors", () => {
+  test.use({
+    contextOptions: { forcedColors: "active", reducedMotion: "reduce" },
+  });
+
+  test.beforeEach(({ page }) => page.goto("/tests/radio-button"));
+
+  for (const [caseId, name, color] of [
+    ["states", "Chimes", "Highlight"],
+    ["disabled", "Selected", "GrayText"],
+  ] as const) {
+    test(`${caseId}: the selected one's dot shows`, async ({ page }) => {
+      const input = radio(page, caseId, name);
+      const expected = await resolvedColor(page, color);
+      expect(await style(part(input, "dot"), "background-color")).toBe(
+        expected
+      );
+      expect(await style(part(input, "icon"), "border-top-color")).toBe(
+        expected
+      );
+    });
+  }
+});

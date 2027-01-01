@@ -408,3 +408,41 @@ test.describe("Checkbox", () => {
     });
   });
 });
+
+// Windows contrast themes, which replace every color that isn't a system color (ADR-0055)
+test.describe("Checkbox: forced colors", () => {
+  test.use({
+    contextOptions: { forcedColors: "active", reducedMotion: "reduce" },
+  });
+
+  test.beforeEach(({ page }) => page.goto("/tests/checkbox"));
+
+  for (const [caseId, off, on, mark] of [
+    ["states", "ButtonText", "Highlight", "HighlightText"],
+    ["error", "ButtonText", "Highlight", "HighlightText"],
+    ["disabled", "GrayText", "GrayText", "Canvas"],
+  ] as const) {
+    test(`${caseId}: a selected or indeterminate box is filled, with its mark over it`, async ({
+      page,
+    }) => {
+      const unselected = part(
+        checkbox(page, caseId, "Unselected"),
+        "container"
+      );
+      expect(await style(unselected, "border-top-color")).toBe(
+        await resolvedColor(page, off)
+      );
+      for (const name of ["Selected", "Indeterminate"]) {
+        const input = checkbox(page, caseId, name);
+        expect(await style(part(input, "container"), "background-color")).toBe(
+          await resolvedColor(page, on)
+        );
+        for (const line of await markLines(input).all()) {
+          expect(await style(line, "stroke")).toBe(
+            await resolvedColor(page, mark)
+          );
+        }
+      }
+    });
+  }
+});

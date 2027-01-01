@@ -1456,3 +1456,48 @@ const resolvedEasing = (page: Page, property: string) =>
     probe.remove();
     return resolved;
   }, property);
+
+// Windows contrast themes, which replace every color that isn't a system color (ADR-0055)
+test.describe("Slider: forced colors", () => {
+  test.use({
+    contextOptions: { forcedColors: "active", reducedMotion: "reduce" },
+  });
+
+  test.beforeEach(({ page }) => page.goto("/tests/slider"));
+
+  for (const [caseId, name, line, fill, onFill] of [
+    ["stops", "Every 10", "ButtonText", "Highlight", "HighlightText"],
+    ["disabled", "Disabled", "GrayText", "GrayText", "Canvas"],
+  ] as const) {
+    test(`${caseId}: the handle, both tracks and their stops show`, async ({
+      page,
+    }) => {
+      const input = slider(page, caseId, name);
+      const lineColor = await resolvedColor(page, line);
+      const active = part(input, "active-track");
+      const inactive = part(input, "inactive-track");
+      expect(await css(part(input, "handle"), "background-color")).toBe(
+        lineColor
+      );
+      expect(await css(active, "background-color")).toBe(
+        await resolvedColor(page, fill)
+      );
+      expect(
+        await inactive.evaluate((el) => {
+          const { borderTopWidth, borderTopColor } = getComputedStyle(
+            el,
+            "::before"
+          );
+          return [borderTopWidth, borderTopColor];
+        })
+      ).toEqual(["1px", lineColor]);
+      const stop = (track: Locator) =>
+        css(
+          track.locator('[data-ac-slider-part="stop"]').first(),
+          "background-color"
+        );
+      expect(await stop(active)).toBe(await resolvedColor(page, onFill));
+      expect(await stop(inactive)).toBe(lineColor);
+    });
+  }
+});
