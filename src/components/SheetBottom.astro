@@ -113,7 +113,7 @@ const heightClasses = hasHalfHeight
   <BaseWrapper
     {bgColor}
     class:list={[
-      "flex flex-col overflow-hidden rounded-t-[28px] shadow-theme-elevation-1",
+      "flex flex-col overflow-hidden rounded-t-[28px] shadow-theme-elevation-1 forced-edge",
       heightClasses,
     ]}
   >
@@ -132,7 +132,7 @@ const heightClasses = hasHalfHeight
             data-ac-sheet-bottom-handle
             {...handleAttrs}
           >
-            <span class="block h-1 w-8 rounded-full bg-(--theme-color-on-bg-variant)/40 group-focus-visible:ring-3 group-focus-visible:ring-(--theme-color-focus-ring-on-bg) group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-(--theme-color-wrapper-bg) group-focus-visible:forced-focus-ring" />
+            <span class="block h-1 w-8 rounded-full bg-(--theme-color-on-bg-variant)/40 forced-colors:bg-[ButtonText] group-focus-visible:ring-3 group-focus-visible:ring-(--theme-color-focus-ring-on-bg) group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-(--theme-color-wrapper-bg) group-focus-visible:forced-focus-ring" />
           </button>
         </Header>
       )

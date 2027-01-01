@@ -94,7 +94,7 @@ if (isActionOnNewLine && !hasAction) {
     // SnackbarTokens). A manual popover, fixed to the bottom of the window, 12px from its edges
     // (Compose's SnackbarHost). Below medium it spans the window, as M3's compact layout does; from
     // medium up it fits its text, up to Compose's 600px, at the start.
-    "fixed inset-auto m-0 overflow-visible rounded-sm border-0 p-0 shadow-theme-elevation-3",
+    "fixed inset-auto m-0 overflow-visible rounded-sm border-0 p-0 shadow-theme-elevation-3 forced-edge",
     // From medium up it starts past a navigation rail or drawer (the script sets the start)
     "inset-s-[calc(12px+var(--ac-snackbar-start,0px))] inset-e-3 w-auto max-w-150 medium:inset-e-auto medium:w-max medium:max-w-[min(600px,100%-24px-var(--ac-snackbar-start,0px))]",
     // above a navigation bar or FAB (the script sets the lift), and the device's bottom safe area

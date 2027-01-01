@@ -23,7 +23,7 @@ const { icon, label, class: classList, ...attrs } = Astro.props;
   {icon}
   class={twMerge(
     // no border: a filled Button draws one in its container color, which would add 1px to the padding
-    "border-0 bg-(--ac-fab-menu-container) text-(--ac-fab-menu-on-container)",
+    "border-0 bg-(--ac-fab-menu-container) text-(--ac-fab-menu-on-container) forced-edge",
     // elevation 3, hovered too (Button raises a filled button to 1 on hover)
     "shadow-theme-elevation-3 not-disabled:hover:shadow-theme-elevation-3",
     // Opening, each fades in and grows in width from the menu's aligned edge (FabMenu's clip

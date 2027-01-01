@@ -125,7 +125,10 @@ const randomId = crypto.randomUUID();
        sits in the DOM, not from what it's drawn over. */}
   <BaseWrapper
     {bgColor}
-    class:list={["[anchor-name:var(--ac-anchorname-overlay)]", classList]}
+    class:list={[
+      "forced-edge [anchor-name:var(--ac-anchorname-overlay)]",
+      classList,
+    ]}
   >
     <slot />
   </BaseWrapper>

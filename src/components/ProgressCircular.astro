@@ -117,7 +117,8 @@ const stroke =
     <circle
       class:list={[
         stroke,
-        "stroke-(--theme-color-secondary-container) in-data-ac-base-button:invisible opacity-[clamp(0,var(--ac-progress-circular-track)*1e6,1)] [stroke-dasharray:calc(max(0,var(--ac-progress-circular-track))*1px)_calc(var(--ac-progress-circular-circumference)*1px)] [stroke-dashoffset:calc((var(--ac-progress-circular-active)+var(--ac-progress-circular-space))*-1px)]",
+        // Thin in forced colors, so the track isn't told from the active indicator by color alone
+        "stroke-(--theme-color-secondary-container) forced-colors:stroke-[CanvasText] forced-colors:stroke-[1px] in-data-ac-base-button:invisible opacity-[clamp(0,var(--ac-progress-circular-track)*1e6,1)] [stroke-dasharray:calc(max(0,var(--ac-progress-circular-track))*1px)_calc(var(--ac-progress-circular-circumference)*1px)] [stroke-dashoffset:calc((var(--ac-progress-circular-active)+var(--ac-progress-circular-space))*-1px)]",
       ]}
       cx={side / 2}
       cy={side / 2}
@@ -130,7 +131,7 @@ const stroke =
       <path
         class:list={[
           stroke,
-          "stroke-(--theme-color-primary) in-data-ac-base-button:stroke-current [stroke-linejoin:round]",
+          "stroke-(--theme-color-primary) in-data-ac-base-button:stroke-current forced-colors:not-in-data-ac-base-button:stroke-[Highlight] [stroke-linejoin:round]",
         ]}
         data-ac-progress-circular-part="active-indicator"
       ></path>
@@ -139,7 +140,7 @@ const stroke =
       <circle
         class:list={[
           stroke,
-          "stroke-(--theme-color-primary) in-data-ac-base-button:stroke-current opacity-[clamp(0,var(--ac-progress-circular-fill)*1e6,1)] [stroke-dasharray:calc(var(--ac-progress-circular-active)*1px)_calc(var(--ac-progress-circular-circumference)*1px)]",
+          "stroke-(--theme-color-primary) in-data-ac-base-button:stroke-current forced-colors:not-in-data-ac-base-button:stroke-[Highlight] opacity-[clamp(0,var(--ac-progress-circular-fill)*1e6,1)] [stroke-dasharray:calc(var(--ac-progress-circular-active)*1px)_calc(var(--ac-progress-circular-circumference)*1px)]",
         ]}
         cx={side / 2}
         cy={side / 2}

@@ -88,7 +88,7 @@ const textPadding = [subhead && "pt-1", hasActions && "pb-3"];
         // text, M3 leaves 8px: pass `mb-2` (`mt-2` below). It flips to the other side or shifts
         // sideways to stay in the viewport. A popover, so it sits in the top layer, above
         // anything its element's stacking context would put it under.
-        "inset-auto m-0 [position-anchor:auto] min-h-6 w-max max-w-50 min-w-10 overflow-visible rounded-sm border-0 px-2 py-1",
+        "inset-auto m-0 [position-anchor:auto] min-h-6 w-max max-w-50 min-w-10 overflow-visible rounded-sm border-0 px-2 py-1 forced-edge",
         "bg-(--theme-color-inverse-surface) text-center text-xs leading-4 font-normal tracking-[0.4px] text-(--theme-color-inverse-on-surface)",
         placement === "above"
           ? "mb-1 [position-area:top] [position-try-fallbacks:top_span-left,top_span-right,flip-block]"
@@ -121,7 +121,7 @@ const textPadding = [subhead && "pt-1", hasActions && "pb-3"];
     class={twMerge(
       // M3 rich tooltip: corner medium, centered below its element, as M3 allows on desktop. A
       // popover, so it sits in the top layer.
-      "inset-auto m-0 mt-1 [position-anchor:auto] min-h-6 w-max max-w-80 min-w-10 overflow-visible rounded-xl border-0 px-4 pt-3 pb-2 text-left shadow-theme-elevation-2",
+      "inset-auto m-0 mt-1 [position-anchor:auto] min-h-6 w-max max-w-80 min-w-10 overflow-visible rounded-xl border-0 px-4 pt-3 pb-2 text-left shadow-theme-elevation-2 forced-edge",
       "text-(--theme-color-on-surface-variant)",
       "[position-area:bottom] [position-try-fallbacks:bottom_span-left,bottom_span-right,flip-block]",
       // bridges the 4px gap, so the pointer can move onto the tooltip without it closing

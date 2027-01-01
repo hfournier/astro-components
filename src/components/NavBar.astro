@@ -45,7 +45,7 @@ const itemWidths = `--ac-nav-bar-item-width: calc(${groupShare}% / ${itemCount})
      It's at least 64px high, and grows when a label wraps or the text is larger. */}
 <BaseWrapper
   class:list={twMerge(
-    "fixed inset-x-0 bottom-0 z-30 box-content pb-[env(safe-area-inset-bottom)]",
+    "fixed inset-x-0 bottom-0 z-30 box-content pb-[env(safe-area-inset-bottom)] forced-edge",
     classList
   )}
   {bgColor}

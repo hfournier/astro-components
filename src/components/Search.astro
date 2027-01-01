@@ -95,7 +95,7 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
       // M3's state layer, on-surface: 8% hovered, 10% pressed
       "before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:bg-(--theme-color-on-surface) before:opacity-0 hover:before:opacity-8 active:before:opacity-10 motion-safe:before:transition-opacity",
       // M3's focus indicator: 3px, 2px outside the bar, while its input has keyboard focus
-      "outline-offset-2 outline-(--theme-color-focus-ring-on-bg) has-[[data-ac-search-part=bar-input]:focus-visible]:outline-3",
+      "outline-offset-2 outline-(--theme-color-focus-ring-on-bg) has-[[data-ac-search-part=bar-input]:focus-visible]:outline-3 not-has-[[data-ac-search-part=bar-input]:focus-visible]:forced-edge",
     ]}
     style={`anchor-name: ${anchor}`}
     data-ac-search-part="bar"
@@ -163,7 +163,7 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
             "medium:backdrop:bg-(--theme-color-scrim)/32 medium:backdrop:opacity-100 medium:data-ac-search-closing:backdrop:opacity-0 motion-safe:medium:starting:open:backdrop:opacity-0 motion-safe:backdrop:transition-opacity",
           ]
         : // M3's Specs: one surface-container-high surface; docked, with 28px corners
-          "bg-(--theme-color-surface-container-high) medium:rounded-[28px]",
+          "bg-(--theme-color-surface-container-high) medium:rounded-[28px] medium:forced-colors:border",
     ]}
     id={viewId}
     style={`position-anchor: ${anchor}`}
@@ -179,7 +179,7 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
       class:list={[
         "flex shrink-0 items-center ps-1 pe-1 has-[[data-ac-search-part=clear][hidden]]:pe-3",
         isContained
-          ? "z-1 mx-3 my-2 h-14 rounded-[28px] bg-(--theme-color-surface-container-high) max-medium:sticky max-medium:top-2 medium:m-0"
+          ? "z-1 mx-3 my-2 h-14 rounded-[28px] bg-(--theme-color-surface-container-high) max-medium:sticky max-medium:top-2 medium:m-0 forced-edge"
           : "h-18 border-b border-(--theme-color-outline) medium:h-14",
       ]}
       data-ac-search-part="header"
@@ -227,7 +227,7 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
       class:list={[
         "flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain",
         isContained
-          ? "[--ac-list-item-container:var(--theme-color-surface-container-low)] [--theme-color-wrapper-bg:var(--theme-color-surface-container-low)] max-medium:flex-none max-medium:overflow-visible medium:mt-0.5 medium:rounded-xl medium:bg-(--theme-color-surface-container-high) medium:[--ac-list-item-container:var(--theme-color-surface-container-high)] medium:[--theme-color-wrapper-bg:var(--theme-color-surface-container-high)]"
+          ? "[--ac-list-item-container:var(--theme-color-surface-container-low)] [--theme-color-wrapper-bg:var(--theme-color-surface-container-low)] max-medium:flex-none max-medium:overflow-visible medium:mt-0.5 medium:rounded-xl medium:bg-(--theme-color-surface-container-high) medium:forced-colors:border medium:[--ac-list-item-container:var(--theme-color-surface-container-high)] medium:[--theme-color-wrapper-bg:var(--theme-color-surface-container-high)]"
           : "[--ac-list-item-container:var(--theme-color-surface-container-high)] [--theme-color-wrapper-bg:var(--theme-color-surface-container-high)]",
       ]}
       id={resultsId}

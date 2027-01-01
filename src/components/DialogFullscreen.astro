@@ -66,6 +66,8 @@ const confirmProps = {
     "max-medium:size-full",
     // Medium and up: M3's basic dialog, as Dialog, on Surface Container High
     "medium:max-h-[calc(100dvh-3rem)] medium:max-w-140 medium:min-w-70 medium:rounded-[28px] medium:[--theme-color-wrapper-bg:var(--theme-color-surface-container-high)]",
+    // Forced colors: an edge its pinned header and footer don't cover (see forced-edge in theme.css)
+    "medium:forced-colors:border",
     classList
   )}
   overlayClass={twMerge(

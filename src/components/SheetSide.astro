@@ -106,11 +106,11 @@ const modalClasses = isModal && [
 // Detached, it's rounded all round (M3 corner large). Docked, a modal sheet rounds its inner
 // edge and sits at elevation 1; a standard one has a divider on its inner edge instead.
 const shapeClasses = isDetached
-  ? ["rounded-2xl", isModal && "shadow-theme-elevation-1"]
+  ? ["rounded-2xl forced-edge", isModal && "shadow-theme-elevation-1"]
   : isModal
     ? [
         { start: "rounded-e-2xl", end: "rounded-s-2xl" }[edge],
-        "shadow-theme-elevation-1",
+        "shadow-theme-elevation-1 forced-edge",
       ]
     : {
         start: "border-e border-(--theme-color-outline-variant)",
