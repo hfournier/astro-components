@@ -197,6 +197,14 @@ if (isActionOnNewLine && !hasAction) {
     document.querySelector<HTMLElement>("[data-ac-snackbar]:popover-open");
   // Snackbars asked to show while another was showing, in order
   const queue: HTMLElement[] = [];
+  // Shows the next one waiting that's still on the page. `toggle` comes after the hiding, so the
+  // page may have shown another by then, and those waiting keep their turn.
+  const showNext = () => {
+    if (openSnackbar()) return;
+    let next = queue.shift();
+    while (next && !next.isConnected) next = queue.shift();
+    next?.showPopover();
+  };
 
   const isFixed = (element: Element | null) => {
     for (let el = element; el; el = el.parentElement) {
@@ -282,7 +290,7 @@ if (isActionOnNewLine && !hasAction) {
     // what's holding it open: the pointer over it, and focus in it
     let isHovered = false;
     let isFocused = false;
-    // where focus came from, to go back to once it hides
+    // where focus last came from, to go back to once it hides
     let returnFocusTo: HTMLElement | null = null;
 
     const startCountdown = () => {
@@ -333,9 +341,7 @@ if (isActionOnNewLine && !hasAction) {
     snackbar.addEventListener("toggle", (event) => {
       if ((event as ToggleEvent).newState === "open") return;
       if (live) live.textContent = "";
-      // the next one waiting shows once this one hides
-      const next = queue.shift();
-      if (next?.isConnected) next.showPopover();
+      showNext();
     });
 
     snackbar.addEventListener("pointerenter", () => {
@@ -348,11 +354,7 @@ if (isActionOnNewLine && !hasAction) {
     });
     snackbar.addEventListener("focusin", (event) => {
       const from = event.relatedTarget;
-      if (
-        !returnFocusTo &&
-        from instanceof HTMLElement &&
-        !snackbar.contains(from)
-      ) {
+      if (from instanceof HTMLElement && !snackbar.contains(from)) {
         returnFocusTo = from;
       }
       isFocused = true;
@@ -381,9 +383,9 @@ if (isActionOnNewLine && !hasAction) {
   });
 
   // M3: a shortcut moves focus to a snackbar with actions. Alt+G by its key's position, as macOS
-  // types a character for Option+G.
+  // types a character for Option+G. Not with Ctrl, which Windows adds for AltGr, a typing key.
   document.addEventListener("keydown", (event) => {
-    if (!event.altKey || event.code !== "KeyG") return;
+    if (!event.altKey || event.ctrlKey || event.code !== "KeyG") return;
     const target = openSnackbar()?.querySelector<HTMLElement>(
       "[data-ac-snackbar-part=action] :is(a[href], button:not(:disabled)), [data-ac-snackbar-part=close]"
     );
