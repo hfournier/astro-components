@@ -504,3 +504,90 @@ test.describe("queue", () => {
     await expect(snackbarOf(page, "snackbar-long")).toBeVisible();
   });
 });
+
+test.describe("with a modal dialog open", () => {
+  // Opens a modal dialog, holding the snackbars named, each with its live region
+  const openDialog = (page: Page, id: string, held: string[] = []) =>
+    page.evaluate(
+      ([dialogId, ids]) => {
+        const dialog = document.createElement("dialog");
+        dialog.id = dialogId;
+        dialog.setAttribute("aria-label", dialogId);
+        dialog.innerHTML = "<button>In the dialog</button>";
+        for (const each of ids) {
+          dialog.append(
+            document.getElementById(each)!,
+            document.querySelector(`[data-ac-snackbar-live="${each}"]`)!
+          );
+        }
+        document.body.append(dialog);
+        dialog.showModal();
+      },
+      [id, held] as const
+    );
+  const closeDialog = (page: Page, id: string) =>
+    page.evaluate(
+      (target) =>
+        (document.getElementById(target) as HTMLDialogElement).close(),
+      id
+    );
+  const showSnackbar = (page: Page, id: string) =>
+    page.evaluate(
+      (target) => document.getElementById(target)!.showPopover(),
+      id
+    );
+
+  test("one outside it waits until it closes, then can be used", async ({
+    page,
+  }) => {
+    await page.goto("/tests/snackbar");
+    await openDialog(page, "first");
+    await showSnackbar(page, "snackbar-action");
+    const snackbar = snackbarOf(page, "snackbar-action");
+    await expect(snackbar).toBeHidden();
+    await expect(liveOf(page, "snackbar-action")).toHaveText("");
+    await closeDialog(page, "first");
+    await expect(snackbar).toBeVisible();
+    await expect(liveOf(page, "snackbar-action")).toHaveText("Email deleted");
+    await snackbar.getByRole("button", { name: "Undo" }).click();
+    await expect(snackbar).toBeHidden();
+  });
+
+  test("one inside it shows ahead of those waiting, and goes as it closes", async ({
+    page,
+  }) => {
+    await page.goto("/tests/snackbar");
+    await openDialog(page, "first", ["snackbar-action"]);
+    await showSnackbar(page, "snackbar-close");
+    await showSnackbar(page, "snackbar-action");
+    await expect(snackbarOf(page, "snackbar-action")).toBeVisible();
+    await expect(snackbarOf(page, "snackbar-close")).toBeHidden();
+    await closeDialog(page, "first");
+    await expect(snackbarOf(page, "snackbar-close")).toBeVisible();
+    expect(
+      await snackbarOf(page, "snackbar-action").evaluate((el) =>
+        el.matches(":popover-open")
+      )
+    ).toBe(false);
+  });
+
+  test("the dialog opened last decides, wherever it is in the page", async ({
+    page,
+  }) => {
+    await page.goto("/tests/snackbar");
+    await openDialog(page, "first", ["snackbar-action"]);
+    await openDialog(page, "second");
+    await showSnackbar(page, "snackbar-action");
+    await expect(snackbarOf(page, "snackbar-action")).toBeHidden();
+    await closeDialog(page, "second");
+    await expect(snackbarOf(page, "snackbar-action")).toBeVisible();
+    await closeDialog(page, "first");
+    // and with the later one in the page opened first
+    await page.evaluate(() => {
+      (document.getElementById("second") as HTMLDialogElement).showModal();
+      (document.getElementById("first") as HTMLDialogElement).showModal();
+    });
+    await showSnackbar(page, "snackbar-action");
+    await expect(snackbarOf(page, "snackbar-action")).toBeVisible();
+  });
+});

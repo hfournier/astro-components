@@ -14,7 +14,8 @@ import { unwrapParagraph } from "../utils";
 // button and its action hide it. The script (below):
 //
 // - shows one at a time: one asked to show while another is showing waits its turn (M3: "Only one
-//   snackbar may be displayed at a time");
+//   snackbar may be displayed at a time"), and one outside an open modal dialog, which would make
+//   it inert, waits until the dialog closes;
 // - hides it after `duration`, paused while it's hovered or holds focus. M3 doesn't time out a
 //   snackbar with an action, so one with an action stays until it's acted on or closed;
 // - announces its text in a polite live region beside it, without moving focus;
@@ -195,16 +196,53 @@ if (isActionOnNewLine && !hasAction) {
     document.querySelectorAll<HTMLElement>("[data-ac-snackbar]");
   const openSnackbar = () =>
     document.querySelector<HTMLElement>("[data-ac-snackbar]:popover-open");
-  // Snackbars asked to show while another was showing, in order
+
+  // Dialogs in the order they opened, as an open modal one makes everything outside it inert, and
+  // the last to open is on top. `beforetoggle` doesn't bubble, hence the capture.
+  let dialogs: HTMLDialogElement[] = [];
+  document.addEventListener(
+    "beforetoggle",
+    ({ target, newState }) => {
+      if (!(target instanceof HTMLDialogElement)) return;
+      dialogs = dialogs.filter((dialog) => dialog !== target);
+      if (newState === "open") dialogs.push(target);
+    },
+    true
+  );
+  const isInert = (snackbar: HTMLElement) => {
+    const modals = [
+      ...document.querySelectorAll<HTMLDialogElement>("dialog:modal"),
+    ].sort((a, b) => dialogs.indexOf(a) - dialogs.indexOf(b));
+    const top = modals.at(-1);
+    return top !== undefined && !top.contains(snackbar);
+  };
+
+  // Snackbars asked to show while another was showing, or while a modal dialog made them inert, in
+  // order
   const queue: HTMLElement[] = [];
-  // Shows the next one waiting that's still on the page. `toggle` comes after the hiding, so the
-  // page may have shown another by then, and those waiting keep their turn.
+  // Shows the first one waiting that isn't inert, those before it keeping their turn. One that's
+  // gone from the page, or whose own dialog has closed, is dropped. `toggle` comes after the
+  // hiding, so the page may have shown another by then.
   const showNext = () => {
     if (openSnackbar()) return;
-    let next = queue.shift();
-    while (next && !next.isConnected) next = queue.shift();
+    const waiting = queue
+      .splice(0)
+      .filter((el) => el.isConnected && !el.closest("dialog:not([open])"));
+    const next = waiting.find((el) => !isInert(el));
+    queue.push(...waiting.filter((el) => el !== next));
     next?.showPopover();
   };
+  // A dialog closing takes the snackbar inside it along, and lets those waiting for it show
+  document.addEventListener(
+    "close",
+    ({ target }) => {
+      if (!(target instanceof HTMLDialogElement) || target.open) return;
+      const snackbar = openSnackbar();
+      if (snackbar && target.contains(snackbar)) snackbar.hidePopover();
+      else showNext();
+    },
+    true
+  );
 
   const isFixed = (element: Element | null) => {
     for (let el = element; el; el = el.parentElement) {
@@ -309,7 +347,7 @@ if (isActionOnNewLine && !hasAction) {
     snackbar.addEventListener("beforetoggle", (event) => {
       if ((event as ToggleEvent).newState === "open") {
         const other = openSnackbar();
-        if (other && other !== snackbar) {
+        if ((other && other !== snackbar) || isInert(snackbar)) {
           event.preventDefault();
           if (!queue.includes(snackbar)) queue.push(snackbar);
           return;

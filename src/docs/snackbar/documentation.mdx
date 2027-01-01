@@ -45,6 +45,8 @@ A snackbar is a manual popover. Show it with a button that has `commandfor` (its
 
 Only one shows at a time. A snackbar asked to show while another is showing waits, and shows once the other one hides. To replace an outdated snackbar straight away, call `hidePopover()` on it first.
 
+A snackbar also waits while a modal dialog or sheet is open, and shows once it closes, as nothing outside the dialog can be pressed until then. To show one while the dialog stays open, place the `<Snackbar>` inside the dialog.
+
 ## Placement
 
 It sits 12px above the bottom of the window. Below medium it spans the window, 12px from each side. From medium up it fits its text, up to 600px, at the start of the window. It starts past a navigation rail or drawer down that side, and goes up above a navigation bar or a FAB fixed to the bottom of the window. To place it elsewhere, such as centered, pass classes, and place it the same way each time.
