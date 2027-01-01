@@ -47,7 +47,7 @@ The view fills the window in compact windows, and from medium windows (600px) up
 
 A click on the bar (but on its own buttons and avatar), typing in it, Space, Enter or the Down arrow opens the view, with what was typed in its field and its caret where the bar's was. Tab reaches the bar without opening it, and shows its focus indicator. The view is a modal `<dialog>`, so focus stays inside it and the page is inert until it closes, with its back button, Escape, or, docked, a click outside it. It returns focus to the bar, which shows the view's text. The clear button shows while the field has text, and clears it.
 
-Its field has `enterkeyhint="search"`. To search on Enter, put the Search in a `<form>`, and give the Search a `name`: Enter submits the view's field, and the bar's never submits. A script can also close the view with its dialog's `close()`, such as after putting a picked suggestion in the field; the bar shows the text.
+Its field has `enterkeyhint="search"`. To search on Enter, put the Search in a `<form>`, and give the Search a `name`: Enter submits the view's field, and the bar's never submits. A script can also close the view with its dialog's `close()`, such as after putting a picked suggestion in the field; the bar shows the text. To change the field's text while the view is closed, set its `value` and dispatch an `input` event, and the bar shows it. Resetting the form resets both.
 
 ## Suggestions and results
 
