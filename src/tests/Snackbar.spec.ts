@@ -362,6 +362,33 @@ test.describe("accessibility", () => {
     await expect(trigger).toBeFocused();
   });
 
+  test("focus goes back to where it last came from", async ({ page }) => {
+    await page.goto("/tests/snackbar");
+    const undo = snackbarOf(page, "snackbar-action").getByRole("button", {
+      name: "Undo",
+    });
+    await show(page, "action", "Delete");
+    await page.keyboard.press("Alt+g");
+    await expect(undo).toBeFocused();
+    const upload = page.getByRole("button", { name: "Upload" });
+    await upload.focus();
+    await page.keyboard.press("Alt+g");
+    await expect(undo).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(upload).toBeFocused();
+  });
+
+  test("AltGr+G, which types on some keyboards, leaves focus where it is", async ({
+    page,
+  }) => {
+    await page.goto("/tests/snackbar");
+    await show(page, "action", "Delete");
+    await page.keyboard.press("Control+Alt+g");
+    await expect(
+      section(page, "action").getByRole("button", { name: "Delete" })
+    ).toBeFocused();
+  });
+
   test("its action, pressed from the keyboard, hides it and focus goes back", async ({
     page,
   }) => {
@@ -435,5 +462,45 @@ test.describe("motion", () => {
       .click();
     expect(await css(snackbar, "opacity")).toBe("1");
     expect(await css(snackbar, "transition-duration")).toBe("0s");
+  });
+});
+
+test.describe("queue", () => {
+  const ids = ["action", "close", "long"].map((id) => `snackbar-${id}`);
+  const showAll = (page: Page) =>
+    page.evaluate((all) => {
+      for (const id of all) document.getElementById(id)!.showPopover();
+    }, ids);
+  const hide = (page: Page, id: string) =>
+    page.evaluate(
+      (target) => document.getElementById(target)!.hidePopover(),
+      id
+    );
+
+  test("those waiting keep their turn when the page replaces the one showing", async ({
+    page,
+  }) => {
+    await page.goto("/tests/snackbar");
+    await showAll(page);
+    await page.evaluate(() => {
+      document.getElementById("snackbar-action")!.hidePopover();
+      document.getElementById("snackbar-single")!.showPopover();
+    });
+    for (const id of ["snackbar-single", "snackbar-close", "snackbar-long"]) {
+      await expect(page.locator("[data-ac-snackbar]:popover-open")).toHaveId(
+        id
+      );
+      await hide(page, id);
+    }
+  });
+
+  test("one that's gone from the page is passed over", async ({ page }) => {
+    await page.goto("/tests/snackbar");
+    await showAll(page);
+    await page.evaluate(() =>
+      document.getElementById("snackbar-close")!.remove()
+    );
+    await hide(page, "snackbar-action");
+    await expect(snackbarOf(page, "snackbar-long")).toBeVisible();
   });
 });
