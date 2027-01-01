@@ -42,7 +42,7 @@ const firstFrame = loadingIndicatorFirstFrame();
 <span
   class:list={twMerge(
     "relative inline-block size-(--ac-progress-loading-size) shrink-0 rounded-full align-middle",
-    showContainer && "bg-(--theme-color-primary-container)",
+    showContainer && "bg-(--theme-color-primary-container) forced-edge",
     classList
   )}
   style={`--ac-progress-loading-size: ${side}px;`}
@@ -66,7 +66,7 @@ const firstFrame = loadingIndicatorFirstFrame();
         indicator's 38/48 of the box, rather than drawing the unclipped square. */}
     <span
       class:list={[
-        "absolute inset-0 rotate-90",
+        "absolute inset-0 rotate-90 forced-colors:bg-[Highlight]",
         "motion-safe:animate-[ac-progress-loading-morph_4550ms_linear_infinite,ac-progress-loading-turn_2600ms_linear_infinite]",
         showContainer
           ? "bg-(--theme-color-on-primary-container)"

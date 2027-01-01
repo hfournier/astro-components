@@ -101,6 +101,20 @@
   }
 }
 
+/* Forced colors replace the container color, and drop the shadow, that set a surface or a button
+   apart from what's behind it, so it has this 1px edge there (ADR-0055). An outline, so nothing
+   moves; a surface whose own parts are stacked over it, such as a pinned header, would cover that,
+   so it has a border instead. Under :root so it beats the outline-none beside it, while a focus ring's variant still
+   beats it. */
+@utility forced-edge {
+  @media (forced-colors: active) {
+    :root & {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+  }
+}
+
 /* M3's enter and exit pattern, the timing of an overlay (BaseOverlay, the modal sheets) entering
    and leaving the screen: in on emphasized decelerate over medium 4, out on emphasized accelerate
    over short 4 (ADR-0018). A transition takes the timing of the state it goes to, so the open

@@ -165,7 +165,7 @@ const controlHtml = await Astro.slots.render("default", [controlFor]);
           data-ac-text-field-part="state-layer"
         />
         <span
-          class="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-(--ac-text-field-indicator)"
+          class="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-(--ac-text-field-indicator) forced-colors:bg-[ButtonText] forced-colors:in-aria-disabled:bg-[GrayText]"
           data-ac-text-field-part="active-indicator"
         />
       </>

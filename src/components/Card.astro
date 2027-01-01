@@ -75,9 +75,9 @@ const bgColor = (
 // at 12%, as Compose's CardDefaults draw them.
 const variantClasses = {
   elevated:
-    "shadow-theme-elevation-1 card-hover:shadow-theme-elevation-2 card-active:shadow-theme-elevation-1 data-ac-card-dragged:shadow-theme-elevation-4! card-disabled:bg-(--theme-color-surface)",
+    "forced-edge shadow-theme-elevation-1 card-hover:shadow-theme-elevation-2 card-active:shadow-theme-elevation-1 data-ac-card-dragged:shadow-theme-elevation-4! card-disabled:bg-(--theme-color-surface)",
   filled:
-    "card-hover:shadow-theme-elevation-1 card-active:shadow-none data-ac-card-dragged:shadow-theme-elevation-3! card-disabled:bg-[color-mix(in_srgb,var(--theme-color-surface-variant)_38%,var(--theme-color-surface-container-highest))]",
+    "forced-edge card-hover:shadow-theme-elevation-1 card-active:shadow-none data-ac-card-dragged:shadow-theme-elevation-3! card-disabled:bg-[color-mix(in_srgb,var(--theme-color-surface-variant)_38%,var(--theme-color-surface-container-highest))]",
   outlined:
     "border border-(--theme-color-outline-variant) card-hover:shadow-theme-elevation-1 card-active:shadow-none data-ac-card-dragged:shadow-theme-elevation-3! card-focus-visible:border-(--theme-color-on-surface) card-disabled:border-(--theme-color-outline)/12",
 }[variant];

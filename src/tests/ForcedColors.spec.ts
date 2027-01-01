@@ -2,11 +2,15 @@ import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./support/a11y-fixture";
 import { resolvedColor } from "./support/helpers";
 
-// What's selected, in Windows contrast themes, which replace the container colors that mark it
-// (ADR-0055). The selection controls, whose fills are in their own <style> blocks, are checked in
+// What's selected, and the edges of surfaces, in Windows contrast themes, which replace the
+// container colors that mark them (ADR-0055). The selection controls, whose fills are in their own <style> blocks, are checked in
 // their own specs.
+//
+// Without the axe scan, which each page has in normal colors: it takes a text's color from
+// -webkit-text-fill-color, which Chromium reports as the theme's while it paints the forced one.
 test.use({
   contextOptions: { forcedColors: "active", reducedMotion: "reduce" },
+  skipA11yCheck: true,
 });
 
 const main = (page: Page) => page.locator("main");
@@ -201,27 +205,21 @@ for (const [state, width] of [
   ["collapsed", 800],
   ["expanded", 1300],
 ] as const) {
-  test.describe(state, () => {
-    // The expanded rail shows its FAB's label, whose color axe takes from -webkit-text-fill-color,
-    // which Chromium reports as the theme's while it paints the forced color
-    test.use({ skipA11yCheck: state === "expanded" });
-
-    test(`NavRailItem: the current page's indicator is filled, ${state}`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto("/tests/nav-rail-expandable");
-      // the whole item expanded, and the icon's collapsed
-      const indicator = (item: Locator) =>
-        state === "expanded" ? item : item.locator("> span").first();
-      const item = page.locator("a[data-ac-nav-rail-item]");
-      await expectFilled(
-        indicator(item.and(page.locator("[aria-current=page]")).first())
-      );
-      await expectNotFilled(
-        indicator(item.and(page.locator(":not([aria-current])")).first())
-      );
-    });
+  test(`NavRailItem: the current page's indicator is filled, ${state}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/tests/nav-rail-expandable");
+    // the whole item expanded, and the icon's collapsed
+    const indicator = (item: Locator) =>
+      state === "expanded" ? item : item.locator("> span").first();
+    const item = page.locator("a[data-ac-nav-rail-item]");
+    await expectFilled(
+      indicator(item.and(page.locator("[aria-current=page]")).first())
+    );
+    await expectNotFilled(
+      indicator(item.and(page.locator(":not([aria-current])")).first())
+    );
   });
 }
 
@@ -306,4 +304,143 @@ test("Badge: a dot shows", async ({ page }) => {
   expect(
     await badge.evaluate((el) => getComputedStyle(el).backgroundColor)
   ).toBe(await resolvedColor(page, "CanvasText"));
+});
+
+// A 1px line around a surface or a button, which its color and shadow set apart otherwise
+const expectEdge = async (
+  target: Locator,
+  line: "outline" | "border" = "outline"
+) => {
+  const color = await resolvedColor(target.page(), "CanvasText");
+  await expect
+    .poll(() =>
+      target.evaluate((el, name) => {
+        const style = getComputedStyle(el);
+        return name === "outline"
+          ? [style.outlineStyle, style.outlineWidth, style.outlineColor]
+          : [style.borderTopStyle, style.borderTopWidth];
+      }, line)
+    )
+    .toEqual(line === "outline" ? ["solid", "1px", color] : ["solid", "1px"]);
+};
+
+const backgroundOf = (target: Locator) =>
+  target.evaluate((el) => getComputedStyle(el).backgroundColor);
+
+for (const [name, url, selector] of [
+  ["Fab", "fab", "[data-ac-fab]"],
+  ["Card, elevated", "card", "div:has(> h3)"],
+  ["NavBar", "nav-bar", "[data-ac-nav-bar]"],
+  ["ToolbarDocked", "toolbar-docked", "[data-ac-toolbar-docked]"],
+  ["ToolbarFloating", "toolbar-floating", "[role=toolbar]"],
+  ["Search", "search", "[data-ac-search-part=bar]"],
+] as const) {
+  test(`${name} has an edge`, async ({ page }) => {
+    await page.goto(`/tests/${url}`);
+    await expectEdge(main(page).locator(selector).first());
+  });
+}
+
+for (const [name, url, selector] of [
+  ["Dialog", "dialog", "dialog[open] > *"],
+  ["Menu", "menu", "[data-ac-menu]:popover-open > *"],
+  ["Popover", "popover", ":popover-open > *, dialog[open] > *"],
+  ["DatePickerModal", "date-picker-modal", "dialog[open] > *"],
+  ["TimePicker", "time-picker", "dialog[open] > *"],
+  ["SheetBottom", "sheet-bottom", "dialog[open] > *"],
+  ["SheetSide", "sheet-side", "dialog[open] > *"],
+  ["Snackbar", "snackbar", "[popover=manual]:popover-open"],
+] as const) {
+  test(`${name}, open, has an edge`, async ({ page }) => {
+    await page.goto(`/tests/${url}`);
+    await main(page).getByRole("button").first().click();
+    await expectEdge(page.locator(selector).first());
+  });
+}
+
+test("FabMenu's button and items have an edge, which a focus ring replaces", async ({
+  page,
+}) => {
+  await page.goto("/tests/fab-menu");
+  const menu = main(page).locator("[data-ac-fab-menu]").first();
+  const button = menu.getByRole("button").first();
+  await expectEdge(button);
+  await button.click();
+  await expectEdge(menu.locator("[popover] [data-ac-base-button]").last());
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(button).toBeFocused();
+  expect(await button.evaluate((el) => getComputedStyle(el).outlineWidth)).toBe(
+    "3px"
+  );
+});
+
+test("DialogFullscreen and the open Search have a border, which their headers don't cover", async ({
+  page,
+}) => {
+  await page.goto("/tests/dialog-fullscreen");
+  await main(page).getByRole("button").first().click();
+  await expectEdge(page.locator("dialog[open] > *").first(), "border");
+  await page.goto("/tests/search");
+  await main(page).locator("[data-ac-search-part=bar]").first().click();
+  await expectEdge(
+    page.locator("dialog[open] [data-ac-search-part=results]"),
+    "border"
+  );
+});
+
+test("TextField: a filled field's line shows", async ({ page }) => {
+  await page.goto("/tests/text-field");
+  const line = (disabled: boolean) =>
+    main(page)
+      .locator(
+        `[data-ac-text-field]${disabled ? "[aria-disabled=true]" : ":not([aria-disabled])"}`
+      )
+      .locator("[data-ac-text-field-part=active-indicator]")
+      .first();
+  expect(await backgroundOf(line(false))).toBe(
+    await resolvedColor(page, "ButtonText")
+  );
+  expect(await backgroundOf(line(true))).toBe(
+    await resolvedColor(page, "GrayText")
+  );
+});
+
+test("ProgressLoading and ProgressCircular: the active indicator shows", async ({
+  page,
+}) => {
+  const highlight = await resolvedColor(page, "Highlight");
+  await page.goto("/tests/progress-loading");
+  expect(
+    await backgroundOf(
+      main(page)
+        .locator("[data-ac-progress-loading-part=active-indicator]")
+        .first()
+    )
+  ).toBe(highlight);
+  await page.goto("/tests/progress-circular");
+  expect(
+    await main(page)
+      .locator("[data-ac-progress-circular-part=active-indicator]")
+      .first()
+      .evaluate((el) => getComputedStyle(el).stroke)
+  ).toBe(highlight);
+});
+
+test("dividers and a bottom sheet's drag handle show", async ({ page }) => {
+  await page.goto("/tests/list");
+  expect(
+    await backgroundOf(
+      main(page)
+        .locator("[data-ac-list-divider] [data-ac-list-item-part=divider]")
+        .first()
+    )
+  ).toBe(await resolvedColor(page, "CanvasText"));
+  await page.goto("/tests/sheet-bottom");
+  expect(
+    await backgroundOf(
+      page.locator("[data-ac-sheet-bottom-handle] > span").first()
+    )
+  ).toBe(await resolvedColor(page, "ButtonText"));
 });
