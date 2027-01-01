@@ -48,7 +48,7 @@ const accessibleName = hasCount ? badgedName(label, badgeLabel) : undefined;
     // (ADR-0050)
     "select-none",
     "text-(--theme-color-on-surface-variant) not-aria-[current=page]:hover:text-(--theme-color-on-surface) not-aria-[current=page]:focus-visible:text-(--theme-color-on-surface) not-aria-[current=page]:active:text-(--theme-color-on-surface)",
-    "aria-[current=page]:bg-(--theme-color-secondary-container) aria-[current=page]:text-(--theme-color-on-secondary-container)",
+    "aria-[current=page]:bg-(--theme-color-secondary-container) aria-[current=page]:text-(--theme-color-on-secondary-container) aria-[current=page]:forced-selected",
     // M3 state layer, in the content color, but on-secondary-container while an inactive item is
     // pressed, whose label stays on-surface
     "before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-current before:opacity-0",

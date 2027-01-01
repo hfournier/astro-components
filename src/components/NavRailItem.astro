@@ -54,7 +54,7 @@ const accessibleName = badgedName(label, badgeLabel, badgeDescription);
     // M3 expanded rail item: Label Large beside the icon. The item itself is the indicator here.
     // A label too long for the rail wraps between words, and the item grows to hold it.
     "rail-expanded:min-h-14 rail-expanded:w-fit rail-expanded:flex-row rail-expanded:gap-2 rail-expanded:rounded-full rail-expanded:px-4 rail-expanded:text-start rail-expanded:text-sm rail-expanded:leading-5 rail-expanded:tracking-[0.1px]",
-    "rail-expanded:aria-[current=page]:bg-(--theme-color-secondary-container) rail-expanded:aria-[current=page]:text-(--theme-color-on-secondary-container)",
+    "rail-expanded:aria-[current=page]:bg-(--theme-color-secondary-container) rail-expanded:aria-[current=page]:text-(--theme-color-on-secondary-container) rail-expanded:aria-[current=page]:forced-selected",
     // M3: the expanded item's target spans the rail, though its indicator hugs its content. The
     // ::after reaches the end of the row: the rail's width less its 20px side padding (see NavRail).
     "after:absolute after:inset-y-0 after:inset-s-0 after:hidden after:w-[calc(100cqw-2.5rem)] rail-expanded:after:block",
@@ -75,7 +75,7 @@ const accessibleName = badgedName(label, badgeLabel, badgeDescription);
   <span
     class:list={[
       "relative isolate flex h-8 w-14 shrink-0 items-center justify-center rounded-full",
-      "group-aria-[current=page]/item:bg-(--theme-color-secondary-container) group-aria-[current=page]/item:text-(--theme-color-on-secondary-container)",
+      "group-aria-[current=page]/item:bg-(--theme-color-secondary-container) group-aria-[current=page]/item:text-(--theme-color-on-secondary-container) rail-collapsed:group-aria-[current=page]/item:forced-selected",
       // M3 state layer, on the indicator only, in on-secondary-container for active and inactive items
       "before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-(--theme-color-on-secondary-container) before:opacity-0",
       "group-hover/item:before:opacity-8 group-focus-visible/item:before:opacity-10 group-active/item:before:opacity-10",

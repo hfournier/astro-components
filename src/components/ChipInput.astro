@@ -86,7 +86,7 @@ const mode = popoverId ? "popover" : isEditable ? "edit" : "select";
 const bodyClasses = twMerge(
   "min-w-22 ps-2.75 pe-8.25",
   avatar && "has-[>[data-ac-base-chip-part=leading-icon]]:ps-0.75",
-  "bg-(--ac-chip-input-container) text-(--ac-chip-input-label)",
+  "bg-(--ac-chip-input-container) text-(--ac-chip-input-label) aria-pressed:forced-selected",
   "border-(--ac-chip-input-outline) chip-focus-visible:border-(--ac-chip-input-focus-outline)",
   "chip-disabled:border-(--ac-chip-input-disabled-outline) chip-disabled:bg-(--ac-chip-input-disabled-container)"
 );
@@ -194,6 +194,21 @@ const bodyClasses = twMerge(
       var(--theme-color-on-surface) 12%,
       transparent
     );
+  }
+
+  /* Forced colors fill a selected chip (ADR-0055), so what's over it takes the fill's text color */
+  @media (forced-colors: active) {
+    :global([data-ac-chip-input]:has(> [aria-pressed="true"])) {
+      --ac-chip-input-icon: currentColor;
+    }
+    [data-ac-chip-input]:has(> :global([aria-pressed="true"]))
+      > [data-ac-chip-input-part="remove"] {
+      color: HighlightText;
+    }
+    [data-ac-chip-input]:has(> :global([aria-pressed="true"]))
+      > [data-ac-chip-input-part="remove"]:disabled {
+      color: Canvas;
+    }
   }
 </style>
 

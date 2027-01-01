@@ -117,7 +117,7 @@ const selectedClasses = {
     "outline-none focus-visible:ring-3 focus-visible:ring-(--theme-color-focus-ring-on-bg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-color-wrapper-bg) focus-visible:forced-focus-ring",
     borderClasses,
     variantClasses,
-    isToggle && selectedClasses,
+    isToggle && [selectedClasses, "aria-pressed:forced-selected"],
     classList
   )}
   data-ac-base-button

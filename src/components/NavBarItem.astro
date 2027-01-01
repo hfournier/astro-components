@@ -73,7 +73,7 @@ const accessibleName = badgedName(label, badgeLabel, badgeDescription);
       // longest word, so the label only breaks between words: in a bar too narrow for that, it
       // overflows its item, centered, rather than breaking a word.
       "medium:min-h-10 medium:min-w-min medium:flex-row medium:rounded-full medium:px-4",
-      "medium:group-aria-[current=page]/item:bg-(--theme-color-secondary-container)",
+      "medium:group-aria-[current=page]/item:bg-(--theme-color-secondary-container) medium:group-aria-[current=page]/item:forced-selected",
       // state layer on the whole indicator from medium up (below it, it's on the icon's indicator)
       "before:absolute before:inset-0 before:-z-10 before:hidden before:rounded-full before:bg-(--theme-color-on-secondary-container) before:opacity-0 medium:before:block",
       "group-hover/item:before:opacity-8 group-focus-visible/item:before:opacity-10 group-active/item:before:opacity-10",
@@ -86,7 +86,7 @@ const accessibleName = badgedName(label, badgeLabel, badgeDescription);
     <span
       class:list={[
         "relative isolate flex h-8 w-14 shrink-0 items-center justify-center rounded-full",
-        "group-aria-[current=page]/item:bg-(--theme-color-secondary-container) group-aria-[current=page]/item:text-(--theme-color-on-secondary-container)",
+        "group-aria-[current=page]/item:bg-(--theme-color-secondary-container) group-aria-[current=page]/item:text-(--theme-color-on-secondary-container) max-medium:group-aria-[current=page]/item:forced-selected",
         // M3 state layer, on the indicator only, in on-secondary-container for active and inactive items
         "before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-(--theme-color-on-secondary-container) before:opacity-0",
         "group-hover/item:before:opacity-8 group-focus-visible/item:before:opacity-10 group-active/item:before:opacity-10",
