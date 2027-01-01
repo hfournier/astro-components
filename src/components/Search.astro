@@ -424,11 +424,19 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
     clear.hidden = !input.value;
   };
 
-  // Opens the view with the bar's text, its caret where the bar's was
+  // Shows the field's text in the bar. Kept as the bar's default value too, so text typed in the
+  // bar since can be told from text the page has put in the field since.
+  const showInBar = ({ barInput, input }: Parts) => {
+    barInput.defaultValue = input.value;
+    barInput.value = input.value;
+  };
+
+  // Opens the view with what was typed in the bar, or else the field's own text, which the page
+  // may have set since it closed. Its caret is where the bar's was.
   const open = (parts: Parts) => {
     const { view, barInput, input } = parts;
     if (view.open) return;
-    input.value = barInput.value;
+    if (barInput.value !== barInput.defaultValue) input.value = barInput.value;
     syncClear(parts);
     observe(parts);
     announced.delete(view);
@@ -437,9 +445,10 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
     barInput.setAttribute("aria-expanded", "true");
     input.focus();
     const end = input.value.length;
+    const caret = input.value === barInput.value ? barInput : null;
     input.setSelectionRange(
-      barInput.selectionStart ?? end,
-      barInput.selectionEnd ?? end
+      caret?.selectionStart ?? end,
+      caret?.selectionEnd ?? end
     );
     play(parts, true).catch(() => {});
     // After the dialog is in the accessibility tree, so the change is heard
@@ -471,7 +480,7 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
       closing.delete(parts.view);
       parts.view.removeAttribute("data-ac-search-closing");
       stop(parts);
-      parts.barInput.value = parts.input.value;
+      showInBar(parts);
       parts.barInput.setAttribute("aria-expanded", "false");
       parts.status.textContent = "";
       parts.barInput.focus();
@@ -504,8 +513,24 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
     const target = event.target as HTMLElement;
     if (target.matches?.('[data-ac-search-part="input"]')) {
       const parts = searchOf(target);
-      if (parts) syncClear(parts);
+      if (!parts) return;
+      syncClear(parts);
+      // The page's own event, after setting a closed view's field
+      if (!parts.view.open) showInBar(parts);
     }
+  });
+  // A form's reset restores the view's field after the event, and the bar, in no form, follows
+  document.addEventListener("reset", ({ target }) => {
+    setTimeout(() => {
+      if (!(target instanceof HTMLFormElement)) return;
+      for (const input of target.elements) {
+        if (!input.matches('[data-ac-search-part="input"]')) continue;
+        const parts = searchOf(input);
+        if (!parts) continue;
+        syncClear(parts);
+        if (!parts.view.open) showInBar(parts);
+      }
+    });
   });
   document.addEventListener("compositionend", openFromBar);
 
@@ -554,8 +579,15 @@ const targetClasses = "grid size-12 shrink-0 place-items-center";
         return;
       }
       if (!parts.view.contains(target)) return;
-      // Escape closes the view and returns to the bar; the browser would clear the field instead
+      // Escape in the field closes the view and returns to the bar; the browser would clear the
+      // field instead. Elsewhere it's the browser's, which closes what's on top: a menu opened from
+      // the view, or the view, through `cancel`.
       if (event.key === "Escape") {
+        if (
+          target !== parts.input ||
+          parts.view.querySelector("[popover=auto]:popover-open")
+        )
+          return;
         event.preventDefault();
         close(parts);
         return;

@@ -818,3 +818,80 @@ test.describe("Search motion", () => {
     expect(await isOpen(view(page, "contained"))).toBe(false);
   });
 });
+
+test.describe("Search, its bar and field in step", () => {
+  test.use({ viewport: { width: 900, height: 700 }, reducedMotion: "reduce" });
+
+  const inForm = (page: Page) =>
+    searchCase(page, "contained").evaluate((section) => {
+      const root = section.querySelector("[data-ac-search]")!;
+      const form = document.createElement("form");
+      root.before(form);
+      form.append(root);
+    });
+
+  test("resetting a form clears the bar and the field", async ({ page }) => {
+    await page.goto("/tests/search");
+    await inForm(page);
+    await barInput(page, "contained").click();
+    await page.keyboard.type("lunch");
+    await page.keyboard.press("Escape");
+    await expect(barInput(page, "contained")).toHaveValue("lunch");
+    await searchCase(page, "contained")
+      .locator("form")
+      .evaluate((form) => (form as HTMLFormElement).reset());
+    await expect(barInput(page, "contained")).toHaveValue("");
+    await barInput(page, "contained").click();
+    await expect(viewInput(page, "contained")).toHaveValue("");
+    await expect(part(page, "contained", "clear")).toBeHidden();
+  });
+
+  test("text the page sets while it's closed is kept as it opens, and an input event shows it in the bar", async ({
+    page,
+  }) => {
+    await page.goto("/tests/search");
+    const field = viewInput(page, "contained");
+    await field.evaluate((el) => ((el as HTMLInputElement).value = "flight"));
+    await barInput(page, "contained").click();
+    await expect(field).toHaveValue("flight");
+    await page.keyboard.type("s");
+    await expect(field).toHaveValue("flights");
+    await page.keyboard.press("Escape");
+    await field.evaluate((el) => {
+      (el as HTMLInputElement).value = "lunch";
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await expect(barInput(page, "contained")).toHaveValue("lunch");
+    expect(await isOpen(view(page, "contained"))).toBe(false);
+    // and typing in the bar still adds to what it shows
+    await page.keyboard.press("End");
+    await page.keyboard.type("es");
+    await expect(field).toHaveValue("lunches");
+  });
+
+  test("Escape closes a popover opened in the view before the view", async ({
+    page,
+  }) => {
+    await page.goto("/tests/search");
+    await barInput(page, "contained").click();
+    await page.keyboard.type("lunch");
+    const dialog = view(page, "contained");
+    await dialog.evaluate((el) => {
+      const popover = document.createElement("div");
+      popover.popover = "auto";
+      popover.innerHTML = "<button>In the popover</button>";
+      el.append(popover);
+      popover.showPopover();
+    });
+    const popover = dialog.locator("[popover=auto]");
+    await popover.getByRole("button").focus();
+    await page.keyboard.press("Escape");
+    await expect(popover).toBeHidden();
+    expect(await isOpen(dialog)).toBe(true);
+    await viewInput(page, "contained").focus();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(barInput(page, "contained")).toBeFocused();
+    await expect(barInput(page, "contained")).toHaveValue("lunch");
+  });
+});
