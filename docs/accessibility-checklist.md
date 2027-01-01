@@ -13,6 +13,7 @@ Manual, non-blocking PR-review companion to the automated axe-core checks (see [
 
 - [ ] Every focusable element shows a visible focus indicator that meets a 3:1 non-text contrast ratio against its background (WCAG 1.4.11).
 - [ ] If the default indicator is removed (e.g. `outline-none`), an equivalent replacement is present — never removed with nothing in its place.
+- [ ] The indicator also shows in forced colors (Windows contrast themes), which drop box shadows: each ring has its `forced-focus-ring` class (ADR-0055).
 - [ ] Focus moves sensibly on open/close (e.g. a dialog moves focus inside itself on open, returns focus to the trigger on close).
 
 ## Reduced motion

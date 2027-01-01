@@ -251,11 +251,11 @@ const controlProps = control === "switch" && icons ? { icons } : {};
         // M3 Expressive's shape morph: 12px hovered, 16px focused or pressed
         "not-disabled:hover:rounded-xl focus-visible:rounded-2xl not-disabled:active:rounded-2xl",
         // M3's 3px focus indicator, inside the item
-        "outline-none focus-visible:ring-3 focus-visible:ring-(--theme-color-focus-ring-on-bg) focus-visible:ring-inset",
+        "outline-none focus-visible:ring-3 focus-visible:ring-(--theme-color-focus-ring-on-bg) focus-visible:ring-inset focus-visible:forced-focus-ring-inset",
       ],
       // A selection item shows its control's focus, inside the item
       Tag === "label" &&
-        "has-focus-visible:ring-3 has-focus-visible:ring-(--theme-color-focus-ring-on-bg) has-focus-visible:ring-inset",
+        "has-focus-visible:ring-3 has-focus-visible:ring-(--theme-color-focus-ring-on-bg) has-focus-visible:ring-inset has-focus-visible:forced-focus-ring-inset",
       classList
     )}
     data-ac-list-item

@@ -159,7 +159,8 @@ export const textBox = (target: Locator) =>
  * inherits. This is the one place that knows how the ring is drawn: as Tailwind's ring
  * box-shadows, either ring-offset-2 + ring-3 (a 2px spread in the wrapper's background, then
  * the ring color out to 5px) or, `inset`, a single 3px inset spread. `pseudo` reads it off a
- * pseudo-element instead. The caller focuses the target; the ring transitions in, so this polls.
+ * pseudo-element instead. It then checks the outline that stands in for the ring in forced colors.
+ * The caller focuses the target; the ring transitions in, so this polls.
  */
 export async function expectFocusRing(
   target: Locator,
@@ -179,6 +180,21 @@ export async function expectFocusRing(
       )
     )
     .toContain(expected);
+
+  // Forced colors drop box shadows, so the ring is an outline there (ADR-0055)
+  const page = target.page();
+  await page.emulateMedia({ forcedColors: "active" });
+  await expect
+    .poll(() =>
+      target.evaluate((el, p) => {
+        const style = getComputedStyle(el, p ?? null);
+        return [style.outlineStyle, style.outlineWidth, style.outlineOffset];
+      }, pseudo)
+    )
+    .toEqual(["solid", "3px", inset ? "-3px" : "2px"]);
+  await page.emulateMedia({ forcedColors: null });
+  // The colors transition back, so what's read next would be partway there
+  await settled(page);
 }
 
 /**

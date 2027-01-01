@@ -116,7 +116,7 @@ const fieldClasses = [
   "aria-pressed:border-(--theme-color-primary) aria-pressed:text-(--theme-color-primary)",
   "before:absolute before:-inset-0.5 before:-z-10 before:rounded-[inherit] before:bg-current before:opacity-0 motion-safe:before:transition-opacity",
   "hover:before:opacity-8 focus-visible:before:opacity-10 active:before:opacity-10",
-  "focus-visible:ring-3 focus-visible:ring-(--theme-color-focus-ring-on-bg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-color-wrapper-bg)",
+  "focus-visible:ring-3 focus-visible:ring-(--theme-color-focus-ring-on-bg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-color-wrapper-bg) focus-visible:forced-focus-ring",
   "motion-safe:transition-[color,border-color]",
 ].join(" ");
 
@@ -126,7 +126,7 @@ const fieldClasses = [
 const inputClasses = [
   "h-30 w-25 rounded-2xl border-2 border-transparent bg-(--theme-color-surface-container-lowest) text-center caret-(--theme-color-primary) outline-none selection:bg-(--theme-color-text-selection)",
   "text-[3.5625rem] leading-16 font-normal tracking-[-0.25px] text-(--theme-color-on-surface)",
-  "focus:border-(--theme-color-primary) focus:text-(--theme-color-primary)",
+  "focus:border-(--theme-color-primary) focus:text-(--theme-color-primary) focus:forced-focus-ring",
   "aria-invalid:border-(--theme-color-error) aria-invalid:bg-(--theme-color-error-container) aria-invalid:text-(--theme-color-error)",
   "motion-safe:transition-[color,border-color,background-color]",
 ].join(" ");
@@ -422,7 +422,7 @@ const errorClasses =
     "absolute isolate grid size-12 cursor-pointer place-items-center rounded-full text-base leading-6 tracking-[0.5px] text-(--theme-color-on-surface) outline-none",
     "before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-current before:opacity-0 motion-safe:before:transition-opacity",
     "hover:before:opacity-8 focus-visible:before:opacity-10",
-    "focus-visible:ring-3 focus-visible:ring-(--theme-color-focus-ring-on-bg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-color-surface-container-lowest)",
+    "focus-visible:ring-3 focus-visible:ring-(--theme-color-focus-ring-on-bg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-color-surface-container-lowest) focus-visible:forced-focus-ring",
   ].join(" ");
 
   // Compose's rings: the outer one's numbers 101px from the center, the inner one's 69px, of a

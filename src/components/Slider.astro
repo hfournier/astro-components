@@ -484,6 +484,14 @@ const inactiveTrackClass =
       0 0 0 5px var(--theme-color-focus-ring-on-bg);
   }
 
+  /* Forced colors drop the ring's shadow, so it's an outline there (ADR-0055) */
+  @media (forced-colors: active) {
+    input:focus-visible ~ [data-ac-slider-part="handle"] {
+      outline: 3px solid Highlight;
+      outline-offset: 2px;
+    }
+  }
+
   [data-ac-slider-pressed] > [data-ac-slider-part="value-indicator"],
   input:focus-visible ~ [data-ac-slider-part="value-indicator"] {
     opacity: 1;

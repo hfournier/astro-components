@@ -68,7 +68,7 @@ const { align, isScrollable, randomId, tabs, variant, ...attrs } = Astro.props;
               "not-aria-selected:active:before:bg-(--theme-color-primary)",
             // M3 focus ring: 14px corners, and drawn on ::after so, on the selected tab, it can stop
             // 1px above the indicator (3px primary, 2px secondary) instead of overlapping it
-            "outline-none after:pointer-events-none after:absolute after:inset-x-0 after:top-0 after:rounded-[14px] focus-visible:after:ring-3 focus-visible:after:ring-(--theme-color-focus-ring-on-bg) focus-visible:after:ring-inset",
+            "outline-none after:pointer-events-none after:absolute after:inset-x-0 after:top-0 after:rounded-[14px] focus-visible:after:ring-3 focus-visible:after:ring-(--theme-color-focus-ring-on-bg) focus-visible:after:ring-inset focus-visible:after:forced-focus-ring-inset",
             "after:bottom-0",
             variant === "primary"
               ? "aria-selected:after:bottom-1"
