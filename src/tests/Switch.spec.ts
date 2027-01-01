@@ -571,3 +571,73 @@ const resolvedEasing = (page: Page, property: string) =>
     probe.remove();
     return resolved;
   }, property);
+
+// Windows contrast themes, which replace every color that isn't a system color (ADR-0055)
+test.describe("Switch: forced colors", () => {
+  test.use({
+    contextOptions: { forcedColors: "active", reducedMotion: "reduce" },
+  });
+
+  test.beforeEach(({ page }) => page.goto("/tests/switch"));
+
+  const expectColors = async (
+    page: Page,
+    input: Locator,
+    colors: { track: string; border: string; handle: string; icon: string }
+  ) => {
+    const state = (await input.isChecked()) ? "selected" : "unselected";
+    const track = part(input, "track");
+    expect({
+      track: await style(track, "background-color"),
+      border: await style(track, "border-top-color"),
+      handle: await style(part(input, "handle"), "background-color"),
+      icon: await style(icon(input, state), "fill"),
+    }).toEqual({
+      track: await resolvedColor(page, colors.track),
+      border: await resolvedColor(page, colors.border),
+      handle: await resolvedColor(page, colors.handle),
+      icon: await resolvedColor(page, colors.icon),
+    });
+  };
+  const on = {
+    track: "Highlight",
+    border: "Highlight",
+    handle: "HighlightText",
+    icon: "Highlight",
+  };
+  const off = {
+    track: "Canvas",
+    border: "ButtonText",
+    handle: "ButtonText",
+    icon: "Canvas",
+  };
+
+  test("the track, handle and icon show, and tell selected from unselected, hovered or not", async ({
+    page,
+  }) => {
+    for (const [name, colors] of [
+      ["Both, selected", on],
+      ["Both, unselected", off],
+    ] as const) {
+      const input = toggle(page, "icons", name);
+      await expectColors(page, input, colors);
+      await label(input).hover();
+      await expectColors(page, input, colors);
+    }
+  });
+
+  test("disabled, they're GrayText", async ({ page }) => {
+    await expectColors(page, toggle(page, "disabled", "Selected"), {
+      track: "GrayText",
+      border: "GrayText",
+      handle: "Canvas",
+      icon: "GrayText",
+    });
+    await expectColors(page, toggle(page, "disabled", "Unselected"), {
+      track: "Canvas",
+      border: "GrayText",
+      handle: "GrayText",
+      icon: "Canvas",
+    });
+  });
+});

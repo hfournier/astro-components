@@ -367,7 +367,7 @@ const inactiveTrackClass =
             data-ac-slider-part="value-indicator"
           >
             <span
-              class="flex h-11 min-w-12 items-center justify-center rounded-full bg-(--theme-color-inverse-surface) px-2 text-sm leading-5 font-medium tracking-normal text-(--theme-color-inverse-on-surface) [writing-mode:horizontal-tb]"
+              class="flex h-11 min-w-12 items-center justify-center rounded-full bg-(--theme-color-inverse-surface) px-2 text-sm leading-5 font-medium tracking-normal text-(--theme-color-inverse-on-surface) [writing-mode:horizontal-tb] forced-colors:border"
               aria-hidden="true"
               data-ac-slider-part="value"
             >
@@ -516,6 +516,59 @@ const inactiveTrackClass =
       transparent
     );
     color: var(--ac-slider-disabled);
+  }
+
+  /* Forced colors replace the fills that draw the whole slider, so they're system colors there
+     (ADR-0055): the active track filled, the inactive ones outlined. The outline is inside the
+     track, which clips it, so a track too short to draw doesn't leave its borders behind. */
+  @media (forced-colors: active) {
+    [data-ac-slider] {
+      --ac-slider-forced: ButtonText;
+      --ac-slider-forced-active: Highlight;
+      --ac-slider-forced-on-active: HighlightText;
+    }
+
+    [data-ac-slider]:has(input:disabled) {
+      --ac-slider-forced: GrayText;
+      --ac-slider-forced-active: GrayText;
+      --ac-slider-forced-on-active: Canvas;
+    }
+
+    [data-ac-slider]
+      [data-ac-slider-part="track"]
+      [data-ac-slider-part="handle"] {
+      background-color: var(--ac-slider-forced);
+    }
+
+    [data-ac-slider]
+      [data-ac-slider-part="track"]
+      [data-ac-slider-part="active-track"] {
+      background-color: var(--ac-slider-forced-active);
+      color: var(--ac-slider-forced-on-active);
+    }
+
+    [data-ac-slider]
+      [data-ac-slider-part="track"]
+      [data-ac-slider-part^="inactive-track"] {
+      background-color: Canvas;
+      color: var(--ac-slider-forced);
+    }
+
+    [data-ac-slider-part^="inactive-track"]::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1px solid var(--ac-slider-forced);
+      border-radius: inherit;
+    }
+
+    [data-ac-slider-part="stop"] {
+      background-color: var(--ac-slider-forced);
+    }
+
+    [data-ac-slider-part="active-track"] > [data-ac-slider-part="stop"] {
+      background-color: var(--ac-slider-forced-on-active);
+    }
   }
 
   /* ADR-0018: a handle narrows on fast spatial, so it briefly overshoots, and its color and

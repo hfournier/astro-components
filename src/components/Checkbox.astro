@@ -35,7 +35,7 @@ const isBare = Tag === "span";
   class:list={twMerge(
     "inline-flex cursor-pointer items-center align-middle text-base leading-6 tracking-[0.5px]",
     // M3: a disabled label is on-surface at 38%, like the checkbox
-    "has-disabled:cursor-default has-disabled:text-(--theme-color-on-surface)/38",
+    "has-disabled:cursor-default has-disabled:text-(--theme-color-on-surface)/38 forced-colors:has-disabled:text-[GrayText]",
     classList
   )}
   data-ac-checkbox
@@ -208,6 +208,32 @@ const isBare = Tag === "span";
   input:indeterminate ~ * [data-ac-checkbox-part="long-stroke"] {
     transform: translate(9px, 9px) rotate(0deg);
     stroke-dasharray: 4.5px 20px;
+  }
+
+  /* Forced colors replace the container's fill, and leave the mark the theme's color, so both are
+     system colors there (ADR-0055). An error's color is lost: its message says it. */
+  @media (forced-colors: active) {
+    [data-ac-checkbox],
+    [data-ac-checkbox]:has(input:is([aria-invalid="true"], :user-invalid)) {
+      --ac-checkbox-accent: Highlight;
+      --ac-checkbox-on-accent: HighlightText;
+      --ac-checkbox-outline: ButtonText;
+      --ac-checkbox-outline-active: ButtonText;
+    }
+
+    input:disabled ~ [data-ac-checkbox-part="container"] {
+      border-color: GrayText;
+    }
+
+    input:disabled:is(:checked, :indeterminate)
+      ~ [data-ac-checkbox-part="container"] {
+      border-color: GrayText;
+      background-color: GrayText;
+    }
+
+    input:disabled ~ * line {
+      stroke: Canvas;
+    }
   }
 
   /* Compose's timing. Selecting, the container colors in on default effects and the mark draws (and morphs between check and dash) on default

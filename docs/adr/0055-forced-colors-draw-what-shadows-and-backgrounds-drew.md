@@ -15,7 +15,7 @@ We rejected a transparent outline beside each ring, which the mode would color i
 
 ## Consequences
 
-Point 2 is done with this ADR. Point 3 is follow-up work on #343: the controls that can't be seen or read first, then selected states.
+Point 2 is done with this ADR. Point 3 followed for the controls that couldn't be seen or read: Checkbox, RadioButton, Switch, Slider and ProgressLinear. Selected states are still to do (#343).
 
 A new component's ring needs its `forced-focus-ring` class. Leaving it out fails any spec that calls `expectFocusRing`.
 
