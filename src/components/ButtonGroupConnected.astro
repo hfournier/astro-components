@@ -222,7 +222,7 @@ const lastIndex = options.length - 1;
             "has-enabled:hover:before:opacity-8 has-focus-visible:before:opacity-10 [&[data-ac-button-group-connected-pressed]:has(:enabled)]:before:opacity-10",
             // M3 touch target: at least 48px high, centered on the option, for every size
             "after:absolute after:inset-x-0 after:top-1/2 after:h-12 after:min-h-full after:-translate-y-1/2",
-            "has-disabled:cursor-default has-disabled:text-(--theme-color-on-surface)/38",
+            "has-disabled:cursor-default has-disabled:text-(--theme-color-on-surface)/38 forced-colors:has-disabled:text-[GrayText]",
             // Button's motion: the corner morph on the fast spatial spring, colors and the
             // shadow on fast effects (ADR-0018)
             "motion-safe:[transition:color_var(--theme-duration-spring-fast-effects)_var(--ease-spring-fast-effects),background-color_var(--theme-duration-spring-fast-effects)_var(--ease-spring-fast-effects),border-color_var(--theme-duration-spring-fast-effects)_var(--ease-spring-fast-effects),border-radius_var(--theme-duration-spring-fast-spatial)_var(--ease-spring-fast-spatial),box-shadow_var(--theme-duration-spring-fast-effects)_var(--ease-spring-fast-effects)]",
@@ -235,6 +235,7 @@ const lastIndex = options.length - 1;
             outerClasses,
             positionClasses[position],
             selectedShapeClasses,
+            "has-checked:forced-selected",
           ]}
           data-ac-button-group-connected-part="option"
         >

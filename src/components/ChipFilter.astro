@@ -94,6 +94,7 @@ const menuAttrs = menuId
   : {};
 const chipClasses = twMerge(
   "bg-(--ac-chip-filter-container) text-(--ac-chip-filter-label)",
+  "[:has(>input:checked),[data-ac-chip-filter-selected]]:forced-selected",
   variantClasses,
   classList
 );

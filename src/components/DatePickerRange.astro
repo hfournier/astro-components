@@ -389,7 +389,7 @@ const confirmProps = {
     // Today keeps its outline in the band, as Compose's, where only the ends count as selected
     "aria-[current=date]:border-(--theme-color-primary) group-not-aria-selected:aria-[current=date]:text-(--theme-color-primary)",
     "group-data-[ac-date-picker-range-day=middle]:text-(--theme-color-on-secondary-container)",
-    "group-data-ac-date-picker-range-filled:bg-(--theme-color-primary) group-data-ac-date-picker-range-filled:text-(--theme-color-on-primary)",
+    "group-data-ac-date-picker-range-filled:bg-(--theme-color-primary) group-data-ac-date-picker-range-filled:text-(--theme-color-on-primary) group-data-ac-date-picker-range-filled:forced-selected",
   ].join(" ");
 
   // A day's cell. M3's in-range active indicator: a 40px band in secondary-container behind the
@@ -398,6 +398,8 @@ const confirmProps = {
   const cellClasses = [
     "group relative h-12 p-0",
     "before:absolute before:inset-y-1 before:bg-(--theme-color-secondary-container) before:opacity-0 motion-safe:before:transition-opacity",
+    // Forced colors replace the band's fill, so it's two lines there, clear of the days' circles
+    "forced-colors:before:inset-y-0.5 forced-colors:before:border-y-2 forced-colors:before:border-[Highlight]",
     "data-[ac-date-picker-range-day=middle]:before:inset-x-0 data-[ac-date-picker-range-day=middle]:before:opacity-100",
     "data-[ac-date-picker-range-day=start]:before:inset-s-1/2 data-[ac-date-picker-range-day=start]:before:inset-e-0 data-[ac-date-picker-range-day=start]:before:opacity-100",
     "data-[ac-date-picker-range-day=end]:before:inset-s-0 data-[ac-date-picker-range-day=end]:before:inset-e-1/2 data-[ac-date-picker-range-day=end]:before:opacity-100",

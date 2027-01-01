@@ -395,6 +395,25 @@ const controlProps = control === "switch" && icons ? { icons } : {};
       transparent
     );
   }
+
+  /* Forced colors replace that highlight, so there the item is outlined (ADR-0055), rather than
+     filled in the color its control is */
+  @media (forced-colors: active) {
+    label[data-ac-list-item]:has(input:disabled) {
+      color: GrayText;
+    }
+    label[data-ac-list-item]:has(input:checked)::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1px solid Highlight;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+    label[data-ac-list-item]:has(input:checked:disabled)::after {
+      border-color: GrayText;
+    }
+  }
 </style>
 
 <script>

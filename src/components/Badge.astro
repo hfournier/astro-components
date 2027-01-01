@@ -53,6 +53,8 @@ const placementClasses =
   <span
     class:list={twMerge(
       "bg-(--theme-color-error) text-(--theme-color-on-error)",
+      // Forced colors would replace the fill, which is all a dot is (ADR-0055)
+      "forced-color-adjust-none forced-colors:bg-[CanvasText] forced-colors:text-[Canvas]",
       // M3 large badge with a value; small badge (a dot) without
       value
         ? "h-4 min-w-4 rounded-lg px-1 text-center leading-4"
@@ -61,6 +63,7 @@ const placementClasses =
       classList
     )}
     aria-hidden="true"
+    data-ac-badge
     {...attrs}
   >
     {value && (

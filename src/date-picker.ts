@@ -749,6 +749,8 @@ export const dayClasses = [
   "not-aria-disabled:hover:before:opacity-8 not-aria-disabled:focus-visible:before:opacity-10 not-aria-disabled:active:before:opacity-10",
   "after:absolute after:-inset-1.25",
   "aria-disabled:cursor-default aria-disabled:opacity-38",
+  // Forced colors would draw the transparent border, which is today's outline, on every day
+  "forced-colors:not-aria-[current=date]:border-[Canvas]",
 ];
 
 /**
@@ -757,7 +759,7 @@ export const dayClasses = [
  */
 export const singleDayClasses = [
   "group-not-aria-selected:aria-[current=date]:border-(--theme-color-primary) group-not-aria-selected:aria-[current=date]:text-(--theme-color-primary)",
-  "group-aria-selected:border-(--theme-color-primary) group-aria-selected:bg-(--theme-color-primary) group-aria-selected:text-(--theme-color-on-primary)",
+  "group-aria-selected:border-(--theme-color-primary) group-aria-selected:bg-(--theme-color-primary) group-aria-selected:text-(--theme-color-on-primary) group-aria-selected:forced-selected",
 ];
 
 /**

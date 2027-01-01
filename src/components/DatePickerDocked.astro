@@ -374,7 +374,7 @@ const listClass =
   // surface variant (surface container highest), with M3's state layer and an inset focus ring
   const optionClasses = [
     "relative isolate flex h-12 cursor-pointer items-center gap-4 px-4 text-base leading-6 tracking-[0.5px] text-(--theme-color-on-surface) outline-none select-none",
-    "aria-selected:bg-(--theme-color-surface-container-highest)",
+    "aria-selected:bg-(--theme-color-surface-container-highest) aria-selected:forced-selected",
     "before:absolute before:inset-0 before:-z-10 before:bg-current before:opacity-0 motion-safe:before:transition-opacity",
     "not-aria-disabled:hover:before:opacity-8 focus-visible:before:opacity-10 not-aria-disabled:active:before:opacity-10",
     "focus-visible:ring-3 focus-visible:ring-(--theme-color-focus-ring-on-bg) focus-visible:ring-inset focus-visible:forced-focus-ring-inset",

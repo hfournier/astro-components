@@ -362,7 +362,9 @@ const strings = stringsFor(datePicker, Astro.currentLocale);
     "hover:before:opacity-8 focus-visible:before:opacity-10 active:before:opacity-10",
     "after:absolute after:inset-x-0 after:-inset-y-1.75",
     "not-aria-selected:aria-[current=date]:border-(--theme-color-primary) not-aria-selected:aria-[current=date]:text-(--theme-color-primary)",
-    "aria-selected:border-(--theme-color-primary) aria-selected:bg-(--theme-color-primary) aria-selected:text-(--theme-color-on-primary)",
+    "aria-selected:border-(--theme-color-primary) aria-selected:bg-(--theme-color-primary) aria-selected:text-(--theme-color-on-primary) aria-selected:forced-selected",
+    // Forced colors would draw the transparent border, which is this year's outline, on every year
+    "forced-colors:not-aria-[current=date]:border-[Canvas]",
   ].join(" ");
 
   type Picker = {

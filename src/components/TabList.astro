@@ -140,7 +140,7 @@ const { align, isScrollable, randomId, tabs, variant, ...attrs } = Astro.props;
       "right-[anchor(right)] left-[anchor(left)] [position-anchor:var(--ac-anchorname-tab-selected)]",
       // M3: primary 3px high, at least 24px long, 3px top corners; secondary 2px, square
       variant === "primary" ? "h-0.75 min-w-6 rounded-t-[3px]" : "h-0.5",
-      "bg-(--theme-color-primary)",
+      "bg-(--theme-color-primary) forced-colors:bg-[Highlight]",
       // the indicator moves on M3's fast spatial spring, as all component motion (ADR-0018)
       "motion-safe:transition-[left,right] motion-safe:duration-(--theme-duration-spring-fast-spatial) motion-safe:ease-spring-fast-spatial",
     ]}

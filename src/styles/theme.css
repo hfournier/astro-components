@@ -68,8 +68,36 @@
 }
 @utility forced-focus-ring-inset {
   @media (forced-colors: active) {
-    outline: 3px solid Highlight;
+    outline: 3px solid var(--ac-forced-ring-inset, Highlight);
     outline-offset: -3px;
+  }
+}
+
+/* Forced colors replace the container color that marks what's selected, so beside it goes the same
+   variant with this: a fill in the theme's selection colors, or its disabled one, only in that mode
+   (ADR-0055). It opts out of the browser's colors, as Chromium puts the page's background behind
+   text, which hides text in HighlightText, so everything in it takes its text color, but for a
+   badge, which has its own. An inset focus ring on it takes the text's color too, to show over the
+   fill. Important, as the colors it stands in for come from variants of every specificity. */
+@utility forced-selected {
+  @media (forced-colors: active) {
+    --ac-forced-ring-inset: HighlightText;
+    forced-color-adjust: none;
+    box-shadow: none !important;
+    border-color: Highlight !important;
+    background-color: Highlight !important;
+    color: HighlightText !important;
+
+    &:is(:disabled, [aria-disabled="true"], :has(> :disabled)) {
+      --ac-forced-ring-inset: Canvas;
+      border-color: GrayText !important;
+      background-color: GrayText !important;
+      color: Canvas !important;
+    }
+
+    & :not([data-ac-badge], [data-ac-badge] *) {
+      color: inherit !important;
+    }
   }
 }
 

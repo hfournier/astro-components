@@ -113,7 +113,7 @@ const minuteText = formatTimeNumber(locale, time.minute, 2);
 const fieldClasses = [
   "relative isolate grid h-30 w-25 in-data-[ac-time-picker-clock=24]:in-data-[ac-time-picker-orientation=vertical]:w-33 cursor-pointer place-items-center rounded-2xl border-2 border-transparent bg-(--theme-color-surface-container-lowest)",
   "text-[3.5625rem] leading-16 font-normal tracking-[-0.25px] text-(--theme-color-on-surface) outline-none select-none",
-  "aria-pressed:border-(--theme-color-primary) aria-pressed:text-(--theme-color-primary)",
+  "aria-pressed:border-(--theme-color-primary) aria-pressed:text-(--theme-color-primary) aria-pressed:forced-selected",
   "before:absolute before:-inset-0.5 before:-z-10 before:rounded-[inherit] before:bg-current before:opacity-0 motion-safe:before:transition-opacity",
   "hover:before:opacity-8 focus-visible:before:opacity-10 active:before:opacity-10",
   "focus-visible:ring-3 focus-visible:ring-(--theme-color-focus-ring-on-bg) focus-visible:ring-offset-2 focus-visible:ring-offset-(--theme-color-wrapper-bg) focus-visible:forced-focus-ring",
@@ -286,7 +286,7 @@ const errorClasses =
          there; the number under the handle is in on-primary. The script places the numbers,
          each a 48px button, and turns the selector to the one picked. */}
     <div
-      class="relative size-64 shrink-0 touch-none rounded-full bg-(--theme-color-surface-container-lowest) select-none"
+      class="relative size-64 shrink-0 touch-none rounded-full bg-(--theme-color-surface-container-lowest) select-none forced-colors:outline"
       role="group"
       dir="ltr"
       aria-label={strings.selectHour}
@@ -303,11 +303,11 @@ const errorClasses =
           data-ac-time-picker-part="selector"
         >
           <div
-            class="absolute left-[calc(50%-1px)] top-[calc(50%-var(--ac-time-picker-reach)+24px)] h-[calc(var(--ac-time-picker-reach)-24px)] w-0.5 bg-(--theme-color-primary)"
+            class="absolute left-[calc(50%-1px)] top-[calc(50%-var(--ac-time-picker-reach)+24px)] h-[calc(var(--ac-time-picker-reach)-24px)] w-0.5 bg-(--theme-color-primary) forced-colors:bg-[Highlight]"
             data-ac-time-picker-part="track"
           ></div>
           <div
-            class="absolute left-[calc(50%-4px)] top-[calc(50%-4px)] size-2 rounded-full bg-(--theme-color-primary)"
+            class="absolute left-[calc(50%-4px)] top-[calc(50%-4px)] size-2 rounded-full bg-(--theme-color-primary) forced-colors:bg-[Highlight]"
             data-ac-time-picker-part="center"
           ></div>
         </div>
@@ -324,11 +324,11 @@ const errorClasses =
           data-ac-time-picker-part="handle"
         >
           <div
-            class="absolute left-[calc(50%-24px)] top-[calc(50%-var(--ac-time-picker-reach)-24px)] size-12 rounded-full bg-(--theme-color-primary) before:absolute before:inset-0 before:rounded-full before:bg-(--theme-color-on-primary) before:opacity-0 motion-safe:before:transition-opacity"
+            class="absolute left-[calc(50%-24px)] top-[calc(50%-var(--ac-time-picker-reach)-24px)] size-12 rounded-full bg-(--theme-color-primary) forced-colors:bg-[Highlight] before:absolute before:inset-0 before:rounded-full before:bg-(--theme-color-on-primary) before:opacity-0 motion-safe:before:transition-opacity"
             data-ac-time-picker-part="handle-circle"
           ></div>
           <div
-            class="absolute inset-0 -rotate-(--ac-time-picker-turn) text-(--theme-color-on-primary)"
+            class="absolute inset-0 -rotate-(--ac-time-picker-turn) text-(--theme-color-on-primary) forced-colors:text-[HighlightText] forced-color-adjust-none"
             data-ac-time-picker-part="handle-numbers"
           ></div>
         </div>
