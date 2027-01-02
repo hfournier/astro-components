@@ -4,11 +4,11 @@ import { markdownPathOf, roleMeanings } from "../internal/component-markdown";
 
 // The llms.txt index (https://llmstxt.org): what an agent needs before it picks a component, then
 // every component with its Markdown page (ADR-0058)
-const intro = `# astro-components
+const intro = `# astro-m3-components
 
 > Accessible, copy-paste Astro 7 + Tailwind CSS 4 components styled after Material 3. You copy a component's source into your project and edit it freely; there's no package to install.
 
-Each component below links to a Markdown page with its props, slots, rules, examples and the files to copy with it. Read that page before using the component. The source is at https://github.com/hfournier/astro-components.
+Each component below links to a Markdown page with its props, slots, rules, examples and the files to copy with it. Read that page before using the component. The source is at https://github.com/hfournier/astro-m3-components.
 
 ### Setup
 

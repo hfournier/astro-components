@@ -1,4 +1,4 @@
-# astro-components
+# astro-m3-components
 
 An open-source library of accessible, copy-paste Astro + Tailwind components
 styled after [Material 3](https://m3.material.io), published as a documentation
