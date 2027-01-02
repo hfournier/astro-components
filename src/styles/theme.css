@@ -115,6 +115,21 @@
   }
 }
 
+/* The page stays put behind an open modal dialog or sheet (ADR-0056): a scroll over its scrim, or
+   over the dialog, goes no further. Only a scroll container holds a scroll, so the scrim is made one,
+   and the rule reaches the dialog's panel, as the sheets' own dialog isn't one.
+   The scrim's is auto, as Chromium passes some scrolls through a hidden one. */
+@layer base {
+  dialog:modal,
+  dialog:modal > * {
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+}
+
 /* M3's enter and exit pattern, the timing of an overlay (BaseOverlay, the modal sheets) entering
    and leaving the screen: in on emphasized decelerate over medium 4, out on emphasized accelerate
    over short 4 (ADR-0018). A transition takes the timing of the state it goes to, so the open
