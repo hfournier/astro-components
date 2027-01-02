@@ -6,6 +6,8 @@ import {
 } from "../../internal/component-markdown";
 import { componentSources } from "../../internal/component-sources";
 import { copyDependenciesOf } from "../../internal/copy-dependencies";
+import { installCommand } from "../../internal/registry";
+import { slotComponentsOf } from "../../internal/slot-components";
 
 export const getStaticPaths = (async () => {
   const [components, whenToUse, usage, accessibility, examples] =
@@ -29,29 +31,15 @@ export const getStaticPaths = (async () => {
           (entry) => entry.id === `${id}/accessibility`
         ),
         examples: examples.filter((entry) => entry.id.startsWith(`${id}/`)),
-        // Those its slots name, and those that say they only go in it
-        slotComponents: [
-          ...new Set([
-            ...(component.data.slots ?? []).flatMap((slot) =>
-              slot.kind === "component" ? slot.component : []
-            ),
-            ...components
-              .filter(
-                ({ data }) =>
-                  data.role !== "internal" &&
-                  data.parents?.includes(component.data.name)
-              )
-              .map(({ data }) => data.name),
-          ]),
-        ].sort(),
+        slotComponents: slotComponentsOf(component, components),
       },
     };
   });
 }) satisfies GetStaticPaths;
 
-type Props = Omit<ComponentDocs, "dependencies">;
+type Props = Omit<ComponentDocs, "dependencies" | "install">;
 
-export const GET: APIRoute<Props> = ({ props }) =>
+export const GET: APIRoute<Props> = ({ props, params, site }) =>
   new Response(
     componentMarkdown({
       ...props,
@@ -59,6 +47,7 @@ export const GET: APIRoute<Props> = ({ props }) =>
         props.component.data.name,
         componentSources
       ),
+      install: installCommand(site!.origin, params.id!),
     }),
     { headers: { "Content-Type": "text/markdown; charset=utf-8" } }
   );

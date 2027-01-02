@@ -34,8 +34,38 @@ const packageOf = (specifier: string) =>
     .slice(0, specifier.startsWith("@") ? 2 : 1)
     .join("/");
 
-const componentIn = (path: string) =>
+/** The component a file is, by name, or undefined if it isn't one */
+export const componentIn = (path: string) =>
   /^\/src\/components\/(\w+)\.astro$/.exec(path)?.[1];
+
+/**
+ * What one file imports itself: other files, by their path in `sources`, and npm packages besides
+ * astro. `usesNode` is whether it imports one of Node's own modules.
+ */
+export const importsOf = (path: string, sources: Record<string, string>) => {
+  const paths: string[] = [];
+  const packages: string[] = [];
+  for (const specifier of importsIn(sources[path])) {
+    if (specifier.startsWith(".")) {
+      const base = new URL(specifier, `file://${path}`).pathname;
+      const found = [base, `${base}.ts`, `${base}/index.ts`].find(
+        (candidate) => candidate in sources
+      );
+      if (!found) {
+        throw new Error(
+          `${path} imports "${specifier}", which isn't among the files a component can be copied with.`
+        );
+      }
+      paths.push(found);
+    } else if (!isBuiltIn(specifier)) {
+      packages.push(packageOf(specifier));
+    }
+  }
+  const usesNode = importsIn(sources[path]).some((specifier) =>
+    specifier.startsWith("node:")
+  );
+  return { paths, packages, usesNode };
+};
 
 /**
  * Everything the component `name` needs, directly or through another file. `sources` has the text of
@@ -57,22 +87,9 @@ export const copyDependenciesOf = (
 
   // A Set's iteration also visits what's added during it
   for (const path of paths) {
-    for (const specifier of importsIn(sources[path])) {
-      if (specifier.startsWith(".")) {
-        const base = new URL(specifier, `file://${path}`).pathname;
-        const found = [base, `${base}.ts`, `${base}/index.ts`].find(
-          (candidate) => candidate in sources
-        );
-        if (!found) {
-          throw new Error(
-            `${path} imports "${specifier}", which isn't among the files a component can be copied with.`
-          );
-        }
-        paths.add(found);
-      } else if (!isBuiltIn(specifier)) {
-        packages.add(packageOf(specifier));
-      }
-    }
+    const imports = importsOf(path, sources);
+    for (const imported of imports.paths) paths.add(imported);
+    for (const packageName of imports.packages) packages.add(packageName);
   }
   paths.delete(start);
 

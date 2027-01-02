@@ -1,4 +1,3 @@
-import type { CollectionEntry } from "astro:content";
 import type { HTMLAttributes } from "astro/types";
 import type { SvgIconNameTypes } from "./svgs";
 
@@ -102,18 +101,6 @@ export const overlayTransitions = [
   "container-transform",
 ] as const;
 export type OverlayTransitionType = (typeof overlayTransitions)[number];
-
-// A prop/slot paired with the heading id already assigned to it in the table
-// of contents, so consumers don't have to re-derive the id by matching on
-// display text (fragile: collides on repeated/duplicate names).
-export type PropWithHeadingType = NonNullable<
-  CollectionEntry<"components">["data"]["props"]
->[number] & { headingId: string };
-
-export type SlotWithHeadingType = {
-  slot: NonNullable<CollectionEntry<"components">["data"]["slots"]>[number];
-  headingId: string;
-};
 
 // One choice in a ButtonGroupConnected
 export type ButtonGroupConnectedOptionType = {

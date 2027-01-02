@@ -9,3 +9,9 @@ export const componentSources = import.meta.glob<string>(
   ],
   { query: "?raw", import: "default", eager: true }
 );
+
+// The files nothing imports, which every project needs (the theme) or finds with a glob (the icons)
+export const themeAndIconSources = import.meta.glob<string>(
+  ["/src/styles/{colors,theme}.css", "/src/assets/svgs/*.svg"],
+  { query: "?raw", import: "default", eager: true }
+);

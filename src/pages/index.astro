@@ -6,6 +6,7 @@ import Main from "../components/Main.astro";
 import Heading from "../components/Heading.astro";
 import Link from "../components/Link.astro";
 import { componentSources } from "../internal/component-sources";
+import { installCommand } from "../internal/registry";
 import { copyDependenciesOf } from "../internal/copy-dependencies";
 import Li from "../internal/mdx/Li.astro";
 import Ol from "../internal/mdx/Ol.astro";
@@ -144,6 +145,10 @@ const ultrahtmlUsers = new Intl.ListFormat("en", {
         <Li>
           <code>ultrahtml</code>, only if you use {ultrahtmlUsers}.
         </Li>
+        <Li>
+          TypeScript 6 or later, if you type-check your project. Older versions
+          don't know some of the browser features the components use.
+        </Li>
       </Ul>
       <Code
         code="pnpm add tailwind-merge ultrahtml"
@@ -177,7 +182,8 @@ const ultrahtmlUsers = new Intl.ListFormat("en", {
           >
             repository
           </Link>{" "}
-          into your project's styles folder.
+          into your project's <code>src/styles/</code>. The{" "}
+          <Link href="#copy">install command</Link> below does it for you.
           <code>colors.css</code> holds the Material 3 color roles;
           <code>theme.css</code> holds motion, elevation and the colors
           components use for links and focus rings.
@@ -231,7 +237,42 @@ const ultrahtmlUsers = new Intl.ListFormat("en", {
 
     <section class="space-y-2" aria-labelledby="copy">
       <Heading level={2} id="copy">
-        Copy the components you need
+        Add the components you need
+      </Heading>
+      <P>
+        One command copies a component and everything it needs into your
+        project: the other components and shared files it imports, the
+        components that go in its slots, and its npm packages. It uses the{" "}
+        <Link
+          href="https://ui.shadcn.com/docs/cli"
+          target="_blank"
+          rel="noreferrer"
+        >
+          shadcn CLI
+        </Link>
+        , which works in any project, with nothing to set up. This adds the
+        theme and Button:
+      </P>
+      <Code
+        code={installCommand(Astro.site!.origin, "theme", "button")}
+        lang="sh"
+        themes={codeThemes}
+        defaultColor="light-dark()"
+        class="bg-(--theme-color-surface-container-lowest)! p-4"
+      />
+      <P>
+        For another component, put its name in place of
+        <code>button</code>, in lower case with hyphens, such as
+        <code>dialog-confirm</code>. You only need the theme once: installing it
+        again would replace your own colors. Use your package manager's runner
+        in place of <code>npx</code> if you prefer, such as
+        <code>pnpm dlx</code>; the npm packages are installed with the one your
+        project uses. If you've edited a file it would copy, it asks before
+        overwriting it.
+      </P>
+
+      <Heading level={3} id="copy-by-hand">
+        Or copy them by hand
       </Heading>
       <P>
         Copy each component's <code>.astro</code> file from
@@ -245,10 +286,7 @@ const ultrahtmlUsers = new Intl.ListFormat("en", {
           <strong>
             <code>src/types.ts</code>
           </strong>
-          : shared prop types. It also holds types for this documentation site
-          that import from
-          <code>astro:content</code> (<code>PropWithHeadingType</code>,
-          <code>SlotWithHeadingType</code>); delete those two and that import.
+          : shared prop types.
         </Li>
         <Li>
           <strong>

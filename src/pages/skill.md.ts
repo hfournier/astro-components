@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import {
-  copyingRules,
+  installRules,
   themingRules,
   usageRules,
 } from "../internal/agent-rules";
@@ -24,10 +24,10 @@ Accessible Astro and Tailwind CSS components styled after Material 3. Their sour
 ## Adding a component
 
 1. Find it in ${site}/llms.txt, which lists every component.
-2. If the project has no \`src/styles/theme.css\`, follow Setup in ${site}/llms.txt first.
-3. Copy the files under "Files to copy" on its page that the project doesn't have yet, keeping the paths. Each is at \`https://raw.githubusercontent.com/hfournier/astro-m3-components/main/<path>\`. The other components listed there are needed too, each at \`src/components/<Name>.astro\`.
+2. Install it, as below.
+3. With the project's first component, finish Setup in ${site}/llms.txt: import the theme in the global stylesheet, and give the page its colors.
 
-${copyingRules}
+${installRules(site)}
 
 ## Rules
 

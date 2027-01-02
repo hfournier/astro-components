@@ -11,7 +11,8 @@ which files to copy, how to set up the theme and generate your own colors, and
 which components depend on which. For coding agents, the site also has
 [`/llms.txt`](https://astro-m3-components.netlify.app/llms.txt), with the theming rules and a link to every component's
 docs as Markdown (`/components/<id>.md`), and an
-[agent skill](https://astro-m3-components.netlify.app/skill.md) to save in a project that uses the components. The summary below is for working on this
+[agent skill](https://astro-m3-components.netlify.app/skill.md) to save in a project that uses the components. Components install with one
+command from the site's [shadcn registry](https://astro-m3-components.netlify.app/r/registry.json) (ADR-0059). The summary below is for working on this
 repo itself.
 
 ## What's here
@@ -103,7 +104,7 @@ component color roles that background roles re-point) is hand-written in
 │   ├── internal/          # docs-site rendering helpers (table of contents, code preview, MDX renderers, ...)
 │   ├── i18n/              # the components' words, one file per language (en.ts, fr.ts, ...), and the lookup (index.ts)
 │   ├── layouts/           # BaseLayout.astro - header, nav rail and drawer, footer
-│   ├── pages/             # routes: home, /components/[id] (and its .md), /llms.txt, /skill.md, /colors (theme generator), /tests/[id]
+│   ├── pages/             # routes: home, /components/[id] (and its .md), /llms.txt, /skill.md, /r/<name>.json (the registry), /colors (theme generator), /tests/[id]
 │   ├── styles/            # global.css (entry point), colors.css (generated M3 colors), theme.css (hand-written tokens)
 │   ├── svgs/              # icon name list (SvgIconNameTypes) and the SVG loader Icon uses
 │   ├── tests/             # test pages (rendered at /tests/<id>), the specs that drive them, fixtures, and the shared Playwright harness (support/)
