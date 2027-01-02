@@ -1,0 +1,152 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { test, expect } from "../tests/support/a11y-fixture";
+
+// /llms.txt and /components/<id>.md, compared with the files they're generated from (ADR-0058)
+const docsDir = new URL("../docs/", import.meta.url);
+const documented = readdirSync(docsDir)
+  .filter((id) => existsSync(new URL(`${id}/documentation.mdx`, docsDir)))
+  .map((id) => {
+    const source = readFileSync(
+      new URL(`${id}/documentation.mdx`, docsDir),
+      "utf8"
+    );
+    const frontmatter = source.split(/^---$/m)[1];
+    // The names in one of the frontmatter's lists, such as `props`
+    const namesIn = (key: string) => {
+      const list = new RegExp(`^${key}:\\n((?: .*\\n|\\n)+)`, "m").exec(
+        frontmatter
+      )?.[1];
+      return [...(list ?? "").matchAll(/^ {2}- name: (.+)$/gm)].map(
+        ([, name]) => name.replace(/^["']|["']$/g, "")
+      );
+    };
+    return {
+      id,
+      name: /^name: (.+)$/m.exec(frontmatter)![1],
+      role: /^role: (.+)$/m.exec(frontmatter)![1],
+      props: namesIn("props"),
+      cssProps: namesIn("cssProps"),
+      slots: namesIn("slots"),
+      examples: readdirSync(new URL(`${id}/`, docsDir))
+        .filter((file) => file.startsWith("example-"))
+        .map((file) =>
+          readFileSync(new URL(`${id}/${file}`, docsDir), "utf8")
+            .replace(/^---\n[\s\S]*?\n---\n/, "")
+            .trim()
+        ),
+    };
+  });
+
+/** The text under one of a Markdown page's h2s */
+const sectionOf = (markdown: string, heading: string) =>
+  markdown.split(/^## /m).find((part) => part.startsWith(`${heading}\n`)) ?? "";
+
+test.skip(
+  ({ browserName }) => browserName !== "chromium",
+  "plain text, the same in every browser"
+);
+
+test.describe("/llms.txt", () => {
+  test("lists every documented component, its role and its Markdown page", async ({
+    request,
+  }) => {
+    const response = await request.get("/llms.txt");
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toContain("text/plain");
+
+    const text = await response.text();
+    expect(text).toMatch(/^# astro-components\n\n> /);
+    const listed = [
+      ...text.matchAll(
+        /^- \[(\w+)\]\(\/components\/([\w-]+)\.md\) \((\w+)\): ./gm
+      ),
+    ].map(([, name, id, role]) => ({ name, id, role }));
+    const byId = (a: { id: string }, b: { id: string }) =>
+      a.id < b.id ? -1 : 1;
+    expect(listed.sort(byId)).toEqual(
+      documented.map(({ id, name, role }) => ({ name, id, role })).sort(byId)
+    );
+  });
+
+  test("is linked from the home page", async ({ page }) => {
+    await page.goto("/");
+    await expect(
+      page.getByRole("main").getByRole("link", { name: "/llms.txt" })
+    ).toHaveAttribute("href", "/llms.txt");
+  });
+});
+
+test.describe("/components/<id>.md", () => {
+  test("has every component's props, CSS props, slots and examples, and links to pages that exist", async ({
+    request,
+  }) => {
+    for (const { id, name, props, cssProps, slots, examples } of documented) {
+      await test.step(id, async () => {
+        const response = await request.get(`/components/${id}.md`);
+        expect(response.status()).toBe(200);
+        expect(response.headers()["content-type"]).toContain("text/markdown");
+
+        const markdown = await response.text();
+        expect(markdown.startsWith(`# ${name}\n`)).toBe(true);
+        for (const [heading, names] of [
+          ["Properties", props],
+          ["CSS custom properties", cssProps],
+          ["Slots", slots],
+        ] as const) {
+          const section = sectionOf(markdown, heading);
+          expect(
+            [...section.matchAll(/^- `([^`]+)`/gm)].map(([, name]) => name),
+            heading
+          ).toEqual(names);
+        }
+        for (const example of examples) expect(markdown).toContain(example);
+
+        // Links go to the Markdown pages, not the HTML ones
+        const linked = [
+          ...markdown.matchAll(/\]\(\/components\/([^)#]+)/g),
+        ].map(([, path]) => path);
+        const pages = documented.map(({ id }) => `${id}.md`);
+        expect(linked.filter((path) => !pages.includes(path))).toEqual([]);
+      });
+    }
+  });
+
+  test("has the page's sections, in its order, with the files to copy", async ({
+    request,
+  }) => {
+    const button = await (await request.get("/components/button.md")).text();
+    const headings = [
+      "Usage",
+      "Do and don't",
+      "Style by emphasis",
+      "Accessibility",
+      "Properties",
+      "Slots",
+      "Files to copy",
+      "Examples",
+    ];
+    expect(
+      [...button.matchAll(/^## (.+)$/gm)]
+        .map(([, heading]) => heading)
+        .filter((heading) => headings.includes(heading))
+    ).toEqual(headings);
+
+    expect(sectionOf(button, "Do and don't")).toContain('Pass `type="submit"`');
+    expect(button).toContain(
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button"
+    );
+    const files = sectionOf(button, "Files to copy");
+    expect(files).toContain("[BaseButton](/components/base-button.md)");
+    expect(files).toContain("`src/utils.ts`");
+    expect(files).toContain("`src/assets/svgs/`");
+    expect(files).toContain("`tailwind-merge`");
+  });
+
+  test("says when a component isn't for use on its own", async ({
+    request,
+  }) => {
+    const tabList = await (await request.get("/components/tab-list.md")).text();
+    expect(tabList).toContain("Role: internal");
+    expect(tabList).toContain("[Tabs](/components/tabs.md)");
+  });
+});
