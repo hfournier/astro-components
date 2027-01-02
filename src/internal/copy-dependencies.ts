@@ -8,6 +8,8 @@ export interface CopyDependencies {
   files: string[];
   /** The npm packages, besides astro */
   packages: string[];
+  /** The npm packages only its type check needs */
+  devPackages: string[];
 }
 
 // Each form of import. The `from` ones match on their last line, which starts with `import`,
@@ -34,8 +36,42 @@ const packageOf = (specifier: string) =>
     .slice(0, specifier.startsWith("@") ? 2 : 1)
     .join("/");
 
-const componentIn = (path: string) =>
+/** The component a file is, by name, or undefined if it isn't one */
+export const componentIn = (path: string) =>
   /^\/src\/components\/(\w+)\.astro$/.exec(path)?.[1];
+
+/**
+ * What one file imports itself: other files, by their path in `sources`, and npm packages besides
+ * astro. `devPackages` are those only its type check needs.
+ */
+export const importsOf = (path: string, sources: Record<string, string>) => {
+  const paths: string[] = [];
+  const packages: string[] = [];
+  const specifiers = importsIn(sources[path]);
+  for (const specifier of specifiers) {
+    if (specifier.startsWith(".")) {
+      const base = new URL(specifier, `file://${path}`).pathname;
+      const found = [base, `${base}.ts`, `${base}/index.ts`].find(
+        (candidate) => candidate in sources
+      );
+      if (!found) {
+        throw new Error(
+          `${path} imports "${specifier}", which isn't among the files a component can be copied with.`
+        );
+      }
+      paths.push(found);
+    } else if (!isBuiltIn(specifier)) {
+      packages.push(packageOf(specifier));
+    }
+  }
+  // A strict Astro project's type check can't find `node:crypto` without these
+  const devPackages = specifiers.some((specifier) =>
+    specifier.startsWith("node:")
+  )
+    ? ["@types/node"]
+    : [];
+  return { paths, packages, devPackages };
+};
 
 /**
  * Everything the component `name` needs, directly or through another file. `sources` has the text of
@@ -54,25 +90,14 @@ export const copyDependenciesOf = (
 
   const paths = new Set([start]);
   const packages = new Set<string>();
+  const devPackages = new Set<string>();
 
   // A Set's iteration also visits what's added during it
   for (const path of paths) {
-    for (const specifier of importsIn(sources[path])) {
-      if (specifier.startsWith(".")) {
-        const base = new URL(specifier, `file://${path}`).pathname;
-        const found = [base, `${base}.ts`, `${base}/index.ts`].find(
-          (candidate) => candidate in sources
-        );
-        if (!found) {
-          throw new Error(
-            `${path} imports "${specifier}", which isn't among the files a component can be copied with.`
-          );
-        }
-        paths.add(found);
-      } else if (!isBuiltIn(specifier)) {
-        packages.add(packageOf(specifier));
-      }
-    }
+    const imports = importsOf(path, sources);
+    for (const imported of imports.paths) paths.add(imported);
+    for (const packageName of imports.packages) packages.add(packageName);
+    for (const packageName of imports.devPackages) devPackages.add(packageName);
   }
   paths.delete(start);
 
@@ -83,5 +108,6 @@ export const copyDependenciesOf = (
       .filter((path) => !componentIn(path))
       .map((path) => path.slice(1)),
     packages: [...packages].sort(),
+    devPackages: [...devPackages].sort(),
   };
 };

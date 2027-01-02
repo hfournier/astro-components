@@ -148,6 +148,10 @@ _Avoid_: agent docs, raw docs
 The `SKILL.md` served at `/skill.md`, which people save in their own project so its coding agent knows how the components work: where they live, the rules that apply across components, and where to read a component's [[Markdown page]]. It shares its rules with `/llms.txt`, and has no per-component detail of its own (ADR-0058).
 _Avoid_: the skills this repo's own agents use (`docs/agents/`)
 
+**Registry**:
+The shadcn registry at `/r/`, which installs components into a project with one command. Each of its **registry items**, at `/r/<name>.json`, is a component (named by its docs' id), a shared file (`file-<path>`), the `icons` or the `theme`, and names the items and npm packages it needs. Generated from the components' imports (ADR-0059).
+_Avoid_: package, library (nothing is published to npm)
+
 **Test page**:
 A `src/tests/<id>.mdx` page, rendered at `/tests/<id>`, showing a component across many cases at once — every variant, every background role — both for checking by eye and as the fixtures its spec runs against. Each case is a `Section` with `data-testid="<id>-<case>"`, which the spec scopes to. Cases that must throw at render time, or must not sit in a `Section`, go on a dedicated `.astro` page under `src/pages/tests/` instead (ADR-0015).
 _Avoid_: example, demo, fixture page

@@ -16,6 +16,8 @@ export type ComponentDocs = {
   /** The components that go in its slots, by name */
   slotComponents: string[];
   dependencies: CopyDependencies;
+  /** The command that installs it */
+  install: string;
 };
 
 export const roleMeanings: Record<ComponentData["role"], string> = {
@@ -23,6 +25,13 @@ export const roleMeanings: Record<ComponentData["role"], string> = {
   primitive: "a building block for other components, rather than used directly",
   internal: "only for the components that render it, never used directly",
 };
+
+/** A description's first paragraph, on one line */
+export const summaryOf = (description: string) =>
+  description
+    .trim()
+    .split(/\n\s*\n/)[0]
+    .replace(/\s+/g, " ");
 
 export const markdownPathOf = (id: string) => `/components/${id}.md`;
 
@@ -98,6 +107,7 @@ export const componentMarkdown = ({
   examples,
   slotComponents,
   dependencies,
+  install,
 }: ComponentDocs) => {
   const { data, body } = component;
   const { name, role, parents, rules } = data;
@@ -153,6 +163,7 @@ export const componentMarkdown = ({
     data.slots?.length && section("Slots", list(data.slots.map(slotItem))),
     section(
       "Files to copy",
+      `\`${install}\` copies all of these. To copy them by hand:`,
       list([
         `The component: \`src/components/${name}.astro\``,
         ...(dependencies.components.length > 0
@@ -170,6 +181,11 @@ export const componentMarkdown = ({
           : []),
         ...(dependencies.packages.length > 0
           ? [`npm packages: ${dependencies.packages.map(code).join(", ")}`]
+          : []),
+        ...(dependencies.devPackages.length > 0
+          ? [
+              `npm packages to type-check it: ${dependencies.devPackages.map(code).join(", ")}`,
+            ]
           : []),
       ])
     ),

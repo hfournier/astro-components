@@ -1,9 +1,10 @@
 import type { APIRoute } from "astro";
 import {
-  copyingRules,
+  installRules,
   themingRules,
   usageRules,
 } from "../internal/agent-rules";
+import { siteOrigin } from "../internal/site";
 
 // An agent skill (https://agentskills.io) for projects that use the components: how the library
 // works, and where a component's own docs are (ADR-0058). Keep it short, as an agent loads all of it.
@@ -24,10 +25,10 @@ Accessible Astro and Tailwind CSS components styled after Material 3. Their sour
 ## Adding a component
 
 1. Find it in ${site}/llms.txt, which lists every component.
-2. If the project has no \`src/styles/theme.css\`, follow Setup in ${site}/llms.txt first.
-3. Copy the files under "Files to copy" on its page that the project doesn't have yet, keeping the paths. Each is at \`https://raw.githubusercontent.com/hfournier/astro-m3-components/main/<path>\`. The other components listed there are needed too, each at \`src/components/<Name>.astro\`.
+2. Install it, as below.
+3. With the project's first component, finish Setup in ${site}/llms.txt: import the theme in the global stylesheet, and give the page its colors.
 
-${copyingRules}
+${installRules(site)}
 
 ## Rules
 
@@ -39,11 +40,8 @@ ${themingRules(site)}
 The theme generator at ${site}/colors is an interactive page. Pick a source color and a scheme variant, then replace the project's \`src/styles/colors.css\` with the CSS it gives. If you can't use a browser, ask the user to do it and paste the CSS.
 `;
 
-export const GET: APIRoute = ({ site }) => {
-  if (!site) {
-    throw new Error("The skill's links need `site`, in astro.config.mjs.");
-  }
-  return new Response(skill(site.origin), {
+export const GET: APIRoute = () => {
+  return new Response(skill(siteOrigin()), {
     headers: { "Content-Type": "text/markdown; charset=utf-8" },
   });
 };

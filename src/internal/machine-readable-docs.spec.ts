@@ -150,6 +150,9 @@ test.describe("/components/<id>.md", () => {
       "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button"
     );
     const files = sectionOf(button, "Files to copy");
+    expect(files).toContain(
+      "npx shadcn@latest add https://astro-m3-components.netlify.app/r/button.json"
+    );
     expect(files).toContain("[BaseButton](/components/base-button.md)");
     expect(files).toContain("`src/utils.ts`");
     expect(files).toContain("`src/assets/svgs/`");
@@ -225,9 +228,8 @@ test.describe("/skill.md", () => {
       "`--theme-color-<role>`",
       "`bg-theme-primary-500`",
       '`command="show-modal"`',
-      "`src/assets/svgs/`",
-      "`packageManager`",
-      "`PropWithHeadingType`",
+      "`yes n |`",
+      "/r/theme.json",
     ]) {
       const line = index.split("\n").find((line) => line.includes(rule));
       expect(line, rule).toBeTruthy();

@@ -6,6 +6,7 @@ import Main from "../components/Main.astro";
 import Heading from "../components/Heading.astro";
 import Link from "../components/Link.astro";
 import { componentSources } from "../internal/component-sources";
+import { installCommand } from "../internal/registry";
 import { copyDependenciesOf } from "../internal/copy-dependencies";
 import Li from "../internal/mdx/Li.astro";
 import Ol from "../internal/mdx/Ol.astro";
@@ -19,12 +20,7 @@ const codeThemes = {
 
 const globalCss = `@import "tailwindcss";
 @import "./colors.css";
-@import "./theme.css";
-
-:root {
-  /* lets Details animate its content's height to auto */
-  interpolate-size: allow-keywords;
-}`;
+@import "./theme.css";`;
 
 const layoutAstro = `---
 import "../styles/global.css";
@@ -138,20 +134,10 @@ const ultrahtmlUsers = new Intl.ListFormat("en", {
           , set up with the <code>@tailwindcss/vite</code> plugin.
         </Li>
         <Li>
-          <code>tailwind-merge</code>, which every component uses so that a
-          class you pass overrides the component's own.
-        </Li>
-        <Li>
-          <code>ultrahtml</code>, only if you use {ultrahtmlUsers}.
+          TypeScript 6 or later, if you type-check your project. Older versions
+          don't know some of the browser features the components use.
         </Li>
       </Ul>
-      <Code
-        code="pnpm add tailwind-merge ultrahtml"
-        lang="sh"
-        themes={codeThemes}
-        defaultColor="light-dark()"
-        class="bg-(--theme-color-surface-container-lowest)! p-4"
-      />
       <P>
         The components rely on recent web platform features: the Popover API,
         invoker commands (<code>command</code>/<code>commandfor</code>) to open
@@ -162,14 +148,60 @@ const ultrahtmlUsers = new Intl.ListFormat("en", {
       </P>
     </section>
 
+    <section class="space-y-2" aria-labelledby="install">
+      <Heading level={2} id="install">
+        Install components
+      </Heading>
+      <P>
+        One command copies a component and everything it needs into your
+        project: the other components and shared files it imports, the
+        components that go in its slots, and its npm packages. It uses the{" "}
+        <Link
+          href="https://ui.shadcn.com/docs/cli"
+          target="_blank"
+          rel="noreferrer"
+        >
+          shadcn CLI
+        </Link>
+        , which works in any project, with nothing to set up. This adds the
+        theme, Button and DialogConfirm:
+      </P>
+      <Code
+        code={installCommand(
+          Astro.site!.origin,
+          "theme",
+          "button",
+          "dialog-confirm"
+        )}
+        lang="sh"
+        themes={codeThemes}
+        defaultColor="light-dark()"
+        class="bg-(--theme-color-surface-container-lowest)! p-4"
+      />
+      <P>
+        A component's name there is in lower case, with hyphens. You only need
+        the theme once: installing it again would replace your own colors. Use
+        your package manager's runner in place of <code>npx</code> if you
+        prefer, such as
+        <code>pnpm dlx</code>; the npm packages are installed with the one your
+        project uses. If your copy of a file differs from the latest, because
+        you edited it or copied it a while ago, it asks before overwriting it.
+        If you keep yours, the new component may need something it lacks.
+      </P>
+      <P>
+        You can also <Link href="#copy">copy them by hand</Link>.
+      </P>
+    </section>
+
     <section class="space-y-2" aria-labelledby="setup">
       <Heading level={2} id="setup">
         Set up the theme
       </Heading>
       <Ol>
         <Li>
-          Copy <code>src/styles/colors.css</code> and
-          <code>src/styles/theme.css</code> from the{" "}
+          The <Link href="#install">install command</Link> copies
+          <code>src/styles/colors.css</code> and
+          <code>src/styles/theme.css</code>. By hand, copy them from the{" "}
           <Link
             href="https://github.com/hfournier/astro-m3-components"
             target="_blank"
@@ -177,8 +209,8 @@ const ultrahtmlUsers = new Intl.ListFormat("en", {
           >
             repository
           </Link>{" "}
-          into your project's styles folder.
-          <code>colors.css</code> holds the Material 3 color roles;
+          into your project's <code>src/styles/</code>.<code>colors.css</code>{" "}
+          holds the Material 3 color roles;
           <code>theme.css</code> holds motion, elevation and the colors
           components use for links and focus rings.
         </Li>
@@ -231,7 +263,7 @@ const ultrahtmlUsers = new Intl.ListFormat("en", {
 
     <section class="space-y-2" aria-labelledby="copy">
       <Heading level={2} id="copy">
-        Copy the components you need
+        Or copy components by hand
       </Heading>
       <P>
         Copy each component's <code>.astro</code> file from
@@ -245,10 +277,7 @@ const ultrahtmlUsers = new Intl.ListFormat("en", {
           <strong>
             <code>src/types.ts</code>
           </strong>
-          : shared prop types. It also holds types for this documentation site
-          that import from
-          <code>astro:content</code> (<code>PropWithHeadingType</code>,
-          <code>SlotWithHeadingType</code>); delete those two and that import.
+          : shared prop types.
         </Li>
         <Li>
           <strong>
@@ -283,6 +312,27 @@ const ultrahtmlUsers = new Intl.ListFormat("en", {
           the table lists them for.
         </Li>
       </Ul>
+      <P>Then install the npm packages they use:</P>
+      <Ul>
+        <Li>
+          <code>tailwind-merge</code>, which every component uses so that a
+          class you pass overrides the component's own.
+        </Li>
+        <Li>
+          <code>ultrahtml</code>, only if you use {ultrahtmlUsers}.
+        </Li>
+        <Li>
+          <code>@types/node</code>, as a development dependency, only if you
+          type-check your project.
+        </Li>
+      </Ul>
+      <Code
+        code="pnpm add tailwind-merge ultrahtml"
+        lang="sh"
+        themes={codeThemes}
+        defaultColor="light-dark()"
+        class="bg-(--theme-color-surface-container-lowest)! p-4"
+      />
       <P>
         The table lists what each component imports. Some also take other
         components as their content, such as a Tab for each of the Tabs: copy
