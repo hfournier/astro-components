@@ -2,6 +2,8 @@
 
 > **Amends ADR-0010 point 1**: `documentation.mdx`'s body still holds a component's guidance prose, but no longer its When to use it or Accessibility sections.
 
+> **Point 2 amended by ADR-0057**: a component's rules, its Do and don't section, render between Usage and the `documentation.mdx` body.
+
 ADR-0010's amendment let `documentation.mdx`'s body hold free guidance prose, rendered after Usage. The sections every component ought to have drifted in it (#177):
 
 - **The same topic had different names.** Accessibility guidance was headed "Accessibility" on seven pages, "Keyboard and screen readers" on FabMenu and NavDrawer, and "Labels" on SheetBottom.
@@ -18,6 +20,6 @@ Unlike `usage.mdx` and `example-*.mdx` (ADR-0010), these files aren't split out 
 
 ## Consequences
 
-`src/internal/DocSection.astro` renders either file, with the same heading and spacing as the body's own sections. `src/pages/components/[id].astro` adds both, and their h3s, to the table of contents in page order. `src/internal/DocsPages.spec.ts` checks the order on SheetBottom's page, which has every section.
+`src/internal/DocSection.astro` renders either file, with the same heading and spacing as the body's own sections. `src/pages/components/[id].astro` adds both, and their h3s, to the table of contents in page order. `src/internal/DocsPages.spec.ts` checks the order on Tabs' page, which has every section.
 
 Neither file is required yet: many components have no accessibility notes, and requiring them is a content task of its own.

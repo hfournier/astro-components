@@ -4,6 +4,8 @@
 
 > **Folder layout superseded by ADR-0013**: components now sit flat in `src/components/`, and the documentation files and specs this ADR places beside them live in `src/docs/<id>/`.
 
+> **Point 4 extended by ADR-0057**: the frontmatter schema gains an optional `rules` array.
+
 Each component folder already co-locates `<Name>.astro` and `<Name>.spec.ts`; a per-component `examples.mdx` was added alongside them with `{title, description}` frontmatter and an MDX body of live rendered examples, but no per-prop documentation exists anywhere for a human or a coding agent to consult before using a component. This decision defines that convention, building on the prop-naming convention (ADR-0001) and accessibility standard (ADR-0003). We decided:
 
 1. **`examples.mdx` is renamed to `documentation.mdx`**, one file per component rather than a separate `examples.mdx` + `documentation.mdx` pair. The examples-vs-docs boundary would be perpetually fuzzy — examples are themselves documentation for a human — so splitting them invites the same content to be filed inconsistently across components.

@@ -125,7 +125,7 @@ What a consumer copies or installs along with a [[Copy-paste component]] for it 
 _Avoid_: dependsOn, requirements
 
 **Component documentation file**:
-The `documentation.mdx` file in a component's docs folder (`src/docs/<id>/`) (superseding the working name `examples.mdx`). Its frontmatter holds structured, machine-checkable facts — `name`, `description`, `role`, `meta`, the [[Prop manifest]], and `slots`/`cssProps`/`extends`/`parents` — consumed equally by a rendered props table for humans and by a coding agent. Its MDX body holds the component's own guidance prose (choosing a style, placement, behavior), rendered after Usage and before Accessibility; when to use it and accessibility notes live in its sibling [[Section file]]s, and baseline usage and live rendered examples in its [[Usage file]] and [[Example file]]s.
+The `documentation.mdx` file in a component's docs folder (`src/docs/<id>/`) (superseding the working name `examples.mdx`). Its frontmatter holds structured, machine-checkable facts — `name`, `description`, `role`, `meta`, the [[Prop manifest]], and `slots`/`cssProps`/`extends`/`parents`/`rules` — consumed equally by a rendered props table for humans and by a coding agent. Its MDX body holds the component's own guidance prose (choosing a style, placement, behavior), rendered after Usage (and the component's [[Rule]]s) and before Accessibility; when to use it and accessibility notes live in its sibling [[Section file]]s, and baseline usage and live rendered examples in its [[Usage file]] and [[Example file]]s.
 _Avoid_: examples.mdx (superseded name), examples file
 
 **Usage file**:
@@ -147,6 +147,10 @@ _Avoid_: example, demo, fixture page
 **Prop manifest**:
 The `props` array in a [[Component documentation file]]'s frontmatter: one entry per [[Own prop]], hand-authored and Zod-validated rather than derived from the component's actual `Props` type.
 _Avoid_: prop schema, docs schema
+
+**Rule**:
+An entry in the `rules` array of a [[Component documentation file]]'s frontmatter: one way of using the component that's right (`kind: do`) or wrong (`kind: dont`), where the wrong way can type-check and render, so neither types nor the build catches it. The page lists them under "Do and don't", after Usage (ADR-0057). Each component's rules stand on their own, so one that applies to several components is repeated on each rather than followed through `extends`.
+_Avoid_: guideline, best practice, lint rule
 
 **Own prop**:
 A prop declared directly in a component's own `Props` type/interface, as distinct from one it only exposes by composing another component (e.g. Popover's `showCloseX` is an own prop; everything it gets via `BaseOverlayProps` is not). A [[Component documentation file]]'s [[Prop manifest]] lists only own props; props gained purely through composition are covered instead by the file's `extends` field, naming the composed [[Primitive component]] whose own documentation file covers them.

@@ -45,13 +45,13 @@ test.describe("Docs pages", () => {
     });
   }
 
-  // SheetBottom's page has every section: When to use it and Accessibility from their own files,
-  // Usage, its documentation.mdx body (Anatomy...), Properties, Slots and Examples
+  // Tabs' page has every section: When to use it and Accessibility from their own files, Usage, Do
+  // and don't, its documentation.mdx body (Primary or secondary...), Properties, Slots and Examples
   test("sections render in a fixed order, matching the table of contents", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/components/sheet-bottom");
+    await page.goto("/components/tabs");
 
     // Overview, the first link, goes to the top of the page, so it's left out
     const toc = await page
@@ -88,7 +88,8 @@ test.describe("Docs pages", () => {
     const sections = [
       "When to use it",
       "Usage",
-      "Anatomy",
+      "Do and don't",
+      "Primary or secondary",
       "Accessibility",
       "Properties",
       "Slots",
@@ -98,4 +99,64 @@ test.describe("Docs pages", () => {
       toc.map(({ text }) => text).filter((text) => sections.includes(text))
     ).toEqual(sections);
   });
+
+  test("a component's rules are listed under Do and Don't", async ({
+    page,
+  }) => {
+    await page.goto("/components/button");
+
+    const dos = page.getByRole("list", { name: "Do", exact: true });
+    const donts = page.getByRole("list", { name: "Don't", exact: true });
+
+    // Inline Markdown in a rule is rendered
+    await expect(
+      dos.getByRole("listitem").filter({ hasText: "submits a form" })
+    ).toContainText('Pass type="submit"');
+    await expect(
+      dos.locator("code", { hasText: 'type="submit"' })
+    ).toBeVisible();
+
+    await expect(
+      donts.getByRole("listitem").filter({ hasText: "inside a link" })
+    ).toBeVisible();
+    await expect(
+      dos.getByRole("listitem").filter({ hasText: "inside a link" })
+    ).toHaveCount(0);
+  });
+
+  test("a component without rules has no Do and don't section", async ({
+    page,
+  }) => {
+    await page.goto("/components/divider");
+    await expect(
+      page.getByRole("heading", { name: "Do and don't" })
+    ).toHaveCount(0);
+  });
+
+  // The components whose mistakes types can't catch (#65, ADR-0057)
+  for (const id of [
+    "aside",
+    "base-wrapper",
+    "button",
+    "dialog",
+    "dialog-acknowledge",
+    "dialog-confirm",
+    "dialog-fullscreen",
+    "footer",
+    "header",
+    "main",
+    "popover",
+    "section",
+    "tab",
+    "tab-list",
+    "tab-panels",
+    "tabs",
+  ]) {
+    test(`/components/${id} has rules`, async ({ page }) => {
+      await page.goto(`/components/${id}`);
+      await expect(
+        page.getByRole("heading", { level: 2, name: "Do and don't" })
+      ).toBeVisible();
+    });
+  }
 });

@@ -58,6 +58,21 @@ slots:
   - name: default
     description: The button's label. It never wraps or truncates, as M3 asks, so the button is always at least as wide as its label.
     kind: text
+rules:
+  - kind: do
+    text: To go to another page, use `as="a"` with an `href`.
+  - kind: do
+    text: Pass `type="submit"` to a button that submits a form. Its `type` is `"button"` by default, unlike a plain `<button>`'s.
+  - kind: do
+    text: To open a dialog, popover or menu, set `commandfor` to its `id`, with `command="show-modal"` for a dialog or `command="toggle-popover"` for a popover or menu.
+  - kind: do
+    text: Once the page has loaded, read or set a toggle's state with its `aria-pressed` attribute. `isSelected` is only its initial state.
+  - kind: dont
+    text: Don't put a Button inside a link, or a link inside a Button.
+  - kind: dont
+    text: Don't recolor it with classes such as `bg-*`. Pick a `variant`, whose label, state and focus ring colors go together.
+  - kind: dont
+    text: Don't put an Icon in its slot. Use the `icon` prop, which sizes and places it.
 ---
 
 ## Style by emphasis

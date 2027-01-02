@@ -30,4 +30,15 @@ slots:
   - name: default
     description: The dialog's supporting text - the message being acknowledged. It's linked to the dialog with `aria-describedby`, so screen readers announce it along with the headline.
     kind: any
+rules:
+  - kind: do
+    text: Open it with a button that has `command="show-modal"` and `commandfor` set to the dialog's `id`. No script is needed.
+  - kind: dont
+    text: Don't open it from a button's `click` listener. Call `showModal()` only when no button press opens it, such as after a failed save.
+  - kind: dont
+    text: Don't show it with the `open` attribute or `show()`. Neither makes it modal, so there's no scrim and the page behind it stays usable.
+  - kind: dont
+    text: Don't pass your own button in an `actions` slot, as it wouldn't be rendered. Use `buttonAcknowledge`.
+  - kind: dont
+    text: Don't use it for a choice. Use DialogConfirm, which has a dismissing and a confirming action.
 ---

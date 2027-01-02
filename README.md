@@ -20,7 +20,7 @@ lives in a folder of its own under `src/docs/`, and its tests in `src/tests/`:
 ```
 src/components/Button.astro         # the component itself
 src/docs/button/
-├── documentation.mdx               # name, description, role, category, prop manifest, slots
+├── documentation.mdx               # name, description, role, category, prop manifest, slots, rules
 ├── usage.mdx                       # baseline usage: prose + a live preview/source pair
 ├── accessibility.mdx               # optional: the Accessibility section (when-to-use.mdx likewise)
 └── example-01-variants.mdx         # one file per named variant/scenario
@@ -31,7 +31,8 @@ src/tests/
 
 `documentation.mdx` holds structured, machine-checkable frontmatter (props,
 slots, `role: primitive | pattern | internal`, `category`, an optional `mdn`
-link, ...) consumed by both the rendered props table and a coding agent; its
+link, optional do / don't `rules`, ...) consumed by both the component's page and
+a coding agent; its
 MDX body holds the component's own guidance prose. The When to use it and
 Accessibility sections live in the optional sibling `when-to-use.mdx` and
 `accessibility.mdx`, which the page places in a fixed order, and live examples

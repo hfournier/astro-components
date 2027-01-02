@@ -24,4 +24,13 @@ slots:
   - name: default
     description: The content to display inside the wrapper.
     kind: any
+rules:
+  - kind: do
+    text: For a page's own sections, use Section, Header, Footer, Aside or Main, which are BaseWrappers with the right element. Use BaseWrapper itself for the other elements, such as `article`, or to build a component.
+  - kind: do
+    text: Set the background with `bgColor`, which also gives the text, links and focus rings inside the colors that go with it.
+  - kind: dont
+    text: Don't set the background with a `bg-*` class. The text, link and focus ring colors inside wouldn't follow it.
+  - kind: dont
+    text: "Don't use tonal palette steps, such as `bg-theme-primary-500`, inside a component. Use color roles, such as `bg-(--theme-color-primary)`: a palette step has no dark value, and no text color that's sure to be readable on it."
 ---
