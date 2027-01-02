@@ -36,6 +36,13 @@ const cssPropSchema = z.object({
   description: z.string(),
 });
 
+// A way of using the component that type-checks and renders, but is right or wrong all the same
+// (ADR-0057). The text is inline Markdown.
+const ruleSchema = z.object({
+  kind: z.enum(["do", "dont"]),
+  text: z.string(),
+});
+
 const extendsSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("element"),
@@ -66,6 +73,7 @@ const components = defineCollection({
     cssProps: z.array(cssPropSchema).optional(),
     extends: extendsSchema.nullable().optional(),
     parents: z.array(z.string()).min(1).optional(),
+    rules: z.array(ruleSchema).min(1).optional(),
   }),
 });
 

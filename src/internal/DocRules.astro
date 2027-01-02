@@ -1,0 +1,58 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { marked } from "marked";
+import Icon from "../components/Icon.astro";
+import Section from "../components/Section.astro";
+import H2 from "./mdx/H2.astro";
+import Li from "./mdx/Li.astro";
+import Ul from "./mdx/Ul.astro";
+
+type Props = {
+  headingId: string;
+  title: string;
+  rules: NonNullable<CollectionEntry<"components">["data"]["rules"]>;
+};
+
+const { headingId, title, rules } = Astro.props;
+
+const groups = (
+  [
+    {
+      kind: "do",
+      label: "Do",
+      icon: "check_circle",
+      iconClass: "text-(--theme-color-success)",
+    },
+    {
+      kind: "dont",
+      label: "Don't",
+      icon: "cancel",
+      iconClass: "text-(--theme-color-error)",
+    },
+  ] as const
+)
+  .map((group) => ({
+    ...group,
+    labelId: `${headingId}-${group.kind}`,
+    rules: rules.filter(({ kind }) => kind === group.kind),
+  }))
+  .filter((group) => group.rules.length > 0);
+---
+
+<Section class="space-y-4">
+  <H2 id={headingId}>{title}</H2>
+
+  {groups.map(({ label, labelId, icon, iconClass, rules }) => (
+    <div class="space-y-2">
+      <p class="flex items-center gap-2 font-medium">
+        <Icon name={icon} class={iconClass} />
+        <span id={labelId}>{label}</span>
+      </p>
+      <Ul aria-labelledby={labelId}>
+        {rules.map(({ text }) => (
+          <Li set:html={marked.parseInline(text)} />
+        ))}
+      </Ul>
+    </div>
+  ))}
+</Section>

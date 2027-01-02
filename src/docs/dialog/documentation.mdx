@@ -30,6 +30,19 @@ slots:
   - name: actions
     description: Buttons for the dialog's actions, in a row below the content, aligned to the end. Actions too long to fit side by side stack, the last (confirming) one on top, as M3 asks. Put the Buttons in the slot directly; the dialog lays them out. Give each a `value` and `command="close"`, and the dialog closes with its `returnValue` set to the value, so a `close` listener can tell which was chosen. Escape or a click on the scrim cancels the dialog, firing a `cancel` event you can prevent to keep it open, and leaves `returnValue` empty. Material 3 allows at most two, an acknowledgement or a dismissing and a confirming action (see Actions below). DialogAcknowledge and DialogConfirm are ready-made versions.
     kind: any
+rules:
+  - kind: do
+    text: Open it with a button that has `command="show-modal"` and `commandfor` set to the dialog's `id`. No script is needed.
+  - kind: do
+    text: Give each button in the `actions` slot a `value` and `command="close"`. To act on the choice, listen for the dialog's `close` event and read its `returnValue`. It's the chosen button's `value`, or empty when Escape or a click on the scrim closed it.
+  - kind: do
+    text: Give it a `headline`, or a `label` when it has none, so screen readers can announce it.
+  - kind: dont
+    text: Don't open it from a button's `click` listener. Call `showModal()` only when no button press opens it, such as after a failed save.
+  - kind: dont
+    text: Don't show it with the `open` attribute or `show()`. Neither makes it modal, so there's no scrim and the page behind it stays usable.
+  - kind: dont
+    text: Don't build an OK or a confirm dialog by hand. Use DialogAcknowledge or DialogConfirm, which set the role, description and initial focus.
 ---
 
 ## Headline

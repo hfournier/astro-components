@@ -25,6 +25,17 @@ slots:
   - name: default
     description: The content to display inside the popover.
     kind: any
+rules:
+  - kind: do
+    text: Open it with a button that has `command="toggle-popover"` or `command="show-popover"`, and `commandfor` set to the popover's `id`. No script is needed.
+  - kind: do
+    text: Set its surface with `bgColor`, so the text, links and focus rings inside follow it.
+  - kind: dont
+    text: Don't open it from a button's `click` listener. Call `showPopover()` only when no button press opens it.
+  - kind: dont
+    text: Don't set its surface with a `bg-*` class. Use `bgColor`.
+  - kind: dont
+    text: Don't build a menu or a tooltip from it. Use Menu or Tooltip, which add the roles, keyboard support and placement.
 ---
 
 ## Padding

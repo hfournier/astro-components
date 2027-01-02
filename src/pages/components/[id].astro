@@ -17,6 +17,7 @@ import Heading from "../../components/Heading.astro";
 import Link from "../../components/Link.astro";
 import Usage from "../../internal/Usage.astro";
 import DocSection from "../../internal/DocSection.astro";
+import DocRules from "../../internal/DocRules.astro";
 import DocSlots from "../../internal/DocSlots.astro";
 import DocProps from "../../internal/DocProps.astro";
 import Example from "../../internal/Example.astro";
@@ -105,6 +106,14 @@ let usageHeadingId: string | undefined;
 if (usage) {
   usageHeadingId = slugger.slug("Usage");
   headings.push({ id: usageHeadingId, text: "Usage", level: 2 });
+}
+
+const { rules } = component.data;
+const rulesTitle = "Do and don't";
+let rulesHeadingId: string | undefined;
+if (rules) {
+  rulesHeadingId = slugger.slug(rulesTitle);
+  headings.push({ id: rulesHeadingId, text: rulesTitle, level: 2 });
 }
 
 pushMdxHeadings(bodyHeadings);
@@ -204,6 +213,10 @@ if (examples && examples.length > 0) {
       )}
 
       {usage && <Usage headingId={usageHeadingId} {usage} />}
+
+      {rules && rulesHeadingId && (
+        <DocRules headingId={rulesHeadingId} title={rulesTitle} {rules} />
+      )}
 
       <Content components={{ ...mdxComponents }} />
 
