@@ -48,8 +48,8 @@ roles) and [`docs/adr/`](./docs/adr) for the design decisions behind it.
 
 ### Components
 
-Each links to its page on the site. Internal components, which are
-only parts of others, are left out. To add one, see
+Each links to its page on the site. Internal components, which only
+other components use, are left out. To add one, see
 [`docs/agents/adding-a-component.md`](./docs/agents/adding-a-component.md).
 
 - **Content sectioning:** [AppBar](https://astro-m3-components.netlify.app/components/app-bar), [AppBarSearch](https://astro-m3-components.netlify.app/components/app-bar-search), [Article](https://astro-m3-components.netlify.app/components/article), [Aside](https://astro-m3-components.netlify.app/components/aside), [Card](https://astro-m3-components.netlify.app/components/card), [Footer](https://astro-m3-components.netlify.app/components/footer), [Header](https://astro-m3-components.netlify.app/components/header), [Heading](https://astro-m3-components.netlify.app/components/heading), [Main](https://astro-m3-components.netlify.app/components/main), [NavBar](https://astro-m3-components.netlify.app/components/nav-bar), [NavBarItem](https://astro-m3-components.netlify.app/components/nav-bar-item), [NavDrawer](https://astro-m3-components.netlify.app/components/nav-drawer), [NavRail](https://astro-m3-components.netlify.app/components/nav-rail), [NavRailItem](https://astro-m3-components.netlify.app/components/nav-rail-item), [NavRailSubItems](https://astro-m3-components.netlify.app/components/nav-rail-sub-items), [Section](https://astro-m3-components.netlify.app/components/section), [SheetBottom](https://astro-m3-components.netlify.app/components/sheet-bottom), [SheetSide](https://astro-m3-components.netlify.app/components/sheet-side)

@@ -34,7 +34,7 @@ _Avoid_: background color, theme (a theme is the whole token set)
 
 **Wrapper background**:
 `--theme-color-wrapper-bg`: the color actually behind a piece of content, set by the nearest [[BaseWrapper]] with a non-`transparent` [[Background role]] (or the page surface outside any wrapper). Read by descendants that must match their surroundings, most often a focus ring's offset (`ring-offset-(--theme-color-wrapper-bg)`).
-_Avoid_: parent background, surface (a surface is one specific role)
+_Avoid_: parent background, surface (a color role, and the [[Surface]] component)
 
 **BaseWrapper**:
 The [[Internal component]] that renders one of a fixed set of sectioning/grouping elements (`as`: `div`, `section`, `header`, `footer`, `aside`, `main`, `article`, `figure`) and applies a [[Background role]]. `Article`, `Aside`, `Figure`, `Footer`, `Header`, `Main` and `Section` are thin [[Pattern component]]s over it, each fixing `as` to its own element, and [[Surface]] is the one for a `div`; BaseOverlay's panel is one too.
@@ -177,5 +177,5 @@ A named or default `<slot>` whose [[Component documentation file]] entry declare
 _Avoid_: children prop, restricted slot
 
 **Required parent**:
-An entry in a component's `parents` field: another documented component this one may only be used inside. Two different relationships can produce this restriction: being the sole accepted content of that parent's own [[Component slot]] (`Tab`'s `parents: [Tabs]`, mirroring Tabs' `slots[].component: Tab`), or being an [[Internal component]] that parent renders directly, with no slot involved at all (`TabList`/`TabPanels`' `parents: [Tabs]`). Which one applies is read off the component's own `role`, not encoded twice. A component with no `parents` field carries no such restriction — usable standalone or composed anywhere.
+An entry in a component's `parents` field: another documented component this one may only be used inside. Two different relationships can produce this restriction: being the sole accepted content of that parent's own [[Component slot]] (`Tab`'s `parents: [Tabs]`, mirroring Tabs' `slots[].component: Tab`), or being an [[Internal component]] that parent renders directly, with no slot involved at all (`TabList`/`TabPanels`' `parents: [Tabs]`). Which one applies is read off the component's own `role`, not encoded twice. A [[Pattern component]] with no `parents` field carries no such restriction — usable standalone or composed anywhere. An internal one may have none when many components build on it, as with [[BaseWrapper]].
 _Avoid_: allowed parent, valid ancestor

@@ -17,6 +17,7 @@ There's no Nav: BaseWrapper doesn't render `<nav>`, and NavBar, NavRail and NavD
 
 ## Consequences
 
+- Older ADRs, such as 0023 and 0032, call the shared internal components primitives.
 - The `Base*` components are no longer in the README's list or the home page's table. The table's rows still name them where a component needs them, and the registry still installs them.
 - `Surface` is close to the `surface` color role in name: `<Surface bgColor="surface">` is valid. `CONTEXT.md` tells them apart.
 - Card can render an `<article>` too. Each one's docs say when to use the other.

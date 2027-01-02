@@ -1,7 +1,7 @@
 ---
 import type { ComponentProps } from "astro/types";
 import BaseWrapper from "./BaseWrapper.astro";
-import type { BgColorType } from "../types";
+import { bgColors, type BgColorType } from "../types";
 
 // A colored area with no meaning of its own, named after Compose's Surface, which also sets a
 // background and the content color that goes with it. It's a <div>, so its background is required:
@@ -14,15 +14,18 @@ type Props = Omit<BaseWrapperProps, "as" | "bgColor"> & {
 
 const { bgColor, class: classList, ...attrs } = Astro.props;
 
-// No background fails the build (ADR-0021). BaseWrapper checks the others.
-if (bgColor === undefined) {
+// No background, or one outside these, fails the build, rather than drawing something other than
+// was asked for (ADR-0021)
+const surfaceBgColors = bgColors.filter((color) => color !== "transparent");
+// A list's values as "a", "b" and "c", for the message below
+const quoted = (values: readonly string[]) =>
+  values
+    .map((value) => `"${value}"`)
+    .join(", ")
+    .replace(/, (?=[^,]*$)/, " and ");
+if (!(surfaceBgColors as readonly string[]).includes(bgColor)) {
   throw new Error(
-    "Surface: it's for a background, so its `bgColor` is required, but this one's `bgColor` is undefined."
-  );
-}
-if ((bgColor as BgColorType) === "transparent") {
-  throw new Error(
-    "Surface: it's for a background, so its `bgColor` can't be \"transparent\", but this one's is."
+    `Surface: its backgrounds are ${quoted(surfaceBgColors)}, but this one's \`bgColor\` is ${JSON.stringify(bgColor)}.`
   );
 }
 ---
