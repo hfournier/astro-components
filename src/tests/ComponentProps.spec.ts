@@ -33,6 +33,8 @@ const expected: Record<string, string | RegExp> = {
   "base-wrapper-as": `BaseWrapper: its elements are "article", "aside", "div", "figure", "footer", "header", "main" and "section", but this one's \`as\` is "span".`,
   "base-wrapper-bg-color":
     /^BaseWrapper: its backgrounds are "primary-container", .+ and "transparent", but this one's `bgColor` is "primary"\.$/,
+  "surface-no-bg-color": `Surface: it's for a background, so its \`bgColor\` is required, but this one's \`bgColor\` is undefined.`,
+  "surface-transparent": `Surface: it's for a background, so its \`bgColor\` can't be "transparent", but this one's is.`,
   "base-button-as": `BaseButton: its elements are "button" and "a", but this one's \`as\` is "div".`,
   "base-button-variant": `BaseButton: M3's button styles are "elevated", "filled", "tonal", "outlined" and "text", but this one's \`variant\` is "contained".`,
   "base-button-size": `BaseButton: M3's sizes are ${sizes}, but this one's \`size\` is "medium".`,

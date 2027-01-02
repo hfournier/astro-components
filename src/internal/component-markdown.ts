@@ -22,8 +22,8 @@ export type ComponentDocs = {
 
 export const roleMeanings: Record<ComponentData["role"], string> = {
   pattern: "used directly",
-  primitive: "a building block for other components, rather than used directly",
-  internal: "only for the components that render it, never used directly",
+  internal:
+    "only for other components to build on or render, never used directly",
 };
 
 /** A description's first paragraph, on one line */

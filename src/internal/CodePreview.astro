@@ -1,5 +1,6 @@
 ---
-import BaseWrapper from "../components/BaseWrapper.astro";
+import Figure from "../components/Figure.astro";
+import Surface from "../components/Surface.astro";
 
 const hasCodeSlot = Astro.slots.has("code");
 const hasPreviewSlot = Astro.slots.has("preview");
@@ -23,8 +24,7 @@ const hasPreviewSlot = Astro.slots.has("preview");
   )}
 
   {hasPreviewSlot && (
-    <BaseWrapper
-      as="figure"
+    <Figure
       bgColor="surface-container-low"
       class:list={[
         "flex flex-col gap-1 p-4",
@@ -32,12 +32,12 @@ const hasPreviewSlot = Astro.slots.has("preview");
       ]}
     >
       <figcaption class="text-sm font-semibold">Preview</figcaption>
-      <BaseWrapper
+      <Surface
         bgColor="surface-container-lowest"
         class="overflow-x-auto border border-(--theme-color-outline-variant) p-4"
       >
         <slot name="preview" />
-      </BaseWrapper>
-    </BaseWrapper>
+      </Surface>
+    </Figure>
   )}
 </div>

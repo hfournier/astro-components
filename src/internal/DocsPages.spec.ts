@@ -135,6 +135,7 @@ test.describe("Docs pages", () => {
 
   // The components whose mistakes types can't catch (#65, ADR-0057)
   for (const id of [
+    "article",
     "aside",
     "base-wrapper",
     "button",
@@ -142,11 +143,13 @@ test.describe("Docs pages", () => {
     "dialog-acknowledge",
     "dialog-confirm",
     "dialog-fullscreen",
+    "figure",
     "footer",
     "header",
     "main",
     "popover",
     "section",
+    "surface",
     "tab",
     "tab-list",
     "tab-panels",

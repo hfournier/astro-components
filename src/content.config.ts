@@ -65,7 +65,7 @@ const components = defineCollection({
     name: z.string(),
     description: z.string(),
     category: z.enum(componentCategories),
-    role: z.enum(["primitive", "pattern", "internal"]),
+    role: z.enum(["pattern", "internal"]),
     meta: metaSchema,
     mdn: z.url().optional(),
     props: z.array(propSchema).optional(),

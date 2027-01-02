@@ -37,15 +37,19 @@ _Avoid_: background color, theme (a theme is the whole token set)
 _Avoid_: parent background, surface (a surface is one specific role)
 
 **BaseWrapper**:
-The [[Primitive component]] that renders one of a fixed set of sectioning/grouping elements (`as`: `div`, `section`, `header`, `footer`, `aside`, `main`, `article`, `figure`) and applies a [[Background role]]. `Section`, `Header`, `Footer` and `Aside` are thin [[Pattern component]]s over it, each fixing `as` to its own element; BaseOverlay's panel is one too.
-_Avoid_: container, box, surface
+The [[Internal component]] that renders one of a fixed set of sectioning/grouping elements (`as`: `div`, `section`, `header`, `footer`, `aside`, `main`, `article`, `figure`) and applies a [[Background role]]. `Article`, `Aside`, `Figure`, `Footer`, `Header`, `Main` and `Section` are thin [[Pattern component]]s over it, each fixing `as` to its own element, and [[Surface]] is the one for a `div`; BaseOverlay's panel is one too.
+_Avoid_: container, box, surface ([[Surface]] is the component for a `div`)
+
+**Surface**:
+The [[Pattern component]] for a colored area with no meaning of its own, a `<div>` whose [[Background role]] is required. Named after Compose's `Surface`, which also sets a background and the content color that goes with it. Not the `surface` [[Color role]], which is one of the backgrounds it can have (ADR-0060). A part of the page with an element of its own takes that element's component instead.
+_Avoid_: box, div, container
 
 **BaseButton**:
-The [[Primitive component]] that draws M3's button container on a native `<button>` or `<a>`: each style's colors (a toggle's resting and selected ones too), the elevation, the outline width per size, the state layer, the 48px touch target, the focus ring, the disabled look and the motion. `Button` and `ButtonSplit` render through it and add the corners, height, padding and content. `ButtonIcon` and `ButtonGroupConnected` keep their own copies (ADR-0023).
+The [[Internal component]] that draws M3's button container on a native `<button>` or `<a>`: each style's colors (a toggle's resting and selected ones too), the elevation, the outline width per size, the state layer, the 48px touch target, the focus ring, the disabled look and the motion. `Button` and `ButtonSplit` render through it and add the corners, height, padding and content. `ButtonIcon` and `ButtonGroupConnected` keep their own copies (ADR-0023).
 _Avoid_: button base, button container (the container is what it draws, not its name)
 
 **BaseChip**:
-The [[Primitive component]] that draws M3's chip on a native `<button>` or `<a>`, or on a `<label>` around a native checkbox or radio, whose states it takes: 32px tall with 8px corners, flat on an outline or elevated, an optional leading icon or leading and trailing icon slots, the state layer (dragged too), the 48px touch target, the focus ring and the disabled look. `ChipAssist`, `ChipSuggestion` and `ChipFilter` render through it, a suggestion or filter chip giving its own label color, and a filter chip its own icons in its leading and trailing icon slots and its input (ADR-0024). `ChipInput` draws its body through it, its avatar in the leading icon slot, beside its own remove button (ADR-0025).
+The [[Internal component]] that draws M3's chip on a native `<button>` or `<a>`, or on a `<label>` around a native checkbox or radio, whose states it takes: 32px tall with 8px corners, flat on an outline or elevated, an optional leading icon or leading and trailing icon slots, the state layer (dragged too), the 48px touch target, the focus ring and the disabled look. `ChipAssist`, `ChipSuggestion` and `ChipFilter` render through it, a suggestion or filter chip giving its own label color, and a filter chip its own icons in its leading and trailing icon slots and its input (ADR-0024). `ChipInput` draws its body through it, its avatar in the leading icon slot, beside its own remove button (ADR-0025).
 _Avoid_: chip base, chip container (the container is what it draws, not its name)
 
 **ChipGroup**:
@@ -96,17 +100,13 @@ _Avoid_: text time picker, keyboard mode, manual entry
 A component's built-in words in one language, in Compose's Material 3 words where it has them. Each component's translations, every language's, are in one file of `src/i18n/`, such as `snackbar.ts` (ADR-0051). A component takes the translation of the language its dates or other content are written in, and `translate` rewrites the words it was built with (ADR-0047). Words a page chooses for its content stay props.
 _Avoid_: locale file, label props, strings bundle
 
-**Primitive component**:
-A component meant to be composed inside a pattern component rather than used directly, supplying either structural or interactive behavior (focus handling, open/close state, positioning) or a piece of M3 styling that several pattern components share (a [[Background role]], the button container). It's still an independently meaningful building block — generic enough that more than one [[Pattern component]] can compose it, and worth documenting on its own terms. `BaseOverlay` supplies behavior, composed by both `Dialog` and `Popover`; [[BaseWrapper]], [[BaseButton]] and [[BaseChip]] supply styling, and `BaseTextField` the text field that `TextField` and `TextFieldChips` put their controls in (ADR-0032). Declared on a component's [[Component documentation file]] as `role: primitive`. Contrast with [[Internal component]], which isn't independently reusable at all.
-_Avoid_: base component, headless component
-
 **Pattern component**:
-The public, consumer-facing component a consumer reaches for and copy-pastes directly into their own markup (`Button`, `Dialog`, `Popover`, `Tab`, `Tabs`). Composing one or more primitives is common (`Dialog`/`Popover` build on `BaseOverlay`) but not required — `ButtonIcon` is a pattern component with no primitive underneath it, just a styled native element. What makes a component a pattern component is that it's meant to be used directly, not that it's built on something else. Declared on a component's [[Component documentation file]] as `role: pattern`.
+The public, consumer-facing component a consumer reaches for and copy-pastes directly into their own markup (`Button`, `Dialog`, `Popover`, `Tab`, `Tabs`). Building on an [[Internal component]] is common (`Dialog`/`Popover` build on `BaseOverlay`) but not required — `ButtonIcon` is a pattern component with none underneath it, just a styled native element. What makes a component a pattern component is that it's meant to be used directly, not that it's built on something else. Declared on a component's [[Component documentation file]] as `role: pattern`.
 _Avoid_: composite component, styled component
 
 **Internal component**:
-A component that exists purely as an implementation detail of one specific other component, split into its own file for code organization rather than because it's an independently meaningful or reusable piece of the design system. Unlike a [[Primitive component]], it's never composed by more than one owner and carries no generic, reusable API of its own — its props are shaped by, and only make sense in terms of, that one owner's internals. `TabList` and `TabPanels` are examples: both are imported and rendered directly by `Tabs` alone, with props (`labels`, `randomId`) derived from `Tabs`' own build-time logic. Declared on a component's [[Component documentation file]] as `role: internal`, with its sole owner named in `parents`.
-_Avoid_: private component, helper component
+A component only other components use, never a page. Some are building blocks that several components share: `BaseOverlay` supplies the open/close behavior of `Dialog` and `Popover`; [[BaseWrapper]], [[BaseButton]] and [[BaseChip]] supply M3 styling; `BaseTextField` draws the text field that `TextField` and `TextFieldChips` put their controls in (ADR-0032). Others are parts of one component, split into a file of their own, such as Tabs' `TabList` and `TabPanels`. Every `Base*` component is internal. Declared on a component's [[Component documentation file]] as `role: internal` (ADR-0060).
+_Avoid_: primitive (the role that used to hold the shared ones), private component, helper component
 
 **Component title**:
 A heading-tagged (`<h1>`–`<h6>`) piece of UI chrome scoped to one component's own visual weight — the tag exists only so assistive tech has a landmark to jump to, not to place it in a page's own heading hierarchy. `Dialog`'s `<h2>` headline is the current example, styled from M3's Headline Small regardless of where the dialog sits in the page's outline.
@@ -165,11 +165,11 @@ An entry in the `rules` array of a [[Component documentation file]]'s frontmatte
 _Avoid_: guideline, best practice, lint rule
 
 **Own prop**:
-A prop declared directly in a component's own `Props` type/interface, as distinct from one it only exposes by composing another component (e.g. Popover's `showCloseX` is an own prop; everything it gets via `BaseOverlayProps` is not). A [[Component documentation file]]'s [[Prop manifest]] lists only own props; props gained purely through composition are covered instead by the file's `extends` field, naming the composed [[Primitive component]] whose own documentation file covers them.
+A prop declared directly in a component's own `Props` type/interface, as distinct from one it only exposes by composing another component (e.g. Popover's `showCloseX` is an own prop; everything it gets via `BaseOverlayProps` is not). A [[Component documentation file]]'s [[Prop manifest]] lists only own props; props gained purely through composition are covered instead by the file's `extends` field, naming the composed [[Internal component]] whose own documentation file covers them.
 _Avoid_: inherited prop, flattened prop
 
 **Component role**:
-The `role` field in a [[Component documentation file]]'s frontmatter: `primitive`, `pattern`, or `internal`, naming which of the three a component is. Structural, not prose — put there so an agent can tell "don't use this directly" apart from "this is what you reach for" without parsing a sentence in `description`.
+The `role` field in a [[Component documentation file]]'s frontmatter: `pattern` or `internal`, naming which of the two a component is. Structural, not prose — put there so an agent can tell "don't use this directly" apart from "this is what you reach for" without parsing a sentence in `description`.
 _Avoid_: kind, type (both already used elsewhere in the manifest for unrelated axes)
 
 **Component slot**:

@@ -49,6 +49,7 @@ import Search from "../../components/Search.astro";
 import SheetSide from "../../components/SheetSide.astro";
 import Slider from "../../components/Slider.astro";
 import Snackbar from "../../components/Snackbar.astro";
+import Surface from "../../components/Surface.astro";
 import Switch from "../../components/Switch.astro";
 import Tab from "../../components/Tab.astro";
 import Tabs from "../../components/Tabs.astro";
@@ -165,6 +166,8 @@ const cases: Record<string, [AstroComponentFactory, Record<string, unknown>]> =
     ],
     "base-wrapper-as": [BaseWrapper, { as: "span" }],
     "base-wrapper-bg-color": [BaseWrapper, { bgColor: "primary" }],
+    "surface-no-bg-color": [Surface, {}],
+    "surface-transparent": [Surface, { bgColor: "transparent" }],
     "base-button-as": [BaseButton, { as: "div" }],
     "base-button-variant": [BaseButton, { variant: "contained" }],
     "base-button-size": [BaseButton, { size: "medium" }],

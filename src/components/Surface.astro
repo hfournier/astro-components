@@ -1,0 +1,32 @@
+---
+import type { ComponentProps } from "astro/types";
+import BaseWrapper from "./BaseWrapper.astro";
+import type { BgColorType } from "../types";
+
+// A colored area with no meaning of its own, named after Compose's Surface, which also sets a
+// background and the content color that goes with it. It's a <div>, so its background is required:
+// without one there's no reason to use it.
+type BaseWrapperProps = ComponentProps<typeof BaseWrapper>;
+
+type Props = Omit<BaseWrapperProps, "as" | "bgColor"> & {
+  bgColor: Exclude<BgColorType, "transparent">;
+};
+
+const { bgColor, class: classList, ...attrs } = Astro.props;
+
+// No background fails the build (ADR-0021). BaseWrapper checks the others.
+if (bgColor === undefined) {
+  throw new Error(
+    "Surface: it's for a background, so its `bgColor` is required, but this one's `bgColor` is undefined."
+  );
+}
+if ((bgColor as BgColorType) === "transparent") {
+  throw new Error(
+    "Surface: it's for a background, so its `bgColor` can't be \"transparent\", but this one's is."
+  );
+}
+---
+
+<BaseWrapper as="div" {bgColor} class:list={[classList]} {...attrs}>
+  <slot />
+</BaseWrapper>

@@ -1,0 +1,23 @@
+---
+name: Figure
+description: A themed wrapper that renders as a native `<figure>` element, for an image, a chart, a quotation or a code sample, with an optional caption. It's built on BaseWrapper.
+category: Text content
+role: pattern
+meta:
+  title: Figure | astro-m3-components HenriFournier.dev
+  description: A themed wrapper that renders as a native `<figure>` element, for an image, a chart, a quotation or a code sample with an optional caption.
+extends:
+  kind: component
+  name: BaseWrapper
+mdn: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/figure
+props: []
+slots:
+  - name: default
+    description: The figure's content and, as its first or last child, an optional `<figcaption>`.
+    kind: any
+rules:
+  - kind: do
+    text: Set the background with `bgColor`, which also gives the text, links and focus rings inside the colors that go with it.
+  - kind: dont
+    text: Don't set the background with a `bg-*` class. The text, link and focus ring colors inside wouldn't follow it.
+---
