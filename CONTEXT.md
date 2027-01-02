@@ -1,4 +1,4 @@
-# Astro Components
+# Astro M3 Components
 
 An open-source library of copy-paste Astro + Tailwind components. This context covers the design system that makes them look and behave consistently: the tokens, theming mechanism, accessibility bar, and documentation convention every component is built against.
 

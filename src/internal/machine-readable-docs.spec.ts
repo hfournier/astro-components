@@ -56,7 +56,7 @@ test.describe("/llms.txt", () => {
     expect(response.headers()["content-type"]).toContain("text/plain");
 
     const text = await response.text();
-    expect(text).toMatch(/^# astro-components\n\n> /);
+    expect(text).toMatch(/^# astro-m3-components\n\n> /);
     // llmstxt.org keeps h2s for lists of links
     expect(text.match(/^## .+$/gm)).toEqual(["## Components"]);
     const listed = [
