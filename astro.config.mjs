@@ -7,6 +7,9 @@ import mdx from "@astrojs/mdx";
 
 // https://astro.build/config
 export default defineConfig({
+  // For the links in /skill.md, which is read outside the site
+  site: "https://astro-m3-components.netlify.app",
+
   fonts: [
     {
       provider: fontProviders.google(),

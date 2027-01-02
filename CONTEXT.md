@@ -144,6 +144,10 @@ _Avoid_: putting these sections in the documentation.mdx body
 A component's docs as plain Markdown at `/components/<id>.md`, for coding agents: the HTML page's sections in the same order, plus the CSS custom properties and the files to copy. Generated from the component's documentation files and its imports, as is `/llms.txt`, the index that links to every one of them (ADR-0058).
 _Avoid_: agent docs, raw docs
 
+**Agent skill**:
+The `SKILL.md` served at `/skill.md`, which people save in their own project so its coding agent knows how the components work: where they live, the rules that apply to all of them, and where to read a component's [[Markdown page]]. It shares its rules with `/llms.txt`, and has no per-component detail of its own (ADR-0058).
+_Avoid_: the skills this repo's own agents use (`docs/agents/`)
+
 **Test page**:
 A `src/tests/<id>.mdx` page, rendered at `/tests/<id>`, showing a component across many cases at once — every variant, every background role — both for checking by eye and as the fixtures its spec runs against. Each case is a `Section` with `data-testid="<id>-<case>"`, which the spec scopes to. Cases that must throw at render time, or must not sit in a `Section`, go on a dedicated `.astro` page under `src/pages/tests/` instead (ADR-0015).
 _Avoid_: example, demo, fixture page

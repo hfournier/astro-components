@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test, expect } from "../tests/support/a11y-fixture";
 
-// /llms.txt and /components/<id>.md, compared with the files they're generated from (ADR-0058)
+// /llms.txt, /components/<id>.md and /skill.md, compared with the files they're generated from (ADR-0058)
 const docsDir = new URL("../docs/", import.meta.url);
 const documented = readdirSync(docsDir)
   .filter((id) => existsSync(new URL(`${id}/documentation.mdx`, docsDir)))
@@ -178,5 +178,70 @@ test.describe("/components/<id>.md", () => {
     const tabList = await (await request.get("/components/tab-list.md")).text();
     expect(tabList).toContain("Role: internal");
     expect(tabList).toContain("[Tabs](/components/tabs.md)");
+  });
+});
+
+test.describe("/skill.md", () => {
+  test("is a short skill, with its name and when to use it", async ({
+    request,
+  }) => {
+    const response = await request.get("/skill.md");
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toContain("text/markdown");
+
+    const skill = await response.text();
+    expect(skill).toMatch(
+      /^---\nname: astro-m3-components\ndescription: [^\n:]{1,1024}\n---\n/
+    );
+    expect(skill.split("\n").length).toBeLessThan(100);
+  });
+
+  // It's read in another project, where a relative link goes nowhere
+  test("has only absolute links, and those to the site go to pages that exist", async ({
+    request,
+  }) => {
+    const skill = await (await request.get("/skill.md")).text();
+    expect(skill).not.toMatch(/\]\(\//);
+
+    const site = "https://astro-m3-components.netlify.app";
+    const paths = [
+      ...skill.matchAll(new RegExp(`${site}(/[\\w./<>-]*[\\w>])`, "g")),
+    ].map(([, path]) => path.replace("<id>", "button"));
+    expect(paths).toEqual(
+      expect.arrayContaining(["/llms.txt", "/components/button.md", "/colors"])
+    );
+    for (const path of paths)
+      expect((await request.get(path)).status(), path).toBe(200);
+  });
+
+  test("has the same rules as /llms.txt", async ({ request }) => {
+    const [skill, index] = await Promise.all(
+      ["/skill.md", "/llms.txt"].map(async (path) =>
+        (await request.get(path)).text()
+      )
+    );
+    for (const rule of [
+      "`bgColor`",
+      "`--theme-color-<role>`",
+      "`bg-theme-primary-500`",
+      '`command="show-modal"`',
+    ]) {
+      const line = index.split("\n").find((line) => line.includes(rule));
+      expect(line, rule).toBeTruthy();
+      expect(skill, rule).toContain(line!);
+    }
+  });
+
+  test("is linked from the home page, with a command that saves it", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const main = page.getByRole("main");
+    await expect(
+      main.getByRole("link", { name: "agent skill" })
+    ).toHaveAttribute("href", "/skill.md");
+    await expect(main).toContainText(
+      "curl --create-dirs -o .claude/skills/astro-m3-components/SKILL.md https://astro-m3-components.netlify.app/skill.md"
+    );
   });
 });

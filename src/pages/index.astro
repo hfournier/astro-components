@@ -52,6 +52,9 @@ import DialogConfirm from "../components/DialogConfirm.astro";
   Your unsaved changes will be lost.
 </DialogConfirm>`;
 
+// The agent skill, saved where Claude Code looks for a project's skills
+const skillCommand = `curl --create-dirs -o .claude/skills/astro-m3-components/SKILL.md ${new URL("/skill.md", Astro.site)}`;
+
 // Every documented component and what to copy with it. An internal one has no row of its own: it's
 // only copied for the components that need it.
 const components = (
@@ -361,8 +364,19 @@ const ultrahtmlUsers = new Intl.ListFormat("en", {
       <P>
         Working with a coding agent? Point it to{" "}
         <Link href="/llms.txt">/llms.txt</Link>, which has the theming rules and
-        links to every component's docs as Markdown.
+        links to every component's docs as Markdown. Better, give your project
+        the <Link href="/skill.md">agent skill</Link>, so the agent knows how
+        the components work and where to look them up. This saves it for Claude
+        Code; for another agent, save it in that agent's skills folder, or copy
+        its text into your <code>AGENTS.md</code>:
       </P>
+      <Code
+        code={skillCommand}
+        lang="sh"
+        themes={codeThemes}
+        defaultColor="light-dark()"
+        class="bg-(--theme-color-surface-container-lowest)! p-4"
+      />
     </section>
 
     <section class="space-y-2" aria-labelledby="accessibility">
