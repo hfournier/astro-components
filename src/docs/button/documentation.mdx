@@ -68,7 +68,7 @@ rules:
   - kind: do
     text: Once the page has loaded, read or set a toggle's state with its `aria-pressed` attribute. `isSelected` is only its initial state.
   - kind: dont
-    text: Don't put a Button inside a link, or a link inside a Button.
+    text: Don't put a Button inside a link, or a link inside a Button. Use `as="a"`, which makes the Button itself the link.
   - kind: dont
     text: Don't recolor it with classes such as `bg-*`. Pick a `variant`, whose label, state and focus ring colors go together.
   - kind: dont

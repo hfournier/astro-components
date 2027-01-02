@@ -21,7 +21,7 @@ rules:
   - kind: dont
     text: Don't set the background with a `bg-*` class. The text, link and focus ring colors inside wouldn't follow it.
   - kind: dont
-    text: Don't use Main more than once on a page.
+    text: Don't use Main more than once on a page. Use Section for the parts inside it.
 ---
 
 A page has one `<main>`, so use Main once per page, usually in your layout around the page's own content. Passing an `id` replaces `main-content`; if you do, point SkipToContent's `href` at the new id.

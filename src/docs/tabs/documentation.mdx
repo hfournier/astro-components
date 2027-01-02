@@ -32,10 +32,6 @@ slots:
     component: Tab
     multiple: true
 rules:
-  - kind: do
-    text: Put each Tab directly in Tabs. A Tab wrapped in another element, or anything that isn't a Tab, fails the build.
-  - kind: do
-    text: Give every Tab an `icon`, or none of them.
   - kind: dont
     text: "Don't use TabList or TabPanels yourself. They're internal: Tabs renders both from its Tab children."
   - kind: dont

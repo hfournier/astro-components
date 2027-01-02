@@ -34,7 +34,7 @@ rules:
   - kind: do
     text: Open it with a button that has `command="show-modal"` and `commandfor` set to the dialog's `id`. No script is needed.
   - kind: do
-    text: To act on the choice, listen for the dialog's `close` event and read its `returnValue`. It's the chosen button's `value`, or empty when Escape or a click on the scrim closed it.
+    text: Give each button in the `actions` slot a `value` and `command="close"`. To act on the choice, listen for the dialog's `close` event and read its `returnValue`. It's the chosen button's `value`, or empty when Escape or a click on the scrim closed it.
   - kind: do
     text: Give it a `headline`, or a `label` when it has none, so screen readers can announce it.
   - kind: dont
