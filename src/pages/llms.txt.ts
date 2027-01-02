@@ -1,6 +1,10 @@
 import { getCollection } from "astro:content";
 import type { APIRoute } from "astro";
-import { iconFiles, themingRules, usageRules } from "../internal/agent-rules";
+import {
+  copyingRules,
+  themingRules,
+  usageRules,
+} from "../internal/agent-rules";
 import { markdownPathOf, roleMeanings } from "../internal/component-markdown";
 
 // The llms.txt index (https://llmstxt.org): what an agent needs before it picks a component, then
@@ -17,9 +21,8 @@ Each component below links to a Markdown page with its props, slots, rules, exam
 - The components use recent browser features, such as the Popover API, invoker commands (\`command\`/\`commandfor\`), CSS anchor positioning and \`light-dark()\`. Check that your audience's browsers have them.
 - Copy \`src/styles/colors.css\` and \`src/styles/theme.css\`, and import both in the global stylesheet, right after \`@import "tailwindcss";\`.
 - Give \`<body>\` the theme's colors: \`class="bg-(--theme-color-surface) text-(--theme-color-on-surface)"\`.
-- Copy each component to \`src/components/\`, keeping the paths under "Files to copy" on its page, and import it by its file, such as \`import Button from "../components/Button.astro";\`. The examples leave the imports out.
-- ${iconFiles}
-- In \`src/types.ts\`, delete \`PropWithHeadingType\`, \`SlotWithHeadingType\` and the \`astro:content\` import. Only the docs site uses them.
+- Copy each component to \`src/components/\`, keeping the paths under "Files to copy" on its page.
+${copyingRules}
 - The [home page](/) has the full guide.
 
 ### Theming rules

@@ -1,5 +1,9 @@
 import type { APIRoute } from "astro";
-import { iconFiles, themingRules, usageRules } from "../internal/agent-rules";
+import {
+  copyingRules,
+  themingRules,
+  usageRules,
+} from "../internal/agent-rules";
 
 // An agent skill (https://agentskills.io) for projects that use the components: how the library
 // works, and where a component's own docs are (ADR-0058). Keep it short, as an agent loads all of it.
@@ -10,19 +14,20 @@ description: How to use astro-m3-components, accessible Material 3 styled Astro 
 
 # astro-m3-components
 
-Accessible Astro and Tailwind CSS components styled after Material 3. Their source is copied into this project, in \`src/components/\`, so it's the project's own: edit it freely. There's no package to install or update.
+Accessible Astro and Tailwind CSS components styled after Material 3. Their source is copied into this project, in \`src/components/\`, so it's the project's own: edit it freely. The library isn't an npm package, so there's nothing to update, though some components need npm packages of their own.
 
 ## Before using a component
 
-1. Look for it in \`src/components/\`. If it's there, use that copy.
+1. Look for it in \`src/components/\`. If it's there, use that copy, and read its \`Props\` and comments.
 2. Read its docs at \`${site}/components/<id>.md\`, where the id is its name in kebab case, such as \`button-icon\` for ButtonIcon. They have its props, slots, do and don't rules, and examples. If the project's copy has been edited, its source wins over the docs.
-3. Import it by its file, such as \`import Button from "../components/Button.astro";\`. The examples in the docs leave the imports out.
 
 ## Adding a component
 
 1. Find it in ${site}/llms.txt, which lists every component.
-2. Copy everything under "Files to copy" on its page that the project doesn't have yet, keeping the paths. Each file is at \`https://raw.githubusercontent.com/hfournier/astro-m3-components/main/<path>\`. ${iconFiles} Don't overwrite a file the project already has, as it may have been edited.
-3. If the project has no \`src/styles/theme.css\`, follow Setup in \`/llms.txt\` first.
+2. If the project has no \`src/styles/theme.css\`, follow Setup in ${site}/llms.txt first.
+3. Copy the files under "Files to copy" on its page that the project doesn't have yet, keeping the paths. Each is at \`https://raw.githubusercontent.com/hfournier/astro-m3-components/main/<path>\`. The other components listed there are needed too, each at \`src/components/<Name>.astro\`.
+
+${copyingRules}
 
 ## Rules
 

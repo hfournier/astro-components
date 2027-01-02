@@ -225,6 +225,9 @@ test.describe("/skill.md", () => {
       "`--theme-color-<role>`",
       "`bg-theme-primary-500`",
       '`command="show-modal"`',
+      "`src/assets/svgs/`",
+      "`packageManager`",
+      "`PropWithHeadingType`",
     ]) {
       const line = index.split("\n").find((line) => line.includes(rule));
       expect(line, rule).toBeTruthy();

@@ -145,7 +145,7 @@ A component's docs as plain Markdown at `/components/<id>.md`, for coding agents
 _Avoid_: agent docs, raw docs
 
 **Agent skill**:
-The `SKILL.md` served at `/skill.md`, which people save in their own project so its coding agent knows how the components work: where they live, the rules that apply to all of them, and where to read a component's [[Markdown page]]. It shares its rules with `/llms.txt`, and has no per-component detail of its own (ADR-0058).
+The `SKILL.md` served at `/skill.md`, which people save in their own project so its coding agent knows how the components work: where they live, the rules that apply across components, and where to read a component's [[Markdown page]]. It shares its rules with `/llms.txt`, and has no per-component detail of its own (ADR-0058).
 _Avoid_: the skills this repo's own agents use (`docs/agents/`)
 
 **Test page**:
