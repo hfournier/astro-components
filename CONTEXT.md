@@ -140,6 +140,10 @@ _Avoid_: usage (ambiguous with [[Usage file]]), demo
 A `when-to-use.mdx` or `accessibility.mdx` file in a component's docs folder: optional, no frontmatter, its body the content of the page's "When to use it" or "Accessibility" section. The page gives the heading and places the section, When to use it before Usage and Accessibility after the [[Component documentation file]]'s body, so these sections read the same on every page (ADR-0017).
 _Avoid_: putting these sections in the documentation.mdx body
 
+**Markdown page**:
+A component's docs as plain Markdown at `/components/<id>.md`, for coding agents: the HTML page's sections in the same order, plus the CSS custom properties and the files to copy. Generated from the component's documentation files and its imports, as is `/llms.txt`, the index that links to every one of them (ADR-0058).
+_Avoid_: agent docs, raw docs
+
 **Test page**:
 A `src/tests/<id>.mdx` page, rendered at `/tests/<id>`, showing a component across many cases at once — every variant, every background role — both for checking by eye and as the fixtures its spec runs against. Each case is a `Section` with `data-testid="<id>-<case>"`, which the spec scopes to. Cases that must throw at render time, or must not sit in a `Section`, go on a dedicated `.astro` page under `src/pages/tests/` instead (ADR-0015).
 _Avoid_: example, demo, fixture page

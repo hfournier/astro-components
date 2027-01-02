@@ -5,6 +5,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Main from "../components/Main.astro";
 import Heading from "../components/Heading.astro";
 import Link from "../components/Link.astro";
+import { componentSources } from "../internal/component-sources";
 import { copyDependenciesOf } from "../internal/copy-dependencies";
 import Li from "../internal/mdx/Li.astro";
 import Ol from "../internal/mdx/Ol.astro";
@@ -51,24 +52,13 @@ import DialogConfirm from "../components/DialogConfirm.astro";
   Your unsaved changes will be lost.
 </DialogConfirm>`;
 
-// Every file a component can import, as text
-const sources = import.meta.glob<string>(
-  [
-    "/src/components/*.{astro,css}",
-    "/src/i18n/*.ts",
-    "/src/svgs/*.ts",
-    "/src/*.ts",
-  ],
-  { query: "?raw", import: "default", eager: true }
-);
-
 // Every documented component and what to copy with it. An internal one has no row of its own: it's
 // only copied for the components that need it.
 const components = (
   await getCollection("components", ({ data }) => data.role !== "internal")
 )
   .map(({ id, data: { name } }) => {
-    const dependencies = copyDependenciesOf(name, sources);
+    const dependencies = copyDependenciesOf(name, componentSources);
     return {
       name,
       id: id.replace("/documentation", ""),
@@ -367,6 +357,11 @@ const ultrahtmlUsers = new Intl.ListFormat("en", {
         next to their source. Start with{" "}
         <Link href="/components/button">Button</Link>, or pick a component from
         the navigation.
+      </P>
+      <P>
+        Working with a coding agent? Point it to{" "}
+        <Link href="/llms.txt">/llms.txt</Link>, which has the theming rules and
+        links to every component's docs as Markdown.
       </P>
     </section>
 

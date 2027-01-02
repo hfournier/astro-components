@@ -8,7 +8,9 @@ link to keep in sync.
 
 The site's home page has the full **getting started** guide: requirements,
 which files to copy, how to set up the theme and generate your own colors, and
-which components depend on which. The summary below is for working on this
+which components depend on which. For coding agents, the site also has
+[`/llms.txt`](/llms.txt), with the theming rules and a link to every component's
+docs as Markdown (`/components/<id>.md`). The summary below is for working on this
 repo itself.
 
 ## What's here
@@ -100,7 +102,7 @@ component color roles that background roles re-point) is hand-written in
 │   ├── internal/          # docs-site rendering helpers (table of contents, code preview, MDX renderers, ...)
 │   ├── i18n/              # the components' words, one file per language (en.ts, fr.ts, ...), and the lookup (index.ts)
 │   ├── layouts/           # BaseLayout.astro - header, nav rail and drawer, footer
-│   ├── pages/             # routes: home, /components/[id], /colors (theme generator), /tests/[id]
+│   ├── pages/             # routes: home, /components/[id] (and its .md), /llms.txt, /colors (theme generator), /tests/[id]
 │   ├── styles/            # global.css (entry point), colors.css (generated M3 colors), theme.css (hand-written tokens)
 │   ├── svgs/              # icon name list (SvgIconNameTypes) and the SVG loader Icon uses
 │   ├── tests/             # test pages (rendered at /tests/<id>), the specs that drive them, fixtures, and the shared Playwright harness (support/)
