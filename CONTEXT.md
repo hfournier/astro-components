@@ -141,7 +141,7 @@ A `when-to-use.mdx` or `accessibility.mdx` file in a component's docs folder: op
 _Avoid_: putting these sections in the documentation.mdx body
 
 **Markdown page**:
-A component's docs as plain Markdown at `/components/<id>.md`, for coding agents: the HTML page's sections in the same order, plus the files to copy. Generated from the component's documentation files and its imports, as is `/llms.txt`, the index that links to every one of them (ADR-0058).
+A component's docs as plain Markdown at `/components/<id>.md`, for coding agents: the HTML page's sections in the same order, plus the CSS custom properties and the files to copy. Generated from the component's documentation files and its imports, as is `/llms.txt`, the index that links to every one of them (ADR-0058).
 _Avoid_: agent docs, raw docs
 
 **Test page**:

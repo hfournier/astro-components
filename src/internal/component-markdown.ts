@@ -1,32 +1,33 @@
 // A component's docs as one Markdown page, for coding agents (ADR-0058). Its sections are the HTML
-// page's (src/pages/components/[id].astro), in the same order, plus the files to copy.
+// page's (src/pages/components/[id].astro), in the same order, plus the CSS custom properties and
+// the files to copy.
 import type { CollectionEntry } from "astro:content";
 import { camelToKebabCase } from "../utils";
 import type { CopyDependencies } from "./copy-dependencies";
 
 type ComponentData = CollectionEntry<"components">["data"];
 
-type ComponentDocs = {
+export type ComponentDocs = {
   component: CollectionEntry<"components">;
   whenToUse?: CollectionEntry<"whenToUse">;
   usage?: CollectionEntry<"usage">;
   accessibility?: CollectionEntry<"accessibility">;
   examples: CollectionEntry<"examples">[];
+  /** The components that go in its slots, by name */
+  slotComponents: string[];
   dependencies: CopyDependencies;
 };
 
-const roleMeanings: Record<ComponentData["role"], string> = {
+export const roleMeanings: Record<ComponentData["role"], string> = {
   pattern: "used directly",
-  primitive: "a building block for other components, rarely used directly",
+  primitive: "a building block for other components, rather than used directly",
   internal: "only for the components that render it, never used directly",
 };
 
-/** A component's id in its docs folder and URLs, from its name, such as "button-icon" */
-const idOf = (name: string) => camelToKebabCase(name);
-
 export const markdownPathOf = (id: string) => `/components/${id}.md`;
 
-const linkTo = (name: string) => `[${name}](${markdownPathOf(idOf(name))})`;
+const linkTo = (name: string) =>
+  `[${name}](${markdownPathOf(camelToKebabCase(name))})`;
 
 // Inline code. One that has backticks of its own needs two around it.
 const code = (text: string) =>
@@ -95,12 +96,17 @@ export const componentMarkdown = ({
   usage,
   accessibility,
   examples,
+  slotComponents,
   dependencies,
 }: ComponentDocs) => {
   const { data, body } = component;
   const { name, role, parents, rules } = data;
   const dos = rules ? rulesOf(rules, "do") : [];
   const donts = rules ? rulesOf(rules, "dont") : [];
+  // It doesn't import these, so they aren't among its dependencies (ADR-0052)
+  const alsoInSlots = slotComponents.filter(
+    (slotComponent) => !dependencies.components.includes(slotComponent)
+  );
 
   const sections = [
     `# ${name}`,
@@ -152,6 +158,11 @@ export const componentMarkdown = ({
         ...(dependencies.components.length > 0
           ? [
               `Other components: ${dependencies.components.map(linkTo).join(", ")}`,
+            ]
+          : []),
+        ...(alsoInSlots.length > 0
+          ? [
+              `Components for its slots, if you use them: ${alsoInSlots.map(linkTo).join(", ")}`,
             ]
           : []),
         ...(filesOf(dependencies).length > 0

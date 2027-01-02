@@ -1,6 +1,9 @@
-import { getCollection, type CollectionEntry } from "astro:content";
+import { getCollection } from "astro:content";
 import type { APIRoute, GetStaticPaths } from "astro";
-import { componentMarkdown } from "../../internal/component-markdown";
+import {
+  componentMarkdown,
+  type ComponentDocs,
+} from "../../internal/component-markdown";
 import { componentSources } from "../../internal/component-sources";
 import { copyDependenciesOf } from "../../internal/copy-dependencies";
 
@@ -26,18 +29,27 @@ export const getStaticPaths = (async () => {
           (entry) => entry.id === `${id}/accessibility`
         ),
         examples: examples.filter((entry) => entry.id.startsWith(`${id}/`)),
+        // Those its slots name, and those that say they only go in it
+        slotComponents: [
+          ...new Set([
+            ...(component.data.slots ?? []).flatMap((slot) =>
+              slot.kind === "component" ? slot.component : []
+            ),
+            ...components
+              .filter(
+                ({ data }) =>
+                  data.role !== "internal" &&
+                  data.parents?.includes(component.data.name)
+              )
+              .map(({ data }) => data.name),
+          ]),
+        ].sort(),
       },
     };
   });
 }) satisfies GetStaticPaths;
 
-type Props = {
-  component: CollectionEntry<"components">;
-  whenToUse?: CollectionEntry<"whenToUse">;
-  usage?: CollectionEntry<"usage">;
-  accessibility?: CollectionEntry<"accessibility">;
-  examples: CollectionEntry<"examples">[];
-};
+type Props = Omit<ComponentDocs, "dependencies">;
 
 export const GET: APIRoute<Props> = ({ props }) =>
   new Response(

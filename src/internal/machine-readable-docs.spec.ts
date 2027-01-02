@@ -27,6 +27,7 @@ const documented = readdirSync(docsDir)
       props: namesIn("props"),
       cssProps: namesIn("cssProps"),
       slots: namesIn("slots"),
+      body: source.replace(/^---\n[\s\S]*?\n---\n/, "").trim(),
       examples: readdirSync(new URL(`${id}/`, docsDir))
         .filter((file) => file.startsWith("example-"))
         .map((file) =>
@@ -56,9 +57,11 @@ test.describe("/llms.txt", () => {
 
     const text = await response.text();
     expect(text).toMatch(/^# astro-components\n\n> /);
+    // llmstxt.org keeps h2s for lists of links
+    expect(text.match(/^## .+$/gm)).toEqual(["## Components"]);
     const listed = [
       ...text.matchAll(
-        /^- \[(\w+)\]\(\/components\/([\w-]+)\.md\) \((\w+)\): ./gm
+        /^- \[(\w+)\]\(\/components\/([\w-]+)\.md\): \((\w+)\) ./gm
       ),
     ].map(([, name, id, role]) => ({ name, id, role }));
     const byId = (a: { id: string }, b: { id: string }) =>
@@ -80,7 +83,15 @@ test.describe("/components/<id>.md", () => {
   test("has every component's props, CSS props, slots and examples, and links to pages that exist", async ({
     request,
   }) => {
-    for (const { id, name, props, cssProps, slots, examples } of documented) {
+    for (const {
+      id,
+      name,
+      props,
+      cssProps,
+      slots,
+      examples,
+      body,
+    } of documented) {
       await test.step(id, async () => {
         const response = await request.get(`/components/${id}.md`);
         expect(response.status()).toBe(200);
@@ -100,6 +111,9 @@ test.describe("/components/<id>.md", () => {
           ).toEqual(names);
         }
         for (const example of examples) expect(markdown).toContain(example);
+
+        // The documentation.mdx body follows other sections, so it needs a heading of its own
+        expect(body, "body starts with an h2").toMatch(/^(## |$)/);
 
         // Links go to the Markdown pages, not the HTML ones
         const linked = [
@@ -140,6 +154,22 @@ test.describe("/components/<id>.md", () => {
     expect(files).toContain("`src/utils.ts`");
     expect(files).toContain("`src/assets/svgs/`");
     expect(files).toContain("`tailwind-merge`");
+  });
+
+  test("names the components that go in its slots among the files to copy", async ({
+    request,
+  }) => {
+    for (const [id, children] of [
+      ["tabs", ["tab"]],
+      // Not named by their slot, only by their own `parents`
+      ["menu", ["menu-item", "menu-group"]],
+      ["carousel", ["carousel-item"]],
+    ] as const) {
+      const markdown = await (await request.get(`/components/${id}.md`)).text();
+      const files = sectionOf(markdown, "Files to copy");
+      for (const child of children)
+        expect(files, id).toContain(`(/components/${child}.md)`);
+    }
   });
 
   test("says when a component isn't for use on its own", async ({
