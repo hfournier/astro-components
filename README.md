@@ -48,8 +48,8 @@ roles) and [`docs/adr/`](./docs/adr) for the design decisions behind it.
 
 ### Components
 
-Each links to its page on the site. Internal components, which only the
-component that renders them uses, are left out. To add one, see
+Each links to its page on the site. Internal components, which are
+only parts of others, are left out. To add one, see
 [`docs/agents/adding-a-component.md`](./docs/agents/adding-a-component.md).
 
 - **Base:** [BaseButton](https://astro-m3-components.netlify.app/components/base-button), [BaseChip](https://astro-m3-components.netlify.app/components/base-chip), [BaseOverlay](https://astro-m3-components.netlify.app/components/base-overlay), [BaseTextField](https://astro-m3-components.netlify.app/components/base-text-field), [BaseWrapper](https://astro-m3-components.netlify.app/components/base-wrapper)

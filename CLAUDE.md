@@ -10,7 +10,7 @@ Issues and specs live as GitHub issues, managed via the `gh` CLI. See `docs/agen
 
 ### Adding a component
 
-`docs/agents/adding-a-component.md` lists the files a new component needs, what goes in its docs, how its tests are written, and what to run before a pull request. Read it before adding, renaming or removing one.
+`docs/agents/adding-a-component.md` lists the files a new component needs, what goes in its docs, how its tests are written, and what to run before a pull request. Read it before adding one.
 
 ### Triage labels
 
