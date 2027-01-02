@@ -1,0 +1,31 @@
+---
+name: Surface
+description: A colored area with no meaning of its own, rendered as a `<div>`. Its Material 3 background role also sets the text, link and focus ring colors inside it. It's built on BaseWrapper, and named after Compose's Surface.
+category: Text content
+role: pattern
+meta:
+  title: Surface | astro-m3-components HenriFournier.dev
+  description: A colored area with no meaning of its own, whose Material 3 background role also sets the text, link and focus ring colors inside it.
+extends:
+  kind: component
+  name: BaseWrapper
+mdn: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/div
+props:
+  - name: bgColor
+    type: '"primary-container" | "primary-fixed" | "primary-fixed-dim" | "secondary-container" | "secondary-fixed" | "secondary-fixed-dim" | "tertiary-container" | "tertiary-fixed" | "tertiary-fixed-dim" | "surface" | "surface-dim" | "surface-bright" | "inverse-surface" | "surface-container-lowest" | "surface-container-low" | "surface-container" | "surface-container-high" | "surface-container-highest"'
+    required: true
+    description: The area's Material 3 background role, paired with its matching "on" role for text. Leaving it out fails the build, and so does any other value, `transparent` included.
+slots:
+  - name: default
+    description: The content to display on the background.
+    kind: any
+rules:
+  - kind: do
+    text: Set the background with `bgColor`, which also gives the text, links and focus rings inside the colors that go with it.
+  - kind: dont
+    text: Don't set the background with a `bg-*` class. The text, link and focus ring colors inside wouldn't follow it.
+  - kind: dont
+    text: "Don't use it for a part of the page that has an element of its own. Use Section, Article, Aside, Header, Footer, Main or Figure, which take the same `bgColor`."
+  - kind: dont
+    text: Don't use it for layout or spacing alone. Use a plain `<div>`.
+---

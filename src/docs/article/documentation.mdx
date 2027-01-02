@@ -1,0 +1,23 @@
+---
+name: Article
+description: A themed wrapper that renders as a native `<article>` element, for content that stands on its own, such as a post or a comment. It's built on BaseWrapper.
+category: Content sectioning
+role: pattern
+meta:
+  title: Article | astro-m3-components HenriFournier.dev
+  description: A themed wrapper that renders as a native `<article>` element, for content that stands on its own, such as a post or a comment.
+extends:
+  kind: component
+  name: BaseWrapper
+mdn: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/article
+props: []
+slots:
+  - name: default
+    description: The content to display inside the article.
+    kind: any
+rules:
+  - kind: do
+    text: Set the background with `bgColor`, which also gives the text, links and focus rings inside the colors that go with it.
+  - kind: dont
+    text: Don't set the background with a `bg-*` class. The text, link and focus ring colors inside wouldn't follow it.
+---

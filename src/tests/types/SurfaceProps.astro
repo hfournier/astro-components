@@ -1,0 +1,18 @@
+---
+// Type fixture, never rendered: `astro check` fails if a valid use stops compiling, or if an
+// invalid one (each marked @ts-expect-error) starts compiling.
+import Surface from "../../components/Surface.astro";
+---
+
+<Surface bgColor="surface-container" class="p-4" id="area">
+  Colored area
+</Surface>
+
+{/* @ts-expect-error A Surface is there for its background */}
+<Surface>No background</Surface>
+{/* @ts-expect-error A transparent one has none */}
+<Surface bgColor="transparent">Transparent</Surface>
+{/* @ts-expect-error It's always a <div> */}
+<Surface bgColor="surface" as="section">
+  Section
+</Surface>

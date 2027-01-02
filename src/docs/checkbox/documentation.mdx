@@ -33,7 +33,7 @@ Every attribute except `class` goes on the `<input>`: `name`, `value`, `checked`
 
 ## States
 
-- **Unselected:** a 2px outline in `on-surface-variant` (the background's variant on-color inside a BaseWrapper). Hovered, focused or pressed, it darkens to the label's color.
+- **Unselected:** a 2px outline in `on-surface-variant` (the background's variant on-color inside a component with a `bgColor`). Hovered, focused or pressed, it darkens to the label's color.
 - **Selected** (`checked`): a `primary` container with an `on-primary` check.
 - **Indeterminate** (`isIndeterminate`): the same container with a dash, for a parent checkbox whose children are only partly selected.
 - **Error:** the same three states in `error`, with an `on-error` mark. See Accessibility.

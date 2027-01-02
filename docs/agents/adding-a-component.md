@@ -37,11 +37,11 @@ Everything else finds the component from these: the site's navigation, the home 
 | `name`        | `<Name>`, exactly                                                                                                              |
 | `description` | What it is. `/llms.txt` and the registry use its first paragraph, so that has to make sense alone                              |
 | `category`    | Its group in the navigation and the README: one of `componentCategories` in `src/types.ts`, after MDN's groups (ADR-0011)      |
-| `role`        | `pattern` if people use it directly, `primitive` if several components build on it, `internal` if it's only a part of the components in `parents` |
+| `role`        | `pattern` if people use it directly, `internal` if only other components do, as with every `Base*` component (ADR-0060) |
 | `meta`        | The page's `title` (60 characters at most) and `description` (160)                                                             |
 | `mdn`         | The MDN page of the element it wraps, if it wraps one                                                                          |
 | `extends`     | Where its other props come from: `kind: element` with the `tag`s, or `kind: component` with the `name` it builds on            |
-| `parents`     | The only components it can be used in, such as Tabs for Tab. For an internal component, those that render it                   |
+| `parents`     | The only components it can be used in, such as Tabs for Tab. For an internal component with a few owners, those that render it |
 | `props`       | Its own props only, not those `extends` covers. Say which values fail the build                                                |
 | `slots`       | Each slot, `default` included. Its `kind` is `any`, `text` or `component`, which names the component that goes in it, with `multiple: true` if it takes more than one. The registry installs that component too |
 | `cssProps`    | The CSS custom properties people can set                                                                                       |

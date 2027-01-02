@@ -38,6 +38,14 @@ test.describe("Component lists", () => {
     ).toEqual([]);
   });
 
+  // Base* components are for other components to build on (ADR-0060)
+  test("every Base component is internal", () => {
+    const usedDirectly = componentNames.filter(
+      (name) => name.startsWith("Base") && fieldOf(name, "role") !== "internal"
+    );
+    expect(usedDirectly).toEqual([]);
+  });
+
   test("the README lists every component but the internal ones, by category", () => {
     const readme = readFileSync(new URL("README.md", root), "utf8");
     const listed = readme

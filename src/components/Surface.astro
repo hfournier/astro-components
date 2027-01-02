@@ -1,0 +1,35 @@
+---
+import type { ComponentProps } from "astro/types";
+import BaseWrapper from "./BaseWrapper.astro";
+import { bgColors, type BgColorType } from "../types";
+
+// A colored area with no meaning of its own, named after Compose's Surface, which also sets a
+// background and the content color that goes with it. It's a <div>, so its background is required:
+// without one there's no reason to use it.
+type BaseWrapperProps = ComponentProps<typeof BaseWrapper>;
+
+type Props = Omit<BaseWrapperProps, "as" | "bgColor"> & {
+  bgColor: Exclude<BgColorType, "transparent">;
+};
+
+const { bgColor, class: classList, ...attrs } = Astro.props;
+
+// No background, or one outside these, fails the build, rather than drawing something other than
+// was asked for (ADR-0021)
+const surfaceBgColors = bgColors.filter((color) => color !== "transparent");
+// A list's values as "a", "b" and "c", for the message below
+const quoted = (values: readonly string[]) =>
+  values
+    .map((value) => `"${value}"`)
+    .join(", ")
+    .replace(/, (?=[^,]*$)/, " and ");
+if (!(surfaceBgColors as readonly string[]).includes(bgColor)) {
+  throw new Error(
+    `Surface: its backgrounds are ${quoted(surfaceBgColors)}, but this one's \`bgColor\` is ${JSON.stringify(bgColor)}.`
+  );
+}
+---
+
+<BaseWrapper as="div" {bgColor} class:list={[classList]} {...attrs}>
+  <slot />
+</BaseWrapper>

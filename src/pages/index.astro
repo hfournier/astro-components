@@ -438,9 +438,10 @@ const ultrahtmlUsers = new Intl.ListFormat("en", {
         <code>&lt;dialog&gt;</code>, <code>&lt;details&gt;</code>, popovers) so
         keyboard and screen-reader behavior comes from the browser. Motion only
         plays when the user hasn't asked for reduced motion. To keep text, links
-        and focus rings readable, put content on a background with Section,
-        Header, Footer or Aside and their <code>bgColor</code> prop, rather than
-        a raw background class: the wrapper also switches the text, link and
+        and focus rings readable, put content on a background with the{" "}
+        <code>bgColor</code> prop of Article, Aside, Figure, Footer, Header,
+        Main or Section, or of Surface for an area with no meaning of its own,
+        rather than a raw background class: it also switches the text, link and
         focus-ring colors to ones that contrast with that background.
       </P>
     </section>
