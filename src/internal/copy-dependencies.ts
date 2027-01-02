@@ -8,6 +8,8 @@ export interface CopyDependencies {
   files: string[];
   /** The npm packages, besides astro */
   packages: string[];
+  /** The npm packages only its type check needs */
+  devPackages: string[];
 }
 
 // Each form of import. The `from` ones match on their last line, which starts with `import`,
@@ -40,12 +42,13 @@ export const componentIn = (path: string) =>
 
 /**
  * What one file imports itself: other files, by their path in `sources`, and npm packages besides
- * astro. `usesNode` is whether it imports one of Node's own modules.
+ * astro. `devPackages` are those only its type check needs.
  */
 export const importsOf = (path: string, sources: Record<string, string>) => {
   const paths: string[] = [];
   const packages: string[] = [];
-  for (const specifier of importsIn(sources[path])) {
+  const specifiers = importsIn(sources[path]);
+  for (const specifier of specifiers) {
     if (specifier.startsWith(".")) {
       const base = new URL(specifier, `file://${path}`).pathname;
       const found = [base, `${base}.ts`, `${base}/index.ts`].find(
@@ -61,10 +64,13 @@ export const importsOf = (path: string, sources: Record<string, string>) => {
       packages.push(packageOf(specifier));
     }
   }
-  const usesNode = importsIn(sources[path]).some((specifier) =>
+  // A strict Astro project's type check can't find `node:crypto` without these
+  const devPackages = specifiers.some((specifier) =>
     specifier.startsWith("node:")
-  );
-  return { paths, packages, usesNode };
+  )
+    ? ["@types/node"]
+    : [];
+  return { paths, packages, devPackages };
 };
 
 /**
@@ -84,12 +90,14 @@ export const copyDependenciesOf = (
 
   const paths = new Set([start]);
   const packages = new Set<string>();
+  const devPackages = new Set<string>();
 
   // A Set's iteration also visits what's added during it
   for (const path of paths) {
     const imports = importsOf(path, sources);
     for (const imported of imports.paths) paths.add(imported);
     for (const packageName of imports.packages) packages.add(packageName);
+    for (const packageName of imports.devPackages) devPackages.add(packageName);
   }
   paths.delete(start);
 
@@ -100,5 +108,6 @@ export const copyDependenciesOf = (
       .filter((path) => !componentIn(path))
       .map((path) => path.slice(1)),
     packages: [...packages].sort(),
+    devPackages: [...devPackages].sort(),
   };
 };

@@ -66,7 +66,7 @@ const install = async (request: APIRequestContext, name: string) => {
 
 test.skip(
   ({ browserName }) => browserName !== "chromium",
-  "JSON, the same in every browser"
+  "generated files and text, the same in every browser"
 );
 
 test("registry.json lists every item, without its files' content", async ({
@@ -137,7 +137,7 @@ test("a component that imports from Node brings its types", async ({
   expect((await fetchItem(request, "tabs")).devDependencies).toEqual([
     "@types/node",
   ]);
-  expect((await fetchItem(request, "badge")).devDependencies).toBeUndefined();
+  expect((await fetchItem(request, "badge")).devDependencies).toEqual([]);
 });
 
 test("a component brings those that go in its slots", async ({ request }) => {
@@ -167,6 +167,6 @@ test("only the theme item has the theme, so a component never replaces a project
 test("the home page has the install command", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("main")).toContainText(
-    `npx shadcn@latest add ${site}/r/theme.json ${site}/r/button.json`
+    `npx shadcn@latest add ${site}/r/theme.json ${site}/r/button.json ${site}/r/dialog-confirm.json`
   );
 });

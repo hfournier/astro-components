@@ -10,6 +10,7 @@ import {
   roleMeanings,
   summaryOf,
 } from "../internal/component-markdown";
+import { siteOrigin } from "../internal/site";
 
 // The llms.txt index (https://llmstxt.org): what an agent needs before it picks a component, then
 // every component with its Markdown page (ADR-0058)
@@ -21,7 +22,7 @@ Each component below links to a Markdown page with its props, slots, rules, exam
 
 ### Setup
 
-- You need Astro 7 and Tailwind CSS 4 with its \`@tailwindcss/vite\` plugin. Any npm packages a component needs are on its page.
+- You need Astro 7 and Tailwind CSS 4 with its \`@tailwindcss/vite\` plugin. If you type-check, you also need TypeScript 6 or later.
 - The components use recent browser features, such as the Popover API, invoker commands (\`command\`/\`commandfor\`), CSS anchor positioning and \`light-dark()\`. Check that your audience's browsers have them.
 ${installRules(site)}
 - Import \`src/styles/colors.css\` and \`src/styles/theme.css\` in the global stylesheet, right after \`@import "tailwindcss";\`.
@@ -44,10 +45,7 @@ Each component's role is in parentheses: ${Object.entries(roleMeanings)
   .join("; ")}.
 `;
 
-export const GET: APIRoute = async ({ site }) => {
-  if (!site) {
-    throw new Error("The install command needs `site`, in astro.config.mjs.");
-  }
+export const GET: APIRoute = async () => {
   const components = (await getCollection("components")).sort((a, b) =>
     a.data.name.localeCompare(b.data.name, "en")
   );
@@ -55,7 +53,7 @@ export const GET: APIRoute = async ({ site }) => {
     return `- [${name}](${markdownPathOf(id.replace("/documentation", ""))}): (${role}) ${summaryOf(description)}`;
   });
 
-  return new Response(`${intro(site.origin)}\n${lines.join("\n")}\n`, {
+  return new Response(`${intro(siteOrigin())}\n${lines.join("\n")}\n`, {
     headers: { "Content-Type": "text/plain; charset=utf-8" },
   });
 };

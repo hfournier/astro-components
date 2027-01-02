@@ -8,11 +8,13 @@ link to keep in sync.
 
 The [site's home page](https://astro-m3-components.netlify.app/) has the full **getting started** guide: requirements,
 which files to copy, how to set up the theme and generate your own colors, and
-which components depend on which. For coding agents, the site also has
-[`/llms.txt`](https://astro-m3-components.netlify.app/llms.txt), with the theming rules and a link to every component's
-docs as Markdown (`/components/<id>.md`), and an
-[agent skill](https://astro-m3-components.netlify.app/skill.md) to save in a project that uses the components. Components install with one
-command from the site's [shadcn registry](https://astro-m3-components.netlify.app/r/registry.json) (ADR-0059). The summary below is for working on this
+which components depend on which. Components install with one command from the
+site's [shadcn registry](https://astro-m3-components.netlify.app/r/registry.json)
+(ADR-0059). For coding agents, the site also has
+[`/llms.txt`](https://astro-m3-components.netlify.app/llms.txt), with the theming
+rules and a link to every component's docs as Markdown (`/components/<id>.md`),
+and an [agent skill](https://astro-m3-components.netlify.app/skill.md) to save in
+a project that uses the components. The summary below is for working on this
 repo itself.
 
 ## What's here

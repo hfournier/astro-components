@@ -4,6 +4,7 @@ import {
   themingRules,
   usageRules,
 } from "../internal/agent-rules";
+import { siteOrigin } from "../internal/site";
 
 // An agent skill (https://agentskills.io) for projects that use the components: how the library
 // works, and where a component's own docs are (ADR-0058). Keep it short, as an agent loads all of it.
@@ -39,11 +40,8 @@ ${themingRules(site)}
 The theme generator at ${site}/colors is an interactive page. Pick a source color and a scheme variant, then replace the project's \`src/styles/colors.css\` with the CSS it gives. If you can't use a browser, ask the user to do it and paste the CSS.
 `;
 
-export const GET: APIRoute = ({ site }) => {
-  if (!site) {
-    throw new Error("The skill's links need `site`, in astro.config.mjs.");
-  }
-  return new Response(skill(site.origin), {
+export const GET: APIRoute = () => {
+  return new Response(skill(siteOrigin()), {
     headers: { "Content-Type": "text/markdown; charset=utf-8" },
   });
 };

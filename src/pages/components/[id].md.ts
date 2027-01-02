@@ -7,6 +7,7 @@ import {
 import { componentSources } from "../../internal/component-sources";
 import { copyDependenciesOf } from "../../internal/copy-dependencies";
 import { installCommand } from "../../internal/registry";
+import { siteOrigin } from "../../internal/site";
 import { slotComponentsOf } from "../../internal/slot-components";
 
 export const getStaticPaths = (async () => {
@@ -39,7 +40,7 @@ export const getStaticPaths = (async () => {
 
 type Props = Omit<ComponentDocs, "dependencies" | "install">;
 
-export const GET: APIRoute<Props> = ({ props, params, site }) =>
+export const GET: APIRoute<Props> = ({ props, params }) =>
   new Response(
     componentMarkdown({
       ...props,
@@ -47,7 +48,7 @@ export const GET: APIRoute<Props> = ({ props, params, site }) =>
         props.component.data.name,
         componentSources
       ),
-      install: installCommand(site!.origin, params.id!),
+      install: installCommand(siteOrigin(), params.id!),
     }),
     { headers: { "Content-Type": "text/markdown; charset=utf-8" } }
   );

@@ -8,7 +8,7 @@ export const installRules = (site: string) =>
   `
 - Install a component with the shadcn CLI: \`${installCommand(site, "<id>")}\`, where the id is its name in kebab case. It copies every file the component needs, and installs its npm packages with the package manager the project already uses. Use that package manager's own runner in place of \`npx\`, such as \`pnpm dlx\`. To install several, give it several URLs.
 - With the project's first component, install the theme too: \`${installCommand(site, "theme", "<id>")}\`. Don't install the theme again later, as that would replace the project's own colors.
-- The CLI asks before it overwrites a file the project has changed. Keep the project's, and if the new component needs something that file lacks, such as a helper in \`src/utils.ts\`, add it. If you can't answer its questions, put \`yes n |\` before the command: left unanswered, it stops partway without an error. Never use \`--overwrite\`.
+- The CLI asks before it overwrites a file that differs from the library's latest, because the project edited it or copied it a while ago. Keep the project's, and if the new component needs something that file lacks, such as a helper in \`src/utils.ts\`, add it. If you can't answer its questions, put \`yes n |\` before the command, using Git Bash on Windows, as it doesn't work in PowerShell. Left unanswered, the CLI stops partway without an error, so check that the component's files are there. Never use \`--overwrite\`.
 `.trim();
 
 // `site` goes before the links: the skill is read outside the site, so its links are absolute.

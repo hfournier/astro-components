@@ -21,6 +21,7 @@ test.describe("copyDependenciesOf", () => {
       components: ["Inner"],
       files: ["src/types.ts", "src/words/index.ts"],
       packages: [],
+      devPackages: [],
     });
   });
 

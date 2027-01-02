@@ -1,5 +1,7 @@
 # Markdown docs for agents are generated from the collections
 
+> **Point 5 has an exception in ADR-0059**: the install command has the site's full address, as it's run outside the site. **Point 6 updated by ADR-0059**: the rules for copying components are now rules for installing them from the registry.
+
 Coding agents read plain text far more reliably than the docs site's HTML, where a component's props sit among live previews, a navigation drawer and a table of contents (#66).
 
 We decided:

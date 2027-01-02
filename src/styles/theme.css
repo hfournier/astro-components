@@ -7,6 +7,11 @@
   --font-sans: var(--font-roboto-flex);
 }
 
+/* lets Details animate its content's height to auto */
+:root {
+  interpolate-size: allow-keywords;
+}
+
 /* breakpoints: M3's window size classes in place of Tailwind's sm-2xl, which are cleared so a
    leftover lg: generates nothing rather than quietly meaning another width. Compact is below
    medium, so it has no variant. In rem, so they follow the reader's font size. Scripts

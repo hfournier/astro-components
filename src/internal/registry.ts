@@ -4,7 +4,11 @@
 import type { CollectionEntry } from "astro:content";
 import { camelToKebabCase } from "../utils";
 import { summaryOf } from "./component-markdown";
-import { componentIn, importsOf } from "./copy-dependencies";
+import {
+  componentIn,
+  copyDependenciesOf,
+  importsOf,
+} from "./copy-dependencies";
 import { slotComponentsOf } from "./slot-components";
 
 type RegistryFile = {
@@ -15,7 +19,6 @@ type RegistryFile = {
 };
 
 export type RegistryItem = {
-  $schema: string;
   name: string;
   // With this type, and a target for each file, the CLI needs no components.json in the project
   type: "registry:item";
@@ -69,14 +72,12 @@ export const registryItems = (
     needs.delete(item.name);
     const packages = new Set(imports.flatMap(({ packages }) => packages));
     return {
-      $schema: "https://ui.shadcn.com/schema/registry-item.json",
-      type: "registry:item",
       ...item,
+      type: "registry:item",
       dependencies: [...packages].sort(),
-      // A strict Astro project's type check can't find `node:crypto` without these
-      ...(imports.some(({ usesNode }) => usesNode) && {
-        devDependencies: ["@types/node"],
-      }),
+      devDependencies: [
+        ...new Set(imports.flatMap(({ devPackages }) => devPackages)),
+      ],
       registryDependencies: [...needs]
         .sort()
         .map((name) => registryUrlOf(name, site)),
@@ -102,18 +103,14 @@ export const registryItems = (
     );
   });
 
-  // The shared files the components import, and those that these import in turn
-  const sharedFiles = new Set<string>();
-  const addSharedFiles = (path: string) => {
-    for (const imported of importsOf(path, sources).paths) {
-      if (componentIn(imported) || isIconFile(imported)) continue;
-      if (sharedFiles.has(imported)) continue;
-      sharedFiles.add(imported);
-      addSharedFiles(imported);
-    }
-  };
-  for (const { data } of components)
-    addSharedFiles(`/src/components/${data.name}.astro`);
+  // The shared files the components need. The icons and their loader are an item together.
+  const sharedFiles = new Set(
+    components.flatMap(({ data: { name } }) =>
+      copyDependenciesOf(name, sources)
+        .files.map((file) => `/${file}`)
+        .filter((path) => !isIconFile(path))
+    )
+  );
 
   const pathsIn = (folder: string) =>
     Object.keys(sources)

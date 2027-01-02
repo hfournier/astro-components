@@ -3,7 +3,7 @@ import type { RegistryItem } from "../../internal/registry";
 import { getRegistryItems } from "../../internal/registry-data";
 
 export const getStaticPaths = (async () => {
-  const items = await getRegistryItems(new URL(import.meta.env.SITE));
+  const items = await getRegistryItems();
   return items.map((item) => ({
     params: { name: item.name },
     props: { item },
@@ -11,4 +11,7 @@ export const getStaticPaths = (async () => {
 }) satisfies GetStaticPaths;
 
 export const GET: APIRoute<{ item: RegistryItem }> = ({ props }) =>
-  Response.json(props.item);
+  Response.json({
+    $schema: "https://ui.shadcn.com/schema/registry-item.json",
+    ...props.item,
+  });

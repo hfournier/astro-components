@@ -1,5 +1,7 @@
 # Copy dependencies come from a component's imports
 
+> **Point 5 has an exception in ADR-0059**: installing a component from the registry also brings the components that go in its slots. They still aren't copy dependencies.
+
 The home page's table of what to copy with each component was written by hand, and nothing checked it. By the time #64 was picked up it had 31 rows, where 79 components should have one, and rows it did have were wrong: Button was said to need no other component, though it imports BaseButton and Icon.
 
 We decided:

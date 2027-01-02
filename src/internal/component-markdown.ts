@@ -182,6 +182,11 @@ export const componentMarkdown = ({
         ...(dependencies.packages.length > 0
           ? [`npm packages: ${dependencies.packages.map(code).join(", ")}`]
           : []),
+        ...(dependencies.devPackages.length > 0
+          ? [
+              `npm packages to type-check it: ${dependencies.devPackages.map(code).join(", ")}`,
+            ]
+          : []),
       ])
     ),
     examples.length > 0 &&
