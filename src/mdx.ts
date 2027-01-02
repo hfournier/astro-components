@@ -14,7 +14,15 @@ import P from "./internal/mdx/P.astro";
 import Pre from "./internal/mdx/Pre.astro";
 import Ul from "./internal/mdx/Ul.astro";
 
-import * as componentList from "./component-list.js";
+// Every component, by name, so an MDX page can use any of them without importing it
+const allComponents = Object.fromEntries(
+  Object.entries(
+    import.meta.glob("./components/*.astro", { eager: true, import: "default" })
+  ).map(([path, component]) => [
+    path.replace("./components/", "").replace(".astro", ""),
+    component,
+  ])
+);
 
 export const components = {
   a: A,
@@ -30,5 +38,5 @@ export const components = {
   p: P,
   pre: Pre,
   ul: Ul,
-  ...componentList,
+  ...allComponents,
 };

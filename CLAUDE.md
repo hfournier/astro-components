@@ -8,6 +8,10 @@ Guidance for AI agents working in this repo.
 
 Issues and specs live as GitHub issues, managed via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
+### Adding a component
+
+`docs/agents/adding-a-component.md` lists the files a new component needs, what goes in its docs, how its tests are written, and what to run before a pull request. Read it before adding, renaming or removing one.
+
 ### Triage labels
 
 Default canonical vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
