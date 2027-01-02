@@ -32,7 +32,7 @@ src/docs/button/
 └── example-01-variants.mdx         # one file per named variant/scenario
 src/tests/
 ├── button.mdx                      # test page at /tests/button: the cases the spec runs against
-└── Button.spec.ts                  # Playwright + axe-core tests (most specs are still moving here from src/docs/, #78)
+└── Button.spec.ts                  # Playwright + axe-core tests
 ```
 
 `documentation.mdx` holds structured, machine-checkable frontmatter (props,
@@ -48,41 +48,17 @@ roles) and [`docs/adr/`](./docs/adr) for the design decisions behind it.
 
 ### Components
 
-| Component                        | Role      | Description                                                                                                       |
-| -------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------- |
-| `Aside`                          | pattern   | A themed wrapper that renders as a native `<aside>`, built on BaseWrapper.                                        |
-| `Badge`                          | pattern   | An M3 badge showing a count or status dot on another element (usually an icon), using CSS anchor positioning.    |
-| `Button`                         | pattern   | Extends `<button>` (or `<a>` via `as="a"`) with M3's elevated/filled/tonal/outlined/text variants, shapes and sizes. |
-| `ButtonGroup`                    | pattern   | An M3 Expressive standard button group: spaces its buttons by size and widens the pressed one, narrowing its neighbours. |
-| `ButtonIcon`                     | pattern   | An M3 icon button: four styles, five sizes, three widths, an optional toggle state and a tooltip with its label.  |
-| `Details`                        | pattern   | Extends `<details>` with an M3 summary row, optional leading icon and animated chevron; outlined or plain.        |
-| `Dialog`                         | pattern   | A modal `<dialog>` styled after M3, with optional icon and headline, scrolling content and an actions footer.     |
-| `DialogAcknowledge`              | pattern   | A ready-made `alertdialog` built on Dialog with a single acknowledgement action.                                  |
-| `DialogConfirm`                  | pattern   | A ready-made `alertdialog` built on Dialog with a dismissing and a confirming action.                             |
-| `Divider`                        | pattern   | An M3 divider built on `<hr>`, horizontal or vertical, full length or inset.                                      |
-| `Fab`                            | pattern   | An M3 floating action button in three sizes and six color sets, for a screen's most important action.            |
-| `Footer`                         | pattern   | A themed wrapper that renders as a native `<footer>`, built on BaseWrapper.                                       |
-| `Header`                         | pattern   | A themed wrapper that renders as a native `<header>`, built on BaseWrapper.                                       |
-| `Heading`                        | pattern   | Renders `h1`–`h6`, each level styled with one step of the M3 type scale.                                          |
-| `Icon`                           | pattern   | Renders one of the library's inline SVG icons (Material Symbols), sized and colored via CSS.                      |
-| `Link`                           | pattern   | A styled native anchor whose color follows the background it sits on.                                            |
-| `Main`                           | pattern   | A themed wrapper that renders as a native `<main>`, built on BaseWrapper, with the id SkipToContent targets.     |
-| `MenuToggle`                     | pattern   | The menu toggle button at the top of a NavRail, which also opens the rail on small screens, built on ButtonIcon.  |
-| `NavBar` / `NavBarItem`          | pattern   | An M3 flexible navigation bar fixed to the bottom of the viewport, with its destinations stacked below the medium breakpoint (600px) and side by side from there up; each `NavBarItem` is one destination link, with an optional Badge. |
-| `NavDrawer`                      | pattern   | An M3 navigation drawer beside a NavRail, showing the current or hovered destination's NavRailSubItems section.  |
-| `NavRail` / `NavRailItem`        | pattern   | An M3 navigation rail, collapsed or expandable (adding its own menu button), with an optional FAB, opening as a modal from its menu button below the medium breakpoint (600px); each `NavRailItem` is one destination link, with an optional Badge. |
-| `NavRailSubItems`                | pattern   | A labelled section of sub-items for one NavRail destination, shown in a NavDrawer or an expanded NavRail.        |
-| `Popover`                        | pattern   | A `<div popover>` with M3 overlay surfaces and an optional close button.                                          |
-| `Section`                        | pattern   | A themed wrapper that renders as a native `<section>`, built on BaseWrapper.                                      |
-| `SheetBottom`                    | pattern   | An M3 bottom sheet: standard at the bottom of the content, collapsing to its drag handle, or modal over it.      |
-| `SheetSide`                      | pattern   | An M3 side sheet on the start or end edge: standard beside the content, or modal over it; docked or detached.    |
-| `SkipToContent`                  | pattern   | A visually-hidden-until-focused link that lets keyboard users skip to the main content.                           |
-| `Tabs` / `Tab`                   | pattern   | M3 primary or secondary tabs with optional icons and badges; each `Tab` holds one tab's label and content.        |
-| `Tooltip`                        | pattern   | M3 plain and rich tooltips, shown on hover and keyboard focus and placed with CSS anchor positioning.             |
-| `BaseOverlay`                    | primitive | Renders as a native `<dialog>` or `<div popover>`, providing shared open/close transitions for Dialog and Popover. |
-| `BaseWrapper`                    | primitive | Renders a sectioning/grouping element on an M3 background role, setting readable text, link and focus-ring colors. |
-| `NavDrawerItem`                  | internal  | A full-width drawer link with an optional icon, rendered by NavRailSubItems for each sub-item.                    |
-| `TabList` / `TabPanels`          | internal  | Implementation details of `Tabs`, not meant to be used on their own.                                              |
+Each links to its page on the site. Internal components, which are
+only parts of others, are left out. To add one, see
+[`docs/agents/adding-a-component.md`](./docs/agents/adding-a-component.md).
+
+- **Base:** [BaseButton](https://astro-m3-components.netlify.app/components/base-button), [BaseChip](https://astro-m3-components.netlify.app/components/base-chip), [BaseOverlay](https://astro-m3-components.netlify.app/components/base-overlay), [BaseTextField](https://astro-m3-components.netlify.app/components/base-text-field), [BaseWrapper](https://astro-m3-components.netlify.app/components/base-wrapper)
+- **Content sectioning:** [AppBar](https://astro-m3-components.netlify.app/components/app-bar), [AppBarSearch](https://astro-m3-components.netlify.app/components/app-bar-search), [Aside](https://astro-m3-components.netlify.app/components/aside), [Card](https://astro-m3-components.netlify.app/components/card), [Footer](https://astro-m3-components.netlify.app/components/footer), [Header](https://astro-m3-components.netlify.app/components/header), [Heading](https://astro-m3-components.netlify.app/components/heading), [Main](https://astro-m3-components.netlify.app/components/main), [NavBar](https://astro-m3-components.netlify.app/components/nav-bar), [NavBarItem](https://astro-m3-components.netlify.app/components/nav-bar-item), [NavDrawer](https://astro-m3-components.netlify.app/components/nav-drawer), [NavRail](https://astro-m3-components.netlify.app/components/nav-rail), [NavRailItem](https://astro-m3-components.netlify.app/components/nav-rail-item), [NavRailSubItems](https://astro-m3-components.netlify.app/components/nav-rail-sub-items), [Section](https://astro-m3-components.netlify.app/components/section), [SheetBottom](https://astro-m3-components.netlify.app/components/sheet-bottom), [SheetSide](https://astro-m3-components.netlify.app/components/sheet-side)
+- **Forms:** [Button](https://astro-m3-components.netlify.app/components/button), [ButtonGroup](https://astro-m3-components.netlify.app/components/button-group), [ButtonGroupConnected](https://astro-m3-components.netlify.app/components/button-group-connected), [ButtonIcon](https://astro-m3-components.netlify.app/components/button-icon), [ButtonSplit](https://astro-m3-components.netlify.app/components/button-split), [Checkbox](https://astro-m3-components.netlify.app/components/checkbox), [ChipAssist](https://astro-m3-components.netlify.app/components/chip-assist), [ChipFilter](https://astro-m3-components.netlify.app/components/chip-filter), [ChipGroup](https://astro-m3-components.netlify.app/components/chip-group), [ChipInput](https://astro-m3-components.netlify.app/components/chip-input), [ChipSuggestion](https://astro-m3-components.netlify.app/components/chip-suggestion), [DatePickerDocked](https://astro-m3-components.netlify.app/components/date-picker-docked), [DatePickerModal](https://astro-m3-components.netlify.app/components/date-picker-modal), [DatePickerRange](https://astro-m3-components.netlify.app/components/date-picker-range), [Fab](https://astro-m3-components.netlify.app/components/fab), [FabMenu](https://astro-m3-components.netlify.app/components/fab-menu), [FabMenuItem](https://astro-m3-components.netlify.app/components/fab-menu-item), [ListItemCheckbox](https://astro-m3-components.netlify.app/components/list-item-checkbox), [ListItemRadio](https://astro-m3-components.netlify.app/components/list-item-radio), [ListItemSwitch](https://astro-m3-components.netlify.app/components/list-item-switch), [MenuToggle](https://astro-m3-components.netlify.app/components/menu-toggle), [ProgressCircular](https://astro-m3-components.netlify.app/components/progress-circular), [ProgressLinear](https://astro-m3-components.netlify.app/components/progress-linear), [ProgressLoading](https://astro-m3-components.netlify.app/components/progress-loading), [RadioButton](https://astro-m3-components.netlify.app/components/radio-button), [Search](https://astro-m3-components.netlify.app/components/search), [Slider](https://astro-m3-components.netlify.app/components/slider), [Switch](https://astro-m3-components.netlify.app/components/switch), [TextField](https://astro-m3-components.netlify.app/components/text-field), [TextFieldChips](https://astro-m3-components.netlify.app/components/text-field-chips), [TimePicker](https://astro-m3-components.netlify.app/components/time-picker)
+- **Inline text semantics:** [Badge](https://astro-m3-components.netlify.app/components/badge), [Link](https://astro-m3-components.netlify.app/components/link), [SkipToContent](https://astro-m3-components.netlify.app/components/skip-to-content)
+- **Interactive elements:** [Carousel](https://astro-m3-components.netlify.app/components/carousel), [CarouselItem](https://astro-m3-components.netlify.app/components/carousel-item), [Details](https://astro-m3-components.netlify.app/components/details), [Dialog](https://astro-m3-components.netlify.app/components/dialog), [DialogAcknowledge](https://astro-m3-components.netlify.app/components/dialog-acknowledge), [DialogConfirm](https://astro-m3-components.netlify.app/components/dialog-confirm), [DialogFullscreen](https://astro-m3-components.netlify.app/components/dialog-fullscreen), [Menu](https://astro-m3-components.netlify.app/components/menu), [MenuGroup](https://astro-m3-components.netlify.app/components/menu-group), [MenuItem](https://astro-m3-components.netlify.app/components/menu-item), [MenuItemCheckbox](https://astro-m3-components.netlify.app/components/menu-item-checkbox), [MenuItemRadio](https://astro-m3-components.netlify.app/components/menu-item-radio), [ToolbarDocked](https://astro-m3-components.netlify.app/components/toolbar-docked), [ToolbarFloating](https://astro-m3-components.netlify.app/components/toolbar-floating)
+- **SVG and MathML:** [Icon](https://astro-m3-components.netlify.app/components/icon)
+- **Text content:** [Divider](https://astro-m3-components.netlify.app/components/divider), [List](https://astro-m3-components.netlify.app/components/list), [ListItem](https://astro-m3-components.netlify.app/components/list-item), [Popover](https://astro-m3-components.netlify.app/components/popover), [Snackbar](https://astro-m3-components.netlify.app/components/snackbar), [Tab](https://astro-m3-components.netlify.app/components/tab), [Tabs](https://astro-m3-components.netlify.app/components/tabs), [Tooltip](https://astro-m3-components.netlify.app/components/tooltip)
 
 ## Theme
 
@@ -102,16 +78,15 @@ component color roles that background roles re-point) is hand-written in
 ├── src/
 │   ├── assets/svgs/       # Material Symbols icon files used by Icon
 │   ├── components/        # the components, flat, as they're copied into a project
-│   ├── docs/              # one folder per component: documentation, usage, examples (specs are moving to tests/, see ADR-0015)
+│   ├── docs/              # one folder per component: documentation, usage, examples
 │   ├── internal/          # docs-site rendering helpers (table of contents, code preview, MDX renderers, ...)
-│   ├── i18n/              # the components' words, one file per language (en.ts, fr.ts, ...), and the lookup (index.ts)
+│   ├── i18n/              # the components' words, one file per component (snackbar.ts, ...), and the lookup (index.ts)
 │   ├── layouts/           # BaseLayout.astro - header, nav rail and drawer, footer
 │   ├── pages/             # routes: home, /components/[id] (and its .md), /llms.txt, /skill.md, /r/<name>.json (the registry), /colors (theme generator), /tests/[id]
 │   ├── styles/            # global.css (entry point), colors.css (generated M3 colors), theme.css (hand-written tokens)
 │   ├── svgs/              # icon name list (SvgIconNameTypes) and the SVG loader Icon uses
 │   ├── tests/             # test pages (rendered at /tests/<id>), the specs that drive them, fixtures, and the shared Playwright harness (support/)
 │   ├── wip/               # components in progress, not yet documented
-│   ├── component-list.ts  # every component, exposed to MDX examples
 │   ├── content.config.ts  # Zod schemas for the components/usage/examples/tests content collections
 │   ├── types.ts           # shared prop types (background roles, variants, ...)
 │   ├── shapes.ts          # M3's shapes and morphs, ported from AndroidX graphics-shapes; generates ProgressLoading.css
@@ -147,7 +122,6 @@ Each component's `*.spec.ts` sits in `src/tests/` beside its test page, which
 holds the cases it runs against; specs never target the docs examples, and one
 smoke spec (`src/internal/DocsPages.spec.ts`) checks every docs page with axe
 (see [`docs/adr/0015-specs-drive-test-pages.md`](./docs/adr/0015-specs-drive-test-pages.md)).
-Specs not yet migrated still sit in their docs folder under `src/docs/` (#78).
 The suite runs in light mode only.
 
 ## Stack
